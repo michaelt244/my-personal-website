@@ -1,9 +1,10 @@
-import React from 'react'
+import Scene from './components/Scene';
+import './index.css';
 
-const app = () => {
+export default function App() {
   return (
-    <div>app</div>
-  )
+    <main>
+      <Scene />
+    </main>
+  );
 }
-
-export default app
