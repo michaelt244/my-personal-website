@@ -12,9 +12,11 @@
 
 html, body, #root {
   width: 100%;
-  height: 100%;
-  overflow-x: hidden;
 }
+
+/* NOTE: do not put height:100% or overflow-x:hidden on html/body — it turns
+   the body into a fixed-height scroll container and breaks GSAP ScrollTrigger.
+   Horizontal overflow is clipped by the pinned <section> in Scene.jsx instead. */
 
 body {
   font-family: 'Inter', sans-serif;

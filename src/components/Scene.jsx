@@ -1,6 +1,7 @@
 import { useHorizontalScroll } from '../hooks/useHorizontalScroll';
 import BackgroundLayer from './layers/BackgroundLayer';
 import ForegroundLayer from './layers/ForegroundLayer';
+import Character from './Character';
 import ZoneHero from './zones/ZoneHero';
 import ZoneEducation from './zones/ZoneEducation';
 import ZoneGoal from './zones/ZoneGoal';
@@ -29,6 +30,9 @@ export default function Scene() {
         <ZoneEducation />
         <ZoneGoal />
       </div>
+
+      {/* Character stays on-screen "running" while the world scrolls behind it */}
+      <Character />
     </section>
   );
 }
