@@ -6,4 +6,4 @@ const app = () => {
   )
 }
 
-export default appce 
+export default app
