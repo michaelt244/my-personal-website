@@ -1,6 +1,6 @@
 export default function ZoneHero() {
   return (
-    <div style={{ position: 'absolute', left: '8vw', bottom: '42%', zIndex: 55 }}>
+    <div style={{ position: 'absolute', left: '24vw', bottom: '46%', zIndex: 55 }}>
       <div className="info-card" style={{ textAlign: 'center', padding: '20px 28px' }}>
         <h1 className="scene-title" style={{ fontSize: 36 }}>Michael Tiburcio</h1>
         <p style={{ fontSize: 15, color: '#555', marginTop: 6 }}>

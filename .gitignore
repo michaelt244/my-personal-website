@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local tooling
+.venv-tools/
+
+# Reference images (personal photos, inspiration) — not for the public repo
+references/

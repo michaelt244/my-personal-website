@@ -1,7 +1,5 @@
 import { useHorizontalScroll } from '../hooks/useHorizontalScroll';
-import SkyLayer from './layers/SkyLayer';
-import CrowdLayer from './layers/CrowdLayer';
-import FieldLayer from './layers/FieldLayer';
+import BackgroundLayer from './layers/BackgroundLayer';
 import ForegroundLayer from './layers/ForegroundLayer';
 import ZoneHero from './zones/ZoneHero';
 import ZoneEducation from './zones/ZoneEducation';
@@ -24,9 +22,7 @@ export default function Scene() {
           position: 'relative',
         }}
       >
-        <SkyLayer />
-        <CrowdLayer />
-        <FieldLayer />
+        <BackgroundLayer />
         <ForegroundLayer />
 
         <ZoneHero />

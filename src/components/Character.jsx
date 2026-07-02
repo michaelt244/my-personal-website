@@ -1,4 +1,4 @@
-import { CHARACTER_SVG, BALL_SVG } from '../assets/placeholders';
+import { character } from '../assets/generated/images';
 
 export default function Character() {
   return (
@@ -6,22 +6,17 @@ export default function Character() {
       className="character-walk"
       style={{
         position: 'absolute',
-        bottom: '40%',
-        left: '60px',
+        bottom: '6%',
+        left: '4vw',
         zIndex: 50,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
         userSelect: 'none',
+        pointerEvents: 'none',
       }}
     >
-      <img src={CHARACTER_SVG} alt="Michael" width={80} height={160} />
       <img
-        src={BALL_SVG}
-        alt=""
-        width={32}
-        height={32}
-        style={{ marginTop: -8, marginLeft: 20 }}
+        src={character}
+        alt="Michael Tiburcio"
+        style={{ height: '46vh', width: 'auto', filter: 'drop-shadow(6px 8px 10px rgba(0,0,0,0.25))' }}
       />
     </div>
   );

@@ -1,15 +1,26 @@
 import { useState } from 'react';
-import { TEAMMATE_SVG } from '../assets/placeholders';
+import { teammate as teammateImg } from '../assets/generated/images';
 import InfoCard from './InfoCard';
 
-export default function Teammate({ jerseyNumber, company, role, dates, bullets, color, offsetX, offsetBottom }) {
+// `hue` rotates the base blue kit toward each company's color; `brightness` optional.
+export default function Teammate({
+  jerseyNumber,
+  company,
+  role,
+  dates,
+  bullets,
+  hue = 0,
+  brightness = 1,
+  offsetX,
+  offsetBottom,
+}) {
   const [hovered, setHovered] = useState(false);
 
   return (
     <div
       style={{
         position: 'absolute',
-        bottom: offsetBottom ?? '40%',
+        bottom: offsetBottom ?? '6%',
         left: offsetX,
         zIndex: 45,
         display: 'flex',
@@ -21,22 +32,52 @@ export default function Teammate({ jerseyNumber, company, role, dates, bullets, 
       onMouseLeave={() => setHovered(false)}
     >
       <div style={{ position: 'absolute', bottom: '100%', marginBottom: 8, zIndex: 60 }}>
-        <InfoCard
-          title={company}
-          subtitle={role}
-          dates={dates}
-          bullets={bullets}
-          visible={hovered}
-        />
+        <InfoCard title={company} subtitle={role} dates={dates} bullets={bullets} visible={hovered} />
       </div>
-      <img
-        src={TEAMMATE_SVG(jerseyNumber, color)}
-        alt={company}
-        width={60}
-        height={120}
-        style={{ filter: 'drop-shadow(2px 2px 4px rgba(0,0,0,0.3))' }}
-      />
-      <span style={{ fontSize: 10, fontWeight: 600, color: '#333', marginTop: 2 }}>{company}</span>
+
+      <div style={{ position: 'relative' }}>
+        <img
+          src={teammateImg}
+          alt={company}
+          style={{
+            height: '30vh',
+            width: 'auto',
+            filter: `hue-rotate(${hue}deg) brightness(${brightness}) drop-shadow(3px 5px 6px rgba(0,0,0,0.25))`,
+            transform: hovered ? 'translateY(-6px)' : 'none',
+            transition: 'transform 0.2s ease',
+          }}
+        />
+        {/* Jersey number on the chest */}
+        <span
+          style={{
+            position: 'absolute',
+            top: '36%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            fontFamily: "'Fredoka One', cursive",
+            fontSize: '2.6vh',
+            color: 'white',
+            textShadow: '1px 1px 0 rgba(0,0,0,0.25)',
+          }}
+        >
+          {jerseyNumber}
+        </span>
+      </div>
+
+      <span
+        style={{
+          fontSize: 13,
+          fontWeight: 700,
+          color: '#8C1515',
+          background: 'white',
+          padding: '2px 10px',
+          borderRadius: 8,
+          marginTop: 6,
+          border: '2px solid #8C1515',
+        }}
+      >
+        {company}
+      </span>
     </div>
   );
 }
