@@ -46,6 +46,25 @@ body {
   animation: float 2s ease-in-out infinite;
 }
 
+.nav-pill {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  border: 2px solid #8C1515;
+  border-radius: 20px;
+  padding: 4px 14px;
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.nav-pill:hover {
+  background: #8C1515 !important;
+  color: white !important;
+  transform: scale(1.06) !important;
+  box-shadow: 0 3px 8px rgba(140, 21, 21, 0.35);
+}
+
 .info-card {
   background: rgba(255,255,255,0.95);
   border: 3px solid #8C1515;
