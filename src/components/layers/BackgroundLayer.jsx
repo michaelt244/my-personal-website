@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { stadiumBg, trophyRoom, lockerRoom, goalScene } from '../../assets/generated/images';
+import { stadiumBg, trophyRoom, lockerRoom, goalScene, tunnel } from '../../assets/generated/images';
 
 // Per-zone background panels. Each zone owns a horizontal slice of the track and
 // its panels OVERLAP their neighbors, with the edges masked to transparent so
@@ -10,7 +10,7 @@ import { stadiumBg, trophyRoom, lockerRoom, goalScene } from '../../assets/gener
 // real scene art later (tunnel, locker room, trophy room, etc.) — give a panel
 // an `image` and it renders that instead of / on top of the stadium.
 const panels = [
-  { key: 'hero',       start: 0,   end: 120, tint: 'rgba(135,206,235,0.00)' },
+  { key: 'hero',       start: 0,   end: 120, image: tunnel }, // tunnel walkout onto the pitch
   { key: 'education',  start: 100, end: 220, tint: 'rgba(70,150,220,0.16)' },
   { key: 'experience', start: 200, end: 320, tint: 'rgba(140,21,21,0.16)' },
   { key: 'projects',   start: 290, end: 410, image: trophyRoom }, // trophy room scene

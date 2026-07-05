@@ -61,8 +61,10 @@ export default function Clouds() {
       const y = window.scrollY;
       setScrollY(y);
       const vw = (y / window.innerWidth) * 100;
-      // outdoor = before the trophy room (< ~300vw) or at the goal (> ~505vw)
-      setVisible(vw < 295 || vw > 508);
+      // Clouds only over open sky: skip the dark tunnel mouth at the very start
+      // (< ~46vw), skip the indoor scenes (trophy/locker, ~300–505vw).
+      // outdoor pitch = ~46–295vw, and the goal = > ~508vw.
+      setVisible((vw > 46 && vw < 295) || vw > 508);
     };
     const onMove = (e) => {
       // normalize to roughly -1..1 from screen center
