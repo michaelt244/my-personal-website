@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { stadiumBg, trophyRoom, lockerRoom, goalScene } from '../../assets/generated/images';
 
 // Per-zone background panels. Each zone owns a horizontal slice of the track and
@@ -32,8 +33,36 @@ const maskFor = (i, count) => {
 };
 
 export default function BackgroundLayer() {
+  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const raf = useRef(0);
+
+  // Subtle pointer parallax: the scenes drift slightly WITH the pointer while the
+  // clouds drift AGAINST it (see Clouds.jsx), so the layers separate in depth.
+  // The wrapper is scaled up a touch so the drift never exposes an edge.
+  useEffect(() => {
+    const onMove = (e) => {
+      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+      cancelAnimationFrame(raf.current);
+      raf.current = requestAnimationFrame(() => setPointer({ x: nx, y: ny }));
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      cancelAnimationFrame(raf.current);
+    };
+  }, []);
+
   return (
-    <>
+    <div
+      className="absolute inset-0 z-0"
+      style={{
+        width: '600vw',
+        height: '100%',
+        transform: `translate3d(${pointer.x * 9}px, ${pointer.y * 6}px, 0)`,
+        transition: 'transform 0.25s ease-out',
+      }}
+    >
       {/* Shared stadium panorama, tiled across the whole track */}
       <div
         className="absolute inset-0 z-0"
@@ -67,6 +96,6 @@ export default function BackgroundLayer() {
           />
         );
       })}
-    </>
+    </div>
   );
 }

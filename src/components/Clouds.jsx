@@ -1,34 +1,37 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-// A fixed layer of soft clouds slowly drifting across the sky. Because it sits
-// on top of the sliding scenes and moves on its own timeline, it adds constant
-// ambient motion + a parallax feel so the world reads as alive, not a slideshow.
-// The whole layer fades out while the indoor scenes (trophy room, locker room)
-// are on screen — clouds only belong over the outdoor zones.
-const clouds = [
-  { top: '10%', w: 160, h: 60, dur: 70, delay: 0, op: 0.5 },
-  { top: '18%', w: 110, h: 44, dur: 95, delay: -30, op: 0.4 },
-  { top: '26%', w: 200, h: 74, dur: 60, delay: -50, op: 0.55 },
-  { top: '14%', w: 130, h: 50, dur: 110, delay: -80, op: 0.35 },
-  { top: '30%', w: 90, h: 38, dur: 85, delay: -15, op: 0.45 },
+// Multi-depth parallax sky. Two bands of clouds — a FAR band (small, slow, high,
+// faint) and a NEAR band (big, fast, low, bold) — drift across on their own
+// timelines AND shift with the pointer at different rates. That differential
+// motion between the bands is what the eye reads as real 3D depth, turning the
+// flat sliding scenes into a layered world. The whole layer fades out over the
+// indoor scenes (trophy room, locker room) where sky clouds don't belong.
+const farClouds = [
+  { top: '8%', w: 90, h: 34, dur: 120, delay: 0, op: 0.3 },
+  { top: '14%', w: 70, h: 28, dur: 150, delay: -40, op: 0.25 },
+  { top: '11%', w: 110, h: 40, dur: 135, delay: -90, op: 0.28 },
+];
+const nearClouds = [
+  { top: '20%', w: 210, h: 78, dur: 55, delay: 0, op: 0.6 },
+  { top: '30%', w: 170, h: 64, dur: 68, delay: -25, op: 0.55 },
+  { top: '24%', w: 250, h: 92, dur: 48, delay: -55, op: 0.5 },
 ];
 
-export default function Clouds() {
-  const [visible, setVisible] = useState(true);
-
-  useEffect(() => {
-    const onScroll = () => {
-      const vw = (window.scrollY / window.innerWidth) * 100;
-      // outdoor = before the trophy room (< ~300vw) or at the goal (> ~505vw)
-      setVisible(vw < 295 || vw > 508);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
+function Band({ clouds, visible, factor, drift, pointer, scrollY, z }) {
+  // horizontal shift from scroll (works with no mouse) + pointer offset
+  const x = pointer.x * factor - scrollY * drift;
   return (
-    <>
+    <div
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: z,
+        pointerEvents: 'none',
+        opacity: visible ? 1 : 0,
+        transform: `translate3d(${x}px, ${pointer.y * factor}px, 0)`,
+        transition: 'opacity 0.6s ease, transform 0.12s linear',
+      }}
+    >
       {clouds.map((c, i) => (
         <div
           key={i}
@@ -37,13 +40,68 @@ export default function Clouds() {
             top: c.top,
             width: c.w,
             height: c.h,
-            opacity: visible ? c.op : 0,
-            transition: 'opacity 0.6s ease',
+            opacity: c.op,
             animationDuration: `${c.dur}s`,
             animationDelay: `${c.delay}s`,
           }}
         />
       ))}
+    </div>
+  );
+}
+
+export default function Clouds() {
+  const [visible, setVisible] = useState(true);
+  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const [scrollY, setScrollY] = useState(0);
+  const raf = useRef(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrollY(y);
+      const vw = (y / window.innerWidth) * 100;
+      // outdoor = before the trophy room (< ~300vw) or at the goal (> ~505vw)
+      setVisible(vw < 295 || vw > 508);
+    };
+    const onMove = (e) => {
+      // normalize to roughly -1..1 from screen center
+      const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+      cancelAnimationFrame(raf.current);
+      raf.current = requestAnimationFrame(() => setPointer({ x: nx, y: ny }));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pointermove', onMove, { passive: true });
+    onScroll();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pointermove', onMove);
+      cancelAnimationFrame(raf.current);
+    };
+  }, []);
+
+  return (
+    <>
+      {/* far band moves LESS (pointer + scroll), near band moves MORE = depth */}
+      <Band
+        clouds={farClouds}
+        visible={visible}
+        factor={-9}
+        drift={0.02}
+        pointer={pointer}
+        scrollY={scrollY}
+        z={20}
+      />
+      <Band
+        clouds={nearClouds}
+        visible={visible}
+        factor={-30}
+        drift={0.06}
+        pointer={pointer}
+        scrollY={scrollY}
+        z={30}
+      />
     </>
   );
 }

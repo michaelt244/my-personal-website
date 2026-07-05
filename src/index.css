@@ -72,14 +72,13 @@ body {
   to { transform: translateX(115vw); }
 }
 .cloud {
-  position: fixed;
+  position: absolute;
+  left: 0;
   background: #ffffff;
   border-radius: 50%;
   filter: blur(3px);
-  opacity: 0.55;
   animation: drift linear infinite;
   pointer-events: none;
-  z-index: 30;
 }
 
 @keyframes confetti-fall {
