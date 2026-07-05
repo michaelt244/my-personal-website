@@ -1,9 +1,12 @@
-import React from 'react'
+import Scene from './components/Scene';
+import NavBar from './components/NavBar';
+import './index.css';
 
-const app = () => {
+export default function App() {
   return (
-    <div>app</div>
-  )
+    <main>
+      <NavBar />
+      <Scene />
+    </main>
+  );
 }
-
-export default appce 
