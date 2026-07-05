@@ -8,9 +8,9 @@ const zones = [
   { label: 'Kickoff', vw: 0 },
   { label: 'Education', vw: 100 },
   { label: 'Experience', vw: 200 },
-  { label: 'Projects', vw: 348 },
-  { label: 'Leadership', vw: 480 },
-  { label: 'Goal', vw: 524 },
+  { label: 'Projects', vw: 300 },
+  { label: 'Leadership', vw: 410 },
+  { label: 'Goal', vw: 510 },
 ];
 
 // Custom eased scroll so zone-to-zone movement glides slowly and smoothly
@@ -20,7 +20,14 @@ const zones = [
 let glideRAF = null;
 
 function scrollToZone(vw) {
-  const target = (vw / 100) * window.innerWidth;
+  const raw = (vw / 100) * window.innerWidth;
+  // clamp to the actual scrollable range so we never glide "past the end" and
+  // appear stuck at a position the page can't hold
+  const maxScroll = Math.max(
+    0,
+    document.documentElement.scrollHeight - window.innerHeight
+  );
+  const target = Math.max(0, Math.min(raw, maxScroll));
   const start = window.scrollY;
   const dist = target - start;
   if (Math.abs(dist) < 2) return;

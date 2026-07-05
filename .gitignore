@@ -28,3 +28,6 @@ dist-ssr
 
 # Reference images (personal photos, inspiration) — not for the public repo
 references/
+
+# Loose screenshots (not part of the site)
+Screenshot*.png

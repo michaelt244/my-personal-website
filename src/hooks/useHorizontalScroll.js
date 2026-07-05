@@ -33,7 +33,24 @@ export function useHorizontalScroll(numSections = 6) {
       });
     }, container);
 
-    return () => ctx.revert();
+    // Keep ScrollTrigger's cached measurements fresh. Stale measurements (after
+    // a resize, tab switch, font/image load, or HMR) are what made the scroll
+    // feel "stuck" until a manual page refresh.
+    ScrollTrigger.refresh();
+    const onResize = () => ScrollTrigger.refresh();
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+    window.addEventListener('load', onResize);
+    // one more refresh after layout settles
+    const t = setTimeout(() => ScrollTrigger.refresh(), 400);
+
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+      window.removeEventListener('load', onResize);
+      clearTimeout(t);
+      ctx.revert();
+    };
   }, [numSections]);
 
   return { containerRef, trackRef };
