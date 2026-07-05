@@ -1,7 +1,12 @@
+import Confetti from '../Confetti';
+import { useReveal } from '../../hooks/useReveal';
+
 export default function ZoneGoal() {
+  const [ref, , revealStyle] = useReveal();
   return (
     <>
-      <div style={{ position: 'absolute', left: '540vw', bottom: '46%', zIndex: 55 }}>
+      <Confetti left="500vw" width="100vw" />
+      <div ref={ref} style={{ position: 'absolute', left: '540vw', bottom: '46%', zIndex: 55, ...revealStyle }}>
         <div className="info-card" style={{ textAlign: 'center', padding: '20px 28px' }}>
           <p className="scene-title" style={{ fontSize: 22 }}>Summer 2027</p>
           <p style={{ fontSize: 14, color: '#555', marginTop: 4 }}>

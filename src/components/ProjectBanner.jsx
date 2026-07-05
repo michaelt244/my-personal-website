@@ -1,26 +1,35 @@
 import { useState } from 'react';
 import { powerup } from '../assets/generated/images';
 import InfoCard from './InfoCard';
+import { useReveal } from '../hooks/useReveal';
 
 export default function ProjectBanner({ name, emoji, award, bullets, offsetX, offsetTop }) {
   const [hovered, setHovered] = useState(false);
+  const [ref, , revealStyle] = useReveal();
 
   return (
     <div
-      className="float-anim"
+      ref={ref}
       style={{
         position: 'absolute',
         top: offsetTop ?? '15%',
         left: offsetX,
         zIndex: 45,
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
         cursor: 'pointer',
+        ...revealStyle,
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
+     <div
+      className="float-anim"
+      style={{
+        position: 'relative',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+      }}
+     >
       <div style={{ position: 'absolute', top: '100%', marginTop: 8, zIndex: 60 }}>
         <InfoCard
           title={name}
@@ -61,6 +70,7 @@ export default function ProjectBanner({ name, emoji, award, bullets, offsetX, of
       >
         {name}
       </span>
+     </div>
     </div>
   );
 }

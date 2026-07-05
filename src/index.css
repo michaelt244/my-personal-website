@@ -46,6 +46,58 @@ body {
   animation: float 2s ease-in-out infinite;
 }
 
+/* Slow gentle bob for idle elements (teammates, banners). Pair with an inline
+   animation-delay to stagger neighbors so they don't move in lockstep. */
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.bob-anim {
+  animation: bob 3.2s ease-in-out infinite;
+}
+
+/* Soft rocking, e.g. hanging jerseys / badges */
+@keyframes sway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+.sway-anim {
+  animation: sway 4s ease-in-out infinite;
+  transform-origin: top center;
+}
+
+/* Drifting clouds across the sky — ambient parallax layer */
+@keyframes drift {
+  from { transform: translateX(-15vw); }
+  to { transform: translateX(115vw); }
+}
+.cloud {
+  position: fixed;
+  background: #ffffff;
+  border-radius: 50%;
+  filter: blur(3px);
+  opacity: 0.55;
+  animation: drift linear infinite;
+  pointer-events: none;
+  z-index: 30;
+}
+
+@keyframes confetti-fall {
+  0% { transform: translateY(-15vh) rotate(0deg); opacity: 0; }
+  8% { opacity: 1; }
+  100% { transform: translateY(115vh) rotate(680deg); opacity: 1; }
+}
+
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  border-radius: 2px;
+  animation-name: confetti-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
 .nav-pill {
   font-family: 'Inter', sans-serif;
   font-size: 13px;

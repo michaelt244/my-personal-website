@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { teammate as teammateImg } from '../assets/generated/images';
 import InfoCard from './InfoCard';
+import { useReveal } from '../hooks/useReveal';
 
 // `hue` rotates the base blue kit toward each company's color; `brightness` optional.
 export default function Teammate({
@@ -15,9 +16,11 @@ export default function Teammate({
   offsetBottom,
 }) {
   const [hovered, setHovered] = useState(false);
+  const [ref, , revealStyle] = useReveal();
 
   return (
     <div
+      ref={ref}
       style={{
         position: 'absolute',
         bottom: offsetBottom ?? '6%',
@@ -27,6 +30,7 @@ export default function Teammate({
         flexDirection: 'column',
         alignItems: 'center',
         cursor: 'pointer',
+        ...revealStyle,
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -35,7 +39,10 @@ export default function Teammate({
         <InfoCard title={company} subtitle={role} dates={dates} bullets={bullets} visible={hovered} />
       </div>
 
-      <div style={{ position: 'relative' }}>
+      <div
+        className="bob-anim"
+        style={{ position: 'relative', animationDelay: `${(parseInt(jerseyNumber, 10) % 5) * 0.4}s` }}
+      >
         <img
           src={teammateImg}
           alt={company}

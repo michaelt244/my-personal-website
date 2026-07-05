@@ -1,7 +1,9 @@
 import { SCU_LOGO_SVG } from '../../assets/placeholders';
 import { mascot } from '../../assets/generated/images';
+import { useReveal } from '../../hooks/useReveal';
 
 export default function ZoneEducation() {
+  const [ref, , revealStyle] = useReveal();
   return (
     <>
       {/* Buck the Bronco on the field */}
@@ -21,7 +23,7 @@ export default function ZoneEducation() {
         }}
       />
 
-      <div style={{ position: 'absolute', left: '108vw', bottom: '46%', zIndex: 55 }}>
+      <div ref={ref} style={{ position: 'absolute', left: '108vw', bottom: '46%', zIndex: 55, ...revealStyle }}>
         <div className="info-card" style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
           <img src={SCU_LOGO_SVG} alt="SCU" width={64} height={64} />
           <div>

@@ -2,6 +2,7 @@ import { useHorizontalScroll } from '../hooks/useHorizontalScroll';
 import BackgroundLayer from './layers/BackgroundLayer';
 import ForegroundLayer from './layers/ForegroundLayer';
 import Character from './Character';
+import Clouds from './Clouds';
 import ZoneHero from './zones/ZoneHero';
 import ZoneEducation from './zones/ZoneEducation';
 import ZoneGoal from './zones/ZoneGoal';
@@ -30,6 +31,9 @@ export default function Scene() {
         <ZoneEducation />
         <ZoneGoal />
       </div>
+
+      {/* Drifting clouds — ambient motion layer over the outdoor zones */}
+      <Clouds />
 
       {/* Character stays on-screen "running" while the world scrolls behind it */}
       <Character />
