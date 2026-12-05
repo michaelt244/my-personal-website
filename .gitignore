@@ -42,3 +42,8 @@ next-env.d.ts
 
 # superpowers
 .superpowers/
+
+# impeccable working material
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/build/

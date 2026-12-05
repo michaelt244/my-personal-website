@@ -14,7 +14,7 @@ export function ThemeToggle() {
     () => true,
     () => false,
   );
-  const base = `inline-flex size-8 items-center justify-center rounded-full text-fg transition-colors hover:bg-secondary ${focusRing}`;
+  const base = `inline-flex size-9 items-center justify-center rounded-[3px] text-ink transition-colors hover:bg-road ${focusRing}`;
 
   if (!mounted) {
     return <span aria-hidden className={base} />;

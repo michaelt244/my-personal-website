@@ -134,6 +134,30 @@ export const experience: Experience[] = [
 
 export const projects: Project[] = [
   {
+    id: "wave",
+    title: "Wave",
+    category: "Backend & Systems",
+    tagline: "Location-based social media app",
+    description:
+      "Production FastAPI, PostgreSQL, and Redis backend serving 120 daily users and 10K requests/day. A Redis cache and indexed joins cut feed latency 85%, and a weekly-retrained For You feed improved recommendation match rate by 83% over the chronological feed.",
+    badge: { label: "10K req/day", kind: "metric" },
+    stack: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
+    links: [],
+    tint: "coral",
+  },
+  {
+    id: "penguin",
+    title: "Penguin",
+    category: "Backend & AI",
+    tagline: "An AI agent inside iMessage group chats",
+    description:
+      "Relays messages through BlueBubbles and AppleScript on a Mac behind a Cloudflare tunnel to handle @mention requests for Calendar, Gmail, and voice transcription. 5-tier LLM routing sends 65% of queries to sub-2B models for sub-second latency.",
+    badge: { label: "🥇 1st · SCU Hack-a-Stack", kind: "award" },
+    stack: ["Python", "FastAPI", "LLM Routing"],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/penguin" }],
+    tint: "teal",
+  },
+  {
     id: "sightline",
     title: "SightLine",
     category: "AI & Vision",
@@ -156,30 +180,6 @@ export const projects: Project[] = [
     stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }],
     tint: "amber",
-  },
-  {
-    id: "penguin",
-    title: "Penguin",
-    category: "Backend & AI",
-    tagline: "An AI agent inside iMessage group chats",
-    description:
-      "Relays messages through BlueBubbles and AppleScript on a Mac behind a Cloudflare tunnel to handle @mention requests for Calendar, Gmail, and voice transcription. 5-tier LLM routing sends 65% of queries to sub-2B models for sub-second latency.",
-    badge: { label: "🥇 1st · SCU Hack-a-Stack", kind: "award" },
-    stack: ["Python", "FastAPI", "LLM Routing"],
-    links: [{ label: "GitHub", href: "https://github.com/michaelt244/penguin" }],
-    tint: "teal",
-  },
-  {
-    id: "wave",
-    title: "Wave",
-    category: "Backend & Systems",
-    tagline: "Location-based social media app",
-    description:
-      "Production FastAPI, PostgreSQL, and Redis backend serving 120 daily users and 10K requests/day. A Redis cache and indexed joins cut feed latency 85%, and a weekly-retrained For You feed improved recommendation match rate by 83% over the chronological feed.",
-    badge: { label: "10K req/day", kind: "metric" },
-    stack: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
-    links: [],
-    tint: "coral",
   },
   {
     id: "bobathon",

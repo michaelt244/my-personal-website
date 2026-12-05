@@ -1,134 +1,100 @@
 @import "tailwindcss";
-@import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* Design tokens (use: bg-bg text-fg border-border bg-card text-muted text-emerald bg-cobalt text-amber) */
-  --color-bg: var(--bg);
-  --color-fg: var(--fg);
-  --color-card: var(--card);
-  --color-border: var(--border);
-  --color-muted: var(--muted);
-  --color-emerald: var(--emerald);
-  --color-cobalt: var(--cobalt);
-  --color-amber: var(--amber);
-  --color-amber-pill: var(--amber-pill);
-  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-instrument), ui-serif, Georgia, serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-  --font-heading: var(--font-display);
+  /* Yard palette. Text: text-ink, text-ink-2, text-signal-ink. Lines: border-line. */
+  --color-ground: var(--ground);
+  --color-plate: var(--plate);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-edge: var(--edge);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-alert: var(--alert);
+  --color-road: var(--road);
 
-  /* shadcn compatibility (muted text = --muted; subtle surfaces = secondary/accent) */
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-barlow-sc), var(--font-barlow), ui-sans-serif, sans-serif;
 }
 
 :root {
-  --bg: #f8f7f4;
-  --card: #ffffff;
-  --border: #e6e4dd;
-  --fg: #141413;
-  --muted: #5c5b57;
-  --emerald: #10b981;
-  --cobalt: #2563eb;
-  --amber: #d97706;
-  --amber-pill: #fef3c7;
-  --radius: 0.625rem;
+  color-scheme: light;
+  --ground: #eef1f4;
+  --plate: #f6f8fa;
+  --ink: #14213d;
+  --ink-2: #48536a;
+  --line: #cdd5df;
+  --dot: #b7c2d0;
+  --edge: #14213d;
+  --road: #dfe5ec;
+  --road-mark: #9aa7b8;
+  --shadow: rgb(20 33 61 / 0.18);
 
-  --background: var(--bg);
-  --foreground: var(--fg);
-  --card-foreground: var(--fg);
-  --popover: var(--card);
-  --popover-foreground: var(--fg);
-  --primary: var(--fg);
-  --primary-foreground: var(--bg);
-  --secondary: #efede7;
-  --secondary-foreground: var(--fg);
-  --muted-foreground: var(--muted);
-  --accent: #efede7;
-  --accent-foreground: var(--fg);
-  --destructive: oklch(0.577 0.245 27.325);
-  --input: var(--border);
-  --ring: var(--cobalt);
-  --chart-1: var(--emerald);
-  --chart-2: var(--cobalt);
-  --chart-3: var(--amber);
-  --chart-4: var(--muted);
-  --chart-5: var(--fg);
-  --sidebar: var(--card);
-  --sidebar-foreground: var(--fg);
-  --sidebar-primary: var(--fg);
-  --sidebar-primary-foreground: var(--bg);
-  --sidebar-accent: var(--secondary);
-  --sidebar-accent-foreground: var(--fg);
-  --sidebar-border: var(--border);
-  --sidebar-ring: var(--cobalt);
+  --block-top: #ffffff;
+  --block-left: #e3e8ef;
+  --block-right: #c9d2de;
+
+  --signal: #5cc8b8;
+  --signal-left: #45b0a0;
+  --signal-right: #2f8f82;
+  --signal-ink: #17675c;
+
+  --alert: #e8693f;
+  --alert-left: #cf5530;
+  --alert-right: #ad4324;
+
+  --packet-ink: #14213d;
 }
 
 .dark {
-  --bg: #0d0e11;
-  --card: #15171c;
-  --border: #262932;
-  --fg: #f3f4f6;
-  --muted: #9a9ca6;
-  --amber-pill: rgb(120 53 15 / 0.3);
-  --amber: #f59e0b;
+  color-scheme: dark;
+  --ground: #0d1524;
+  --plate: #111b2e;
+  --ink: #e7ecf4;
+  --ink-2: #9da9be;
+  --line: #24324a;
+  --dot: #2d3c57;
+  --edge: #7d92b4;
+  --road: #1a2640;
+  --road-mark: #3e5172;
+  --shadow: rgb(0 0 0 / 0.45);
 
-  --secondary: #1c1f26;
-  --accent: #1c1f26;
-  --destructive: oklch(0.704 0.191 22.216);
-  --input: #2d303a;
-  --ring: #3b82f6;
+  --block-top: #22304b;
+  --block-left: #1a253c;
+  --block-right: #141d31;
+
+  --signal-ink: #6fd6c6;
+  --packet-ink: #c9d4e6;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-line;
   }
   html {
     @apply font-sans;
     scroll-behavior: smooth;
+    scroll-padding-top: 4.5rem;
+    font-variant-numeric: tabular-nums;
   }
   body {
-    @apply bg-bg text-fg antialiased;
+    @apply bg-ground text-ink antialiased;
+    caret-color: var(--signal-ink);
+    scrollbar-color: var(--road-mark) var(--ground);
   }
-  h1, h2, h3, .font-display {
-    letter-spacing: -0.03em;
+  ::selection {
+    background: var(--signal);
+    color: #0b1a2e;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-barlow-sc), var(--font-barlow), sans-serif;
+    text-wrap: balance;
+  }
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
   }
   @media (prefers-reduced-motion: reduce) {
     html {

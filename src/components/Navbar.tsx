@@ -3,13 +3,13 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { profile } from "@/data/portfolio";
-import { focusRing } from "@/lib/styles";
+import { focusRing, secondaryButton } from "@/lib/styles";
 import { ThemeToggle } from "./ThemeToggle";
 
 const links = [
-  { href: "#about", label: "About" },
-  { href: "#experience", label: "Experience" },
   { href: "#projects", label: "Projects" },
+  { href: "#experience", label: "Experience" },
+  { href: "#recognition", label: "Recognition" },
   { href: "#contact", label: "Contact" },
 ];
 
@@ -46,23 +46,26 @@ export function Navbar() {
   };
 
   return (
-    <header className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+    <header className="sticky top-0 z-50 border-b border-line bg-ground">
       <nav
         ref={navRef}
         aria-label="Primary"
         onBlur={onBlur}
-        className="relative flex w-full max-w-3xl items-center justify-between gap-4 rounded-full border border-border bg-card/70 py-2 pl-5 pr-2 shadow-sm backdrop-blur-md"
+        className="relative mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8"
       >
-        <a href="#about" className={`rounded-full font-display text-base font-bold text-fg ${focusRing}`}>
-          michael<span className="text-emerald">.</span>
+        <a
+          href="#top"
+          className={`font-label text-[15px] font-semibold uppercase tracking-[0.12em] text-ink ${focusRing}`}
+        >
+          Michael Tiburcio
         </a>
 
-        <ul className="hidden items-center gap-1 md:flex">
+        <ul className="hidden items-center gap-7 md:flex">
           {links.map((l) => (
             <li key={l.href}>
               <a
                 href={l.href}
-                className={`rounded-full px-3 py-1.5 text-sm text-muted transition-colors hover:text-fg ${focusRing}`}
+                className={`text-[15px] text-ink-2 transition-colors hover:text-ink ${focusRing}`}
               >
                 {l.label}
               </a>
@@ -70,12 +73,12 @@ export function Navbar() {
           ))}
         </ul>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
           <a
             href={profile.resume}
             target="_blank"
             rel="noopener noreferrer"
-            className={`rounded-full bg-fg px-4 py-1.5 text-sm font-medium text-bg transition-opacity hover:opacity-85 ${focusRing}`}
+            className={`${secondaryButton} h-9 px-3.5`}
           >
             Resume<span className="sr-only"> (opens in new tab)</span>
           </a>
@@ -83,7 +86,7 @@ export function Navbar() {
           <button
             ref={toggleRef}
             type="button"
-            className={`inline-flex size-8 items-center justify-center rounded-full text-fg transition-colors hover:bg-secondary md:hidden ${focusRing}`}
+            className={`inline-flex size-9 items-center justify-center rounded-[3px] text-ink hover:bg-road md:hidden ${focusRing}`}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
@@ -96,14 +99,14 @@ export function Navbar() {
         {open && (
           <ul
             id="mobile-menu"
-            className="absolute inset-x-0 top-full mt-2 flex flex-col rounded-3xl border border-border bg-card p-2 shadow-sm md:hidden"
+            className="absolute inset-x-0 top-full flex flex-col border-b border-line bg-ground px-5 pb-3 shadow-[0_12px_24px_-16px_rgb(20_33_61/0.35)] md:hidden"
           >
             {links.map((l) => (
-              <li key={l.href}>
+              <li key={l.href} className="border-t border-line first:border-t-0">
                 <a
                   href={l.href}
                   onClick={() => setOpen(false)}
-                  className={`block rounded-2xl px-4 py-2.5 text-sm text-fg hover:bg-secondary ${focusRing}`}
+                  className={`block py-3 text-base text-ink ${focusRing}`}
                 >
                   {l.label}
                 </a>

@@ -1,62 +1,65 @@
 import { clubs, honors, skills } from "@/data/portfolio";
-import { SectionHeading } from "@/components/SectionHeading";
+import { labelText } from "@/lib/styles";
 
-const medalDot = {
-  gold: "bg-amber",
-  bronze: "bg-[#B45309]",
-} as const;
+/** Place markers drawn as the yard's diamond, filled for 1st, outlined for 3rd. */
+function Mark({ medal }: { medal?: "gold" | "bronze" }) {
+  if (!medal) return <span aria-hidden className="size-3" />;
+  return (
+    <svg viewBox="0 0 12 12" className="mt-1.5 size-3 shrink-0 text-signal-ink" aria-hidden>
+      <path
+        d="M6 0.75 11.25 6 6 11.25 0.75 6Z"
+        fill={medal === "gold" ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+    </svg>
+  );
+}
 
 export function HonorsAndStack() {
   return (
-    <section id="stack" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-16">
-      <div className="grid gap-12 md:grid-cols-2">
+    <section
+      id="recognition"
+      aria-labelledby="recognition-title"
+      className="border-t border-line"
+    >
+      <div className="mx-auto grid max-w-7xl gap-16 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-2 lg:gap-20">
         <div>
-          <SectionHeading eyebrow="Recognition" title="Honors &" accent="communities" />
-          <ul className="space-y-3">
+          <h2 id="recognition-title" className="text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-5xl">
+            Recognition
+          </h2>
+          <ul className="mt-8">
             {honors.map((h) => (
               <li
                 key={`${h.title}-${h.detail ?? ""}`}
-                className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4"
+                className="flex items-start gap-4 border-t border-line py-4 last:border-b"
               >
-                <span
-                  aria-hidden
-                  className={`mt-1.5 size-2.5 shrink-0 rounded-full ${
-                    h.medal ? medalDot[h.medal] : "bg-border"
-                  }`}
-                />
+                <Mark medal={h.medal} />
                 <div>
-                  <p className="font-display font-bold">{h.title}</p>
-                  {h.detail && <p className="mt-0.5 text-sm text-muted">{h.detail}</p>}
+                  <p className="text-lg font-semibold leading-snug">{h.title}</p>
+                  {h.detail && <p className="mt-0.5 text-ink-2">{h.detail}</p>}
                 </div>
               </li>
             ))}
           </ul>
-          <p className="mt-5 font-mono text-xs text-muted">
-            <span className="uppercase tracking-widest">Clubs</span>
-            <span aria-hidden> · </span>
-            {clubs.join(" · ")}
+          <p className="mt-6 text-ink-2">
+            Member of {clubs.slice(0, -1).join(", ")} and {clubs[clubs.length - 1]}.
           </p>
         </div>
 
         <div>
-          <SectionHeading eyebrow="Toolbox" title="The" accent="stack" />
-          <div className="space-y-6">
+          <h2 className="text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-5xl">Tools</h2>
+          <dl className="mt-8">
             {skills.map((g) => (
-              <div key={g.group}>
-                <h3 className="font-mono text-xs uppercase tracking-widest text-muted">{g.group}</h3>
-                <ul className="mt-3 flex flex-wrap gap-2">
-                  {g.items.map((item) => (
-                    <li
-                      key={item}
-                      className="rounded-full border border-border bg-card px-3 py-1 font-mono text-xs text-fg"
-                    >
-                      {item}
-                    </li>
-                  ))}
-                </ul>
+              <div
+                key={g.group}
+                className="grid gap-1.5 border-t border-line py-4 last:border-b sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6"
+              >
+                <dt className={`${labelText} pt-1 text-ink-2`}>{g.group}</dt>
+                <dd className="text-[17px] leading-relaxed text-ink">{g.items.join(" · ")}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </div>
     </section>

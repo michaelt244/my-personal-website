@@ -2,33 +2,35 @@ import { CopyEmailButton } from "@/components/CopyEmailButton";
 import { GithubIcon } from "@/components/GithubIcon";
 import { LinkedinIcon } from "@/components/LinkedinIcon";
 import { profile } from "@/data/portfolio";
-import { focusRing } from "@/lib/styles";
-
-const linkBtn = `inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-medium text-fg transition-colors hover:border-emerald ${focusRing}`;
+import { secondaryButton } from "@/lib/styles";
 
 export function Footer() {
   return (
-    <footer id="contact" className="mx-auto max-w-6xl scroll-mt-24 px-6 pb-10 pt-12">
-      <div className="rounded-3xl border border-emerald/40 bg-emerald/10 p-8 sm:p-12">
-        <h2 className="font-display text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-4xl">
+    <footer id="contact" className="border-t border-line bg-plate">
+      <div className="mx-auto max-w-7xl px-5 pb-10 pt-20 sm:px-8 sm:pt-28">
+        <h2 className="max-w-[16ch] text-[clamp(2.5rem,6vw,4.75rem)] font-semibold leading-[0.95] tracking-[-0.02em]">
           Let&apos;s talk systems, vision, or cool tech.
         </h2>
-        <p className="mt-3 text-muted">Always down to chat—reach out anytime.</p>
-        <div className="mt-6 flex flex-wrap items-start gap-3">
-          <CopyEmailButton variant="full" />
-          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className={linkBtn}>
+        <p className="mt-5 text-lg text-ink-2">Always down to chat—reach out anytime.</p>
+        <div className="mt-8 flex flex-wrap items-start gap-2">
+          <CopyEmailButton variant="full" tone="primary" />
+          <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
             <LinkedinIcon />
             LinkedIn
             <span className="sr-only"> (opens in new tab)</span>
           </a>
-          <a href={profile.github} target="_blank" rel="noopener noreferrer" className={linkBtn}>
+          <a href={profile.github} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
             <GithubIcon />
             GitHub
             <span className="sr-only"> (opens in new tab)</span>
           </a>
+          <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+            Resume
+            <span className="sr-only"> (opens in new tab)</span>
+          </a>
         </div>
+        <p className="mt-20 border-t border-line pt-6 text-sm text-ink-2">© 2026 Michael Tiburcio</p>
       </div>
-      <p className="mt-8 text-center font-mono text-xs text-muted">© 2026 Michael Tiburcio</p>
     </footer>
   );
 }
