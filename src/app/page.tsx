@@ -1,8 +1,8 @@
 import { BentoHero } from "@/components/BentoHero";
+import { Experience } from "@/components/Experience";
 import { Navbar } from "@/components/Navbar";
 
 const sections = [
-  { id: "experience", title: "Experience" },
   { id: "projects", title: "Projects" },
   { id: "contact", title: "Contact" },
 ];
@@ -13,6 +13,7 @@ export default function Home() {
       <Navbar />
       <main>
         <BentoHero />
+        <Experience />
         {sections.map((s) => (
           <section
             key={s.id}
