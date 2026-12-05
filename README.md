@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# michael-portfolio
 
-## Getting Started
+Personal portfolio for Michael Tiburcio, built with Next.js 16, Tailwind CSS 4 and Motion.
 
-First, run the development server:
+## Getting started
+
+Requires Node 22 (see `.nvmrc`).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+nvm use
+npm install
+npm run dev     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Other scripts:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm test        # Vitest unit tests
+npm run lint    # ESLint
+npm run build   # production build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Editing content
 
-## Learn More
+All copy lives in [`src/data/portfolio.ts`](src/data/portfolio.ts): profile, experience,
+projects, honors, clubs and skills. Components only read from it, so content changes
+never need to touch a component.
 
-To learn more about Next.js, take a look at the following resources:
+### Adding project media
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Projects without media show a tinted placeholder. To add a screenshot or a demo clip:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Put the file in `public/` (for example `public/projects/sightline.mp4`).
+2. Set `media` on the project in `src/data/portfolio.ts`:
 
-## Deploy on Vercel
+   ```ts
+   media: {
+     type: "video", // or "image"
+     src: "/projects/sightline.mp4",
+     alt: "SightLine describing a street crossing",
+     poster: "/projects/sightline.jpg", // optional, videos only
+   },
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Media renders in a fixed 16:9 frame. Videos are muted, loop, and only load and play
+while on screen; visitors who prefer reduced motion get native controls instead.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Resume
+
+The Resume buttons link to `/resume.pdf`. Put the current resume at `public/resume.pdf`
+(not added yet).

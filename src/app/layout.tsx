@@ -31,10 +31,18 @@ const jetbrains = JetBrains_Mono({
   display: "swap",
 });
 
+const description =
+  "Michael Tiburcio — CSE student at Santa Clara University and software engineer at Zoox. Experience, projects, and contact.";
+
 export const metadata: Metadata = {
   title: "Michael Tiburcio — Software Engineer",
-  description:
-    "Portfolio of Michael Tiburcio, a software engineer building thoughtful, well-crafted products.",
+  description,
+  openGraph: {
+    title: "Michael Tiburcio — Software Engineer",
+    description,
+    type: "website",
+  },
+  twitter: { card: "summary" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
