@@ -86,7 +86,7 @@ export function BentoHero() {
               <FileText className="size-4" aria-hidden /> Resume
             </a>
             </div>
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center gap-x-2">
               <a
                 href={profile.github}
                 target="_blank"
