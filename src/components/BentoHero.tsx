@@ -51,9 +51,9 @@ export function BentoHero() {
               {profile.status}
             </p>
             <h1 className="mt-5 font-display text-5xl font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-7xl">
-              Hi, I&apos;m Michael. I build{" "}
-              <em className="font-serif font-normal italic text-emerald">reliable</em>{" "}
-              systems.
+              Hi, I&apos;m{" "}
+              <em className="font-serif font-normal italic text-emerald">Michael</em>{" "}
+              Tiburcio.
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
               {profile.bio}
