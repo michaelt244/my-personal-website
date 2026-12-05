@@ -2,10 +2,9 @@ import { CopyEmailButton } from "@/components/CopyEmailButton";
 import { GithubIcon } from "@/components/GithubIcon";
 import { LinkedinIcon } from "@/components/LinkedinIcon";
 import { profile } from "@/data/portfolio";
+import { focusRing } from "@/lib/styles";
 
-const ring =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
-const linkBtn = `inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-medium text-fg transition-colors hover:border-emerald ${ring}`;
+const linkBtn = `inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-medium text-fg transition-colors hover:border-emerald ${focusRing}`;
 
 export function Footer() {
   return (

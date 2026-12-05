@@ -4,9 +4,11 @@ import { ArrowUpRight, FileText } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { currently, profile } from "@/data/portfolio";
+import { focusRing, iconButton } from "@/lib/styles";
 import { CopyEmailButton } from "./CopyEmailButton";
 import { GithubIcon } from "./GithubIcon";
 import { LinkedinIcon } from "./LinkedinIcon";
+import { LiveDot } from "./LiveDot";
 
 function SfClock() {
   const [now, setNow] = useState<Date | null>(null);
@@ -33,11 +35,6 @@ function SfClock() {
 }
 
 const card = "rounded-3xl border border-border bg-card p-6";
-const iconBtn =
-  "inline-flex size-10 items-center justify-center rounded-full border border-border bg-card text-fg transition-colors hover:border-emerald";
-
-const ring =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
 // Same initial style on server and client (no hydration mismatch); the app's
 // <MotionConfig reducedMotion="user"> drops the y-shift for reduced motion.
@@ -54,10 +51,7 @@ export function BentoHero() {
         <motion.div {...item(0)} className={`${card} flex flex-col justify-between gap-10 p-6 sm:p-10 lg:col-span-8`}>
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 font-mono text-xs text-muted">
-              <span className="relative flex size-2" aria-hidden>
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald opacity-60 motion-reduce:animate-none" />
-                <span className="relative inline-flex size-2 rounded-full bg-emerald" />
-              </span>
+              <LiveDot />
               {profile.status}
             </p>
             <h1 className="mt-5 font-display text-5xl font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-7xl">
@@ -71,21 +65,21 @@ export function BentoHero() {
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <a
-              href="#projects"
-              className={`inline-flex items-center gap-2 rounded-full bg-cobalt whitespace-nowrap px-3.5 py-2.5 text-sm font-medium text-white sm:px-5 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${ring}`}
-            >
-              View Projects <ArrowUpRight className="size-4" aria-hidden />
-            </a>
-            <a
-              href={profile.resume}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Resume (opens in new tab)"
-              className={`inline-flex items-center gap-2 rounded-full border border-border bg-card whitespace-nowrap px-3.5 py-2.5 text-sm font-medium transition-colors hover:border-fg sm:px-5 ${ring}`}
-            >
-              <FileText className="size-4" aria-hidden /> Resume
-            </a>
+              <a
+                href="#projects"
+                className={`inline-flex items-center gap-2 rounded-full bg-cobalt whitespace-nowrap px-3.5 py-2.5 text-sm font-medium text-white sm:px-5 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`}
+              >
+                View Projects <ArrowUpRight className="size-4" aria-hidden />
+              </a>
+              <a
+                href={profile.resume}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Resume (opens in new tab)"
+                className={`inline-flex items-center gap-2 rounded-full border border-border bg-card whitespace-nowrap px-3.5 py-2.5 text-sm font-medium transition-colors hover:border-fg sm:px-5 ${focusRing}`}
+              >
+                <FileText className="size-4" aria-hidden /> Resume
+              </a>
             </div>
             <span className="flex flex-wrap items-center gap-x-2">
               <a
@@ -93,7 +87,7 @@ export function BentoHero() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="GitHub (opens in new tab)"
-                className={`${iconBtn} ${ring}`}
+                className={`${iconButton} hover:border-emerald ${focusRing}`}
               >
                 <GithubIcon />
               </a>
@@ -102,7 +96,7 @@ export function BentoHero() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="LinkedIn (opens in new tab)"
-                className={`${iconBtn} ${ring}`}
+                className={`${iconButton} hover:border-emerald ${focusRing}`}
               >
                 <LinkedinIcon />
               </a>
@@ -128,12 +122,12 @@ export function BentoHero() {
 
           <motion.dl {...item(2)} className={`${card} grid grid-cols-3 gap-2 p-5 lg:grid-cols-1 lg:gap-4`}>
             {profile.stats.map((s) => (
-              <div key={s.label}>
-                <dt className="sr-only">{s.label}</dt>
+              // The label is the <dt> (read first), shown under the value via order-last.
+              <div key={s.label} className="flex flex-col">
+                <dt className="order-last mt-1 text-xs text-muted">{s.label}</dt>
                 <dd className="font-display text-2xl font-extrabold tracking-[-0.03em] sm:text-3xl">
                   {s.value}
                 </dd>
-                <p aria-hidden className="mt-1 text-xs text-muted">{s.label}</p>
               </div>
             ))}
           </motion.dl>

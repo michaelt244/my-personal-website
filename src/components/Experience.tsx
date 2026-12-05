@@ -1,4 +1,6 @@
 import { experience } from "@/data/portfolio";
+import { tagPill } from "@/lib/styles";
+import { LiveDot } from "./LiveDot";
 import { SectionHeading } from "./SectionHeading";
 
 export function Experience() {
@@ -26,12 +28,7 @@ export function Experience() {
                     <span className="font-medium text-muted"> — {e.role}</span>
                   </h3>
                   <p className="flex shrink-0 items-center gap-2 font-mono text-xs text-muted sm:text-right">
-                    {e.current && (
-                      <span className="relative flex size-2" role="img" aria-label="Current role">
-                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald opacity-60 motion-reduce:animate-none" />
-                        <span className="relative inline-flex size-2 rounded-full bg-emerald" />
-                      </span>
-                    )}
+                    {e.current && <LiveDot label="Current role" />}
                     {e.dates}
                   </p>
                 </div>
@@ -39,10 +36,7 @@ export function Experience() {
                 <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">{e.summary}</p>
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {e.tags.map((t) => (
-                    <li
-                      key={t}
-                      className="rounded-full border border-border px-3 py-1 font-mono text-xs text-muted"
-                    >
+                    <li key={t} className={tagPill}>
                       {t}
                     </li>
                   ))}

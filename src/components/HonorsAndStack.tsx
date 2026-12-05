@@ -8,7 +8,7 @@ const medalDot = {
 
 export function HonorsAndStack() {
   return (
-    <section id="stack" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-24">
+    <section id="stack" className="mx-auto max-w-6xl scroll-mt-24 px-6 py-16">
       <div className="grid gap-12 md:grid-cols-2">
         <div>
           <SectionHeading eyebrow="Recognition" title="Honors &" accent="communities" />

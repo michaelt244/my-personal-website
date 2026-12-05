@@ -4,6 +4,7 @@ import { Check, Copy, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { profile } from "@/data/portfolio";
 import { copyText } from "@/lib/copy";
+import { focusRing, iconButton } from "@/lib/styles";
 
 type Status = "idle" | "copied" | "failed";
 
@@ -30,8 +31,6 @@ export function CopyEmailButton({ variant = "full" }: { variant?: "icon" | "full
     }
   }
 
-  const ring =
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
   const Icon = status === "copied" ? Check : variant === "icon" ? Mail : Copy;
 
   return (
@@ -42,8 +41,8 @@ export function CopyEmailButton({ variant = "full" }: { variant?: "icon" | "full
         aria-label={variant === "icon" ? `Copy email address ${profile.email}` : undefined}
         className={
           variant === "icon"
-            ? `inline-flex size-10 items-center justify-center rounded-full border border-border bg-card text-fg transition-colors hover:border-emerald ${ring}`
-            : `inline-flex items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-sm font-medium text-bg transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${ring}`
+            ? `${iconButton} hover:border-emerald ${focusRing}`
+            : `inline-flex items-center gap-2 rounded-full bg-fg px-5 py-2.5 text-sm font-medium text-bg transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`
         }
       >
         <Icon className="size-4" aria-hidden />
