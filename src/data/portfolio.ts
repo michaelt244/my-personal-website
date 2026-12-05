@@ -38,13 +38,13 @@ export type Profile = {
   interests: string[];
 };
 
-export type Honor = { title: string; detail: string; medal?: "gold" | "bronze" };
+export type Honor = { title: string; detail?: string; medal?: "gold" | "bronze" };
 
 export const profile: Profile = {
   name: "Michael Tiburcio",
   email: "mtiburcio@scu.edu",
   github: "https://github.com/michaelt244",
-  linkedin: "https://www.linkedin.com/in/michael-tiburcio",
+  linkedin: "https://linkedin.com/in/michael-tiburcio",
   resume: "/resume.pdf",
   status: "SWE @ Zoox · SF Bay Area",
   bio: "CSE junior at Santa Clara University (Applied Math minor), currently building map release testing and release gating tools at Zoox. Previously at IBM, Wave, Hispanic Foundation of Silicon Valley, NASA Ames, and Meta.",
@@ -189,7 +189,7 @@ export const projects: Project[] = [
     description:
       "An MCP knowledge base that served 40% of repeat questions from cache, placing 3rd out of 158 teams at IBM's Bobathon.",
     badge: { label: "🥉 3rd / 158", kind: "award" },
-    stack: ["MCP"],
+    stack: ["Python", "FastAPI", "TypeScript", "VS Code", "MCP"],
     links: [],
     tint: "slate",
   },
@@ -201,8 +201,8 @@ export const honors: Honor[] = [
   { title: "1st Place", detail: "AWS × INRIX Hackathon (38+ teams)", medal: "gold" },
   { title: "1st Place", detail: "SCU ACM × AI Collaborate Hack-a-Stack", medal: "gold" },
   { title: "3rd Place", detail: "IBM Bobathon (3rd of 158 teams)", medal: "bronze" },
-  { title: "MLT Career Prep Fellow", detail: "Career prep fellowship" },
-  { title: "LITSI Scholar", detail: "SCU scholar program" },
+  { title: "MLT Career Prep Fellow", detail: "Competitively selected for an 18-month career development program" },
+  { title: "LITSI Scholar" },
 ];
 
 export const clubs: string[] = ["ColorStack", "SHPE", "ACM", "BroncoRacing"];
