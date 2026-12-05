@@ -1,0 +1,220 @@
+export type Link = { label: string; href: string };
+export type Media = { type: "image" | "video"; src: string; alt: string };
+
+export type Experience = {
+  company: string;
+  role: string;
+  location: string;
+  dates: string;
+  current?: boolean;
+  summary: string;
+  tags: string[];
+  monogram: string;
+  color: string;
+};
+
+export type Project = {
+  id: string;
+  title: string;
+  category: string;
+  tagline: string;
+  description: string;
+  badge: { label: string; kind: "award" | "metric" };
+  stack: string[];
+  links: Link[];
+  tint: "indigo" | "amber" | "teal" | "coral" | "slate";
+  media?: Media;
+};
+
+export type Profile = {
+  name: string;
+  email: string;
+  github: string;
+  linkedin: string;
+  resume: "/resume.pdf";
+  status: string;
+  bio: string;
+  stats: { value: string; label: string }[];
+  interests: string[];
+};
+
+export type Honor = { title: string; detail: string; medal?: "gold" | "bronze" };
+
+export const profile: Profile = {
+  name: "Michael Tiburcio",
+  email: "mtiburcio@scu.edu",
+  github: "https://github.com/michaelt244",
+  linkedin: "https://www.linkedin.com/in/michael-tiburcio",
+  resume: "/resume.pdf",
+  status: "SWE @ Zoox · SF Bay Area",
+  bio: "CSE junior at Santa Clara University (Applied Math minor), currently building map release testing and release gating tools at Zoox. Previously at IBM, Wave, Hispanic Foundation of Silicon Valley, NASA Ames, and Meta.",
+  stats: [
+    { value: "3×", label: "Hackathon podiums" },
+    { value: "10K", label: "Requests/day (Wave)" },
+    { value: "SCU '28", label: "CSE + Math" },
+  ],
+  interests: ["Backend Systems", "Applied ML", "Vision Models", "Real-Time Infra"],
+};
+
+export const currently = {
+  company: "Zoox",
+  role: "Software Engineer (Student Contract)",
+  focus: "Map release testing and release gating tools",
+} as const satisfies { company: string; role: string; focus: string };
+
+export const experience: Experience[] = [
+  {
+    company: "Zoox",
+    role: "Software Engineer (Student Contract)",
+    location: "Foster City, CA",
+    dates: "Nov 2026 – Present",
+    current: true,
+    summary:
+      "Built test selection that saves 2–3 hours of scenario simulation testing per map release by running only the sims a map update affects. Building release gating that groups failed sims by map region and failing check, saving 1 hour per release.",
+    tags: ["Python", "Test Automation", "CI/CD", "Simulation"],
+    monogram: "Z",
+    color: "#10B981",
+  },
+  {
+    company: "IBM",
+    role: "Software Development Intern",
+    location: "Austin, TX",
+    dates: "Jun 2026 – Sep 2026",
+    summary:
+      "Shipped a CI/CD observability dashboard across 20+ repos company-wide, and built a CI failure diagnosis agent that cut hallucinations by 73% versus a plain LLM.",
+    tags: ["Python", "ArgoCD", "CI/CD", "RAG"],
+    monogram: "IB",
+    color: "#3B82F6",
+  },
+  {
+    company: "Wave",
+    role: "Co-founder & Lead Software Engineer",
+    location: "San Jose, CA",
+    dates: "Oct 2025 – Sep 2026",
+    summary:
+      "Rebuilt the Firebase MVP into a FastAPI, PostgreSQL, and Redis backend serving 120 daily users and 10K requests/day, cutting feed latency from 400ms to 60ms.",
+    tags: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
+    monogram: "W",
+    color: "#F97316",
+  },
+  {
+    company: "Hispanic Foundation of Silicon Valley",
+    role: "Data Engineering Intern",
+    location: "San Jose, CA",
+    dates: "Jun 2025 – Aug 2025",
+    summary:
+      "Built Python ETL pipelines on Salesforce APIs that cut manual data entry by 60%, plus 23 executive analytics dashboards for board-level stakeholders.",
+    tags: ["Python", "Salesforce"],
+    monogram: "HF",
+    color: "#E11D48",
+  },
+  {
+    company: "NASA Ames Research Center",
+    role: "Data Science Intern",
+    location: "Mountain View, CA",
+    dates: "Jun 2023 – Jul 2023",
+    summary:
+      "Designed parametric CAD prototypes for VTOL propellers and analyzed their aerodynamics in simulation alongside NASA aeromechanics engineers.",
+    tags: ["CAD", "Simulation"],
+    monogram: "N",
+    color: "#6366F1",
+  },
+  {
+    company: "Meta",
+    role: "Software Engineering Intern",
+    location: "Menlo Park, CA",
+    dates: "Jun 2022 – Jul 2022",
+    summary:
+      "Prototyped a VR shooting game for Meta Quest with physics-based hand gesture interactions, object pickup, and gesture-driven shooting.",
+    tags: ["C#", "Unity"],
+    monogram: "M",
+    color: "#0EA5E9",
+  },
+];
+
+export const projects: Project[] = [
+  {
+    id: "sightline",
+    title: "SightLine",
+    category: "AI & Vision",
+    tagline: "Real-time vision assistant for blind users",
+    description:
+      "Turns Meta Ray-Ban camera frames into spoken scene descriptions in under 2s, with hazard alerts jumping ahead of general questions in an async priority queue. Skipping semantically similar frames cut redundant vision API calls by 60%.",
+    badge: { label: "<2s latency", kind: "metric" },
+    stack: ["Python", "LLaVA", "Gemini Flash", "FastAPI"],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/sightline" }],
+    tint: "indigo",
+  },
+  {
+    id: "catch",
+    title: "Catch",
+    category: "AI & Vision",
+    tagline: "Real-time fall detection",
+    description:
+      "Runs YOLOv8 pose tracking with TensorRT at 30+ FPS and under 2s alert latency, using a 3-stage state machine to filter out sitting and leaning. An AWS pipeline places Twilio voice calls and writes Gemini Flash medical reports.",
+    badge: { label: "🥇 1st · AWS × INRIX", kind: "award" },
+    stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }],
+    tint: "amber",
+  },
+  {
+    id: "penguin",
+    title: "Penguin",
+    category: "Backend & AI",
+    tagline: "An AI agent inside iMessage group chats",
+    description:
+      "Relays messages through BlueBubbles and AppleScript on a Mac behind a Cloudflare tunnel to handle @mention requests for Calendar, Gmail, and voice transcription. 5-tier LLM routing sends 65% of queries to sub-2B models for sub-second latency.",
+    badge: { label: "🥇 1st · SCU Hack-a-Stack", kind: "award" },
+    stack: ["Python", "FastAPI", "LLM Routing"],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/penguin" }],
+    tint: "teal",
+  },
+  {
+    id: "wave",
+    title: "Wave",
+    category: "Backend & Systems",
+    tagline: "Location-based social media app",
+    description:
+      "Production FastAPI, PostgreSQL, and Redis backend serving 120 daily users and 10K requests/day. A Redis cache and indexed joins cut feed latency 85%, and a weekly-retrained For You feed improved recommendation match rate by 83% over the chronological feed.",
+    badge: { label: "10K req/day", kind: "metric" },
+    stack: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
+    links: [],
+    tint: "coral",
+  },
+  {
+    id: "bobathon",
+    title: "IBM Bobathon",
+    category: "AI & Backend",
+    tagline: "MCP knowledge base",
+    description:
+      "An MCP knowledge base that served 40% of repeat questions from cache, placing 3rd out of 158 teams at IBM's Bobathon.",
+    badge: { label: "🥉 3rd / 158", kind: "award" },
+    stack: ["MCP"],
+    links: [],
+    tint: "slate",
+  },
+];
+
+export const githubProfile: Link = { label: "More on GitHub", href: profile.github };
+
+export const honors: Honor[] = [
+  { title: "1st Place", detail: "AWS × INRIX Hackathon (38+ teams)", medal: "gold" },
+  { title: "1st Place", detail: "SCU ACM × AI Collaborate Hack-a-Stack", medal: "gold" },
+  { title: "3rd Place", detail: "IBM Bobathon (3rd of 158 teams)", medal: "bronze" },
+  { title: "MLT Career Prep Fellow", detail: "Career prep fellowship" },
+  { title: "LITSI Scholar", detail: "SCU scholar program" },
+];
+
+export const clubs: string[] = ["ColorStack", "SHPE", "ACM", "BroncoRacing"];
+
+export const skills: { group: string; items: string[] }[] = [
+  { group: "Languages", items: ["Python", "C++", "SQL", "Java", "JavaScript", "TypeScript"] },
+  {
+    group: "Web & Infra",
+    items: ["FastAPI", "Node.js", "React", "PostgreSQL", "Redis", "Docker", "AWS", "ArgoCD", "Linux", "Git"],
+  },
+  {
+    group: "ML & AI",
+    items: ["PyTorch", "TensorRT", "YOLOv8", "RAG", "Vector Databases", "MCP", "LangChain"],
+  },
+];
