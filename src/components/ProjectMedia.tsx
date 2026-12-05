@@ -1,7 +1,8 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
-import type { Project } from "@/data/portfolio";
+import { useEffect, useRef } from "react";
+import type { Media, Project } from "@/data/portfolio";
+import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
 export type Tint = Project["tint"];
 
@@ -99,6 +100,50 @@ function RingsMotif({ className }: { className: string }) {
   );
 }
 
+/**
+ * Muted demo loop that only loads and plays while on screen. The markup never
+ * carries `autoplay` (so the browser can't fetch hidden copies, and SSR matches
+ * every client); playback is driven by an IntersectionObserver instead. Copies
+ * inside `display:none` layouts never intersect, so they never download.
+ * Reduced-motion visitors get native controls and no automatic playback.
+ */
+function DemoVideo({ media }: { media: Media }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const reduce = usePrefersReducedMotion();
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || reduce || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) video.play().catch(() => {});
+        else video.pause();
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(video);
+    return () => {
+      io.disconnect();
+      video.pause();
+    };
+  }, [reduce]);
+
+  return (
+    <video
+      ref={ref}
+      src={media.src}
+      poster={media.poster}
+      aria-label={media.alt}
+      className="absolute inset-0 size-full object-cover"
+      preload="none"
+      muted
+      loop
+      playsInline
+      controls={reduce}
+    />
+  );
+}
+
 export function ProjectMedia({
   title,
   tint,
@@ -115,7 +160,6 @@ export function ProjectMedia({
   terminal: { path: string; lines: string[] };
   className?: string;
 }) {
-  const reduce = useReducedMotion();
   const t = tints[tint];
 
   return (
@@ -125,17 +169,7 @@ export function ProjectMedia({
     >
       {media ? (
         media.type === "video" ? (
-          <video
-            src={media.src}
-            aria-label={media.alt}
-            className="absolute inset-0 size-full object-cover"
-            muted
-            loop
-            playsInline
-            autoPlay={!reduce}
-            controls={!!reduce}
-            preload="metadata"
-          />
+          <DemoVideo media={media} />
         ) : (
           // Plain <img>: local /public media at a fixed 16:9 box; next/image adds nothing here.
           // eslint-disable-next-line @next/next/no-img-element
@@ -159,9 +193,9 @@ export function ProjectMedia({
 
       {badge && (
         <span
-          className={`absolute left-3 top-3 inline-flex max-w-[calc(100%-1.5rem)] items-center truncate rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium shadow-sm backdrop-blur-sm sm:left-4 sm:top-4 sm:text-xs ${badgeStyles[badge.kind]}`}
+          className={`absolute left-3 top-3 inline-flex max-w-[calc(100%-1.5rem)] items-center rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium shadow-sm backdrop-blur-sm sm:left-4 sm:top-4 sm:text-xs ${badgeStyles[badge.kind]}`}
         >
-          {badge.label}
+          <span className="truncate">{badge.label}</span>
         </span>
       )}
     </div>

@@ -1,5 +1,5 @@
 export type Link = { label: string; href: string };
-export type Media = { type: "image" | "video"; src: string; alt: string };
+export type Media = { type: "image" | "video"; src: string; alt: string; poster?: string };
 
 export type Experience = {
   company: string;

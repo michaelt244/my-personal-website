@@ -38,6 +38,25 @@ describe("ProjectMedia", () => {
     expect(html).toMatch(/<video[^>]*playsInline|<video[^>]*playsinline/i);
   });
 
+  it("never autoplays from markup and defers loading until the video is visible", () => {
+    const html = renderToStaticMarkup(
+      <ProjectMedia
+        {...base}
+        media={{ type: "video", src: "/a.mp4", alt: "Clip", poster: "/a.jpg" }}
+      />,
+    );
+    expect(html).not.toMatch(/autoplay/i);
+    expect(html).toMatch(/<video[^>]*preload="none"/);
+    expect(html).toMatch(/<video[^>]*poster="\/a.jpg"/);
+  });
+
+  it("truncates a long badge label with an inner span", () => {
+    const html = renderToStaticMarkup(
+      <ProjectMedia {...base} badge={{ label: "A very long label", kind: "award" }} />,
+    );
+    expect(html).toMatch(/<span class="truncate">A very long label<\/span>/);
+  });
+
   it("overlays the badge with award (amber) vs metric (cobalt) styling", () => {
     const award = renderToStaticMarkup(
       <ProjectMedia {...base} badge={{ label: "1st", kind: "award" }} />,
