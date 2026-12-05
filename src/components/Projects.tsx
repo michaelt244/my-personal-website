@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { githubProfile, profile, projects, type Link, type Project } from "@/data/portfolio";
 import { wrapIndex } from "@/lib/carousel";
+import { focusRing, iconButton, tagPill } from "@/lib/styles";
 import { GithubIcon } from "./GithubIcon";
 import { ProjectMedia, tints, type MediaBadge, type Tint } from "./ProjectMedia";
 import { SectionHeading } from "./SectionHeading";
@@ -60,9 +61,10 @@ const slides: Slide[] = [
 const n = slides.length;
 const pad = (v: number) => String(v).padStart(2, "0");
 
-const ring =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 const card = "rounded-3xl border border-border bg-card";
+// Hover lift + tinted border glow for project cards (no lift for reduced motion).
+const lift =
+  "transition-[translate,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 motion-reduce:hover:translate-y-0";
 
 function ProjectLinks({ slide }: { slide: Slide }) {
   if (slide.links.length === 0) return null;
@@ -76,7 +78,7 @@ function ProjectLinks({ slide }: { slide: Slide }) {
             href={l.href}
             target="_blank"
             rel="noopener noreferrer"
-            className={`inline-flex max-w-full items-center gap-2 rounded-full bg-fg px-4 py-2 text-sm font-medium text-bg transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${ring}`}
+            className={`inline-flex max-w-full items-center gap-2 rounded-full bg-fg px-4 py-2 text-sm font-medium text-bg transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${focusRing}`}
           >
             {isGithub && <GithubIcon />}
             <span className="truncate">{l.label}</span>
@@ -113,10 +115,7 @@ function SlideInfo({ slide, i }: { slide: Slide; i: number }) {
       {slide.stack.length > 0 && (
         <ul aria-label="Tech stack" className="mt-5 flex flex-wrap gap-2">
           {slide.stack.map((t) => (
-            <li
-              key={t}
-              className="rounded-full border border-border px-3 py-1 font-mono text-xs text-muted"
-            >
+            <li key={t} className={tagPill}>
               {t}
             </li>
           ))}
@@ -175,15 +174,18 @@ function Carousel() {
 
       <div className="grid grid-cols-12 gap-4">
         {/* Demo frame */}
-        <div className={`${card} col-span-7 flex flex-col p-3`}>
+        <div className={`${card} ${lift} ${tints[slide.tint].glow} col-span-7 flex flex-col p-3`}>
           <div className="relative aspect-video w-full">
             <AnimatePresence initial={false}>
               <motion.div
                 key={slide.id}
                 className="absolute inset-0"
-                initial={{ opacity: 0, scale: reduce ? 1 : 1.03 }}
+                initial={{ opacity: 0, scale: 1.03 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
+                // The incoming layer renders above the outgoing one; keep the
+                // outgoing layer opaque until the fade-in ends so the frame
+                // never dips to the card background mid-crossfade.
+                exit={{ opacity: 0, transition: { delay: fade.duration, duration: 0 } }}
                 transition={fade}
               >
                 <ProjectMedia
@@ -203,7 +205,7 @@ function Carousel() {
               onClick={() => go(-1)}
               aria-controls={panelsId}
               aria-label="Previous project"
-              className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-fg transition-colors hover:border-fg ${ring}`}
+              className={`${iconButton} hover:border-fg ${focusRing}`}
             >
               <ArrowLeft className="size-4" aria-hidden />
             </button>
@@ -212,7 +214,7 @@ function Carousel() {
               onClick={() => go(1)}
               aria-controls={panelsId}
               aria-label="Next project"
-              className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-fg transition-colors hover:border-fg ${ring}`}
+              className={`${iconButton} hover:border-fg ${focusRing}`}
             >
               <ArrowRight className="size-4" aria-hidden />
             </button>
@@ -227,7 +229,11 @@ function Carousel() {
 
         {/* Info card: every slide shares one grid cell, so the card's height is
             the tallest slide's and never jumps while flipping. */}
-        <div id={panelsId} ref={panelsRef} className={`${card} col-span-5 grid`}>
+        <div
+          id={panelsId}
+          ref={panelsRef}
+          className={`${card} ${lift} ${tints[slide.tint].glow} col-span-5 grid`}
+        >
           {slides.map((s, i) => {
             const active = i === index;
             return (
@@ -268,7 +274,7 @@ function Carousel() {
               onClick={() => show(i)}
               aria-controls={panelsId}
               aria-current={active ? "true" : undefined}
-              className={`relative inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${ring} ${
+              className={`relative inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${focusRing} ${
                 active ? "border-fg text-bg" : "border-border bg-card text-muted hover:border-fg hover:text-fg"
               }`}
             >
@@ -277,7 +283,7 @@ function Carousel() {
                   layoutId="project-chip-highlight"
                   aria-hidden
                   className="absolute inset-0 rounded-full bg-fg"
-                  transition={reduce ? { duration: 0 } : { type: "spring", bounce: 0.2, duration: 0.5 }}
+                  transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
                 />
               )}
               <span className="relative inline-flex items-center gap-2">
@@ -301,7 +307,7 @@ function StackedList() {
     <ol className="grid grid-cols-1 gap-4 lg:hidden">
       {slides.map((s, i) => (
         <li key={s.id} className="min-w-0">
-          <article className={`${card} min-w-0 p-3`}>
+          <article className={`${card} ${lift} ${tints[s.tint].glow} min-w-0 p-3`}>
             <ProjectMedia
               title={s.title}
               tint={s.tint}

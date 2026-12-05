@@ -9,37 +9,46 @@ export type Tint = Project["tint"];
 /**
  * Per-tint palette. Soft pastel washes in light mode, deep low-chroma washes
  * that sit on the #15171C surface in dark mode. `text` is AA on both cards.
+ * `glow` is the hover border + soft shadow for cards showing that project.
  */
-export const tints: Record<Tint, { wash: string; text: string; line: string; dot: string }> = {
+export const tints: Record<
+  Tint,
+  { wash: string; text: string; line: string; dot: string; glow: string }
+> = {
   indigo: {
     wash: "from-indigo-100 via-indigo-50 to-white dark:from-indigo-950 dark:via-[#181a30] dark:to-[#15171C]",
     text: "text-indigo-700 dark:text-indigo-300",
     line: "text-indigo-400/60 dark:text-indigo-400/30",
     dot: "bg-indigo-500",
+    glow: "hover:border-[rgb(99_102_241/0.45)] hover:shadow-[0_20px_44px_-24px_rgb(99_102_241/0.55)]",
   },
   amber: {
     wash: "from-amber-100 via-orange-50 to-white dark:from-amber-950 dark:via-[#271d14] dark:to-[#15171C]",
     text: "text-amber-700 dark:text-amber-300",
     line: "text-amber-500/60 dark:text-amber-400/30",
     dot: "bg-amber-500",
+    glow: "hover:border-[rgb(245_158_11/0.45)] hover:shadow-[0_20px_44px_-24px_rgb(245_158_11/0.55)]",
   },
   teal: {
     wash: "from-teal-100 via-emerald-50 to-white dark:from-teal-950 dark:via-[#13231f] dark:to-[#15171C]",
     text: "text-teal-700 dark:text-teal-300",
     line: "text-teal-500/60 dark:text-teal-400/30",
     dot: "bg-teal-500",
+    glow: "hover:border-[rgb(20_184_166/0.45)] hover:shadow-[0_20px_44px_-24px_rgb(20_184_166/0.55)]",
   },
   coral: {
     wash: "from-orange-100 via-rose-50 to-white dark:from-[#3d1a12] dark:via-[#261816] dark:to-[#15171C]",
     text: "text-orange-700 dark:text-orange-300",
     line: "text-orange-400/60 dark:text-orange-400/30",
     dot: "bg-[#FB7259]",
+    glow: "hover:border-[rgb(251_114_89/0.45)] hover:shadow-[0_20px_44px_-24px_rgb(251_114_89/0.55)]",
   },
   slate: {
     wash: "from-slate-200 via-slate-100 to-white dark:from-slate-800 dark:via-[#1a1d24] dark:to-[#15171C]",
     text: "text-slate-600 dark:text-slate-300",
     line: "text-slate-400/70 dark:text-slate-400/30",
     dot: "bg-slate-500",
+    glow: "hover:border-[rgb(100_116_139/0.45)] hover:shadow-[0_20px_44px_-24px_rgb(100_116_139/0.55)]",
   },
 };
 
