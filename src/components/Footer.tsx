@@ -9,7 +9,7 @@ const linkBtn = `inline-flex items-center gap-2 rounded-full border border-borde
 
 export function Footer() {
   return (
-    <footer id="contact" className="mx-auto max-w-5xl scroll-mt-24 px-6 pb-10 pt-12">
+    <footer id="contact" className="mx-auto max-w-6xl scroll-mt-24 px-6 pb-10 pt-12">
       <div className="rounded-3xl border border-emerald/40 bg-emerald/10 p-8 sm:p-12">
         <h2 className="font-display text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] sm:text-4xl">
           Let&apos;s talk systems, vision, or cool tech.

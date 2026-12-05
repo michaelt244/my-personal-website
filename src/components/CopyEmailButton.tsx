@@ -35,7 +35,7 @@ export function CopyEmailButton({ variant = "full" }: { variant?: "icon" | "full
   const Icon = status === "copied" ? Check : variant === "icon" ? Mail : Copy;
 
   return (
-    <span className="inline-flex flex-col items-start gap-1">
+    <span className={variant === "icon" ? "relative inline-flex" : "inline-flex flex-col items-start gap-1"}>
       <button
         type="button"
         onClick={onClick}
@@ -49,7 +49,10 @@ export function CopyEmailButton({ variant = "full" }: { variant?: "icon" | "full
         <Icon className="size-4" aria-hidden />
         {variant === "full" && <span>{profile.email}</span>}
       </button>
-      <span aria-live="polite" className="font-mono text-xs text-muted">
+      <span
+        aria-live="polite"
+        className={`font-mono text-xs text-muted ${variant === "icon" ? "absolute left-0 top-full mt-1 whitespace-nowrap" : ""}`}
+      >
         {status === "copied" && "Copied to clipboard!"}
         {status === "failed" && (
           <>

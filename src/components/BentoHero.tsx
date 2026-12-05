@@ -50,7 +50,7 @@ export function BentoHero() {
   return (
     <section id="about" className="mx-auto max-w-6xl scroll-mt-24 px-6 pb-16 pt-32">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <motion.div {...item(0)} className={`${card} flex flex-col justify-between gap-10 p-8 sm:p-10 lg:col-span-8`}>
+        <motion.div {...item(0)} className={`${card} flex flex-col justify-between gap-10 p-6 sm:p-10 lg:col-span-8`}>
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 font-mono text-xs text-muted">
               <span className="relative flex size-2" aria-hidden>
@@ -69,9 +69,10 @@ export function BentoHero() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <a
               href="#projects"
-              className={`inline-flex items-center gap-2 rounded-full bg-cobalt px-5 py-2.5 text-sm font-medium text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${ring}`}
+              className={`inline-flex items-center gap-2 rounded-full bg-cobalt whitespace-nowrap px-3.5 py-2.5 text-sm font-medium text-white sm:px-5 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${ring}`}
             >
               View Projects <ArrowUpRight className="size-4" aria-hidden />
             </a>
@@ -80,10 +81,11 @@ export function BentoHero() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Resume (opens in new tab)"
-              className={`inline-flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-medium transition-colors hover:border-fg ${ring}`}
+              className={`inline-flex items-center gap-2 rounded-full border border-border bg-card whitespace-nowrap px-3.5 py-2.5 text-sm font-medium transition-colors hover:border-fg sm:px-5 ${ring}`}
             >
               <FileText className="size-4" aria-hidden /> Resume
             </a>
+            </div>
             <span className="flex items-center gap-2">
               <a
                 href={profile.github}

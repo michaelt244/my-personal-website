@@ -72,7 +72,7 @@ export function Navbar() {
         {open && (
           <ul
             id="mobile-menu"
-            className="absolute inset-x-0 top-full mt-2 flex flex-col rounded-3xl border border-border bg-card/90 p-2 shadow-sm backdrop-blur-md md:hidden"
+            className="absolute inset-x-0 top-full mt-2 flex flex-col rounded-3xl border border-border bg-card p-2 shadow-sm md:hidden"
           >
             {links.map((l) => (
               <li key={l.href}>

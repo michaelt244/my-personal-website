@@ -298,10 +298,10 @@ function Carousel() {
 
 function StackedList() {
   return (
-    <ol className="grid gap-4 lg:hidden">
+    <ol className="grid grid-cols-1 gap-4 lg:hidden">
       {slides.map((s, i) => (
-        <li key={s.id}>
-          <article className={`${card} p-3`}>
+        <li key={s.id} className="min-w-0">
+          <article className={`${card} min-w-0 p-3`}>
             <ProjectMedia
               title={s.title}
               tint={s.tint}
