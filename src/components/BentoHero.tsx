@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, FileText } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { currently, profile } from "@/data/portfolio";
 import { CopyEmailButton } from "./CopyEmailButton";
@@ -39,14 +39,15 @@ const iconBtn =
 const ring =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cobalt focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
 
-export function BentoHero() {
-  const reduce = useReducedMotion();
-  const item = (i: number) => ({
-    initial: reduce ? false : { opacity: 0, y: 16 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.5, delay: i * 0.08, ease: "easeOut" as const },
-  });
+// Same initial style on server and client (no hydration mismatch); the app's
+// <MotionConfig reducedMotion="user"> drops the y-shift for reduced motion.
+const item = (i: number) => ({
+  initial: { opacity: 0, y: 16 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.5, delay: i * 0.08, ease: "easeOut" as const },
+});
 
+export function BentoHero() {
   return (
     <section id="about" className="mx-auto max-w-6xl scroll-mt-24 px-6 pb-16 pt-32">
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
