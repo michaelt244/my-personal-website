@@ -18,17 +18,17 @@ const plexMono = IBM_Plex_Mono({
 });
 
 const description =
-  "Michael Tiburcio — CSE student at Santa Clara University and software engineer at Zoox. Experience, projects, and contact.";
+  "Michael Tiburcio, computer science and engineering student at Santa Clara University and software engineer at Zoox. Backend and infra projects, experience and contact.";
 
 export const metadata: Metadata = {
-  title: "Michael Tiburcio — Software Engineer",
+  title: "Michael Tiburcio · Software Engineer",
   description,
   openGraph: {
-    title: "Michael Tiburcio — Software Engineer",
+    title: "Michael Tiburcio · Software Engineer",
     description,
     type: "website",
   },
-  twitter: { card: "summary" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

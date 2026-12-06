@@ -49,6 +49,8 @@ export type Profile = {
   linkedin: string;
   resume: "/resume.pdf";
   status: string;
+  /** What he is looking for, shown under the status line. */
+  seeking: string;
   bio: string;
   /** The intro, a few short paragraphs in Michael's voice. */
   about: string[];
@@ -65,6 +67,7 @@ export const profile: Profile = {
   linkedin: "https://linkedin.com/in/michael-tiburcio",
   resume: "/resume.pdf",
   status: "SWE @ Zoox · SF Bay Area",
+  seeking: "SCU class of 2028 · looking for Summer and Fall 2027 backend and infra internships",
   bio: "CSE junior at Santa Clara University (Applied Math minor), currently building map release testing and release gating tools at Zoox. Previously at IBM, Wave, Hispanic Foundation of Silicon Valley, NASA Ames, and Meta.",
   stats: [
     { value: "3×", label: "Hackathon podiums" },
@@ -161,48 +164,6 @@ export const experience: Experience[] = [
 
 export const projects: Project[] = [
   {
-    id: "catch",
-    title: "Catch",
-    category: "AI & Vision",
-    tagline: "A camera that calls for help when someone falls",
-    description:
-      "Catch watches a room through an ordinary camera. When someone falls, it calls their caregiver right away and sends a short report on what happened.",
-    award: { place: "1st", event: "AWS × INRIX Hackathon" },
-    story: {
-      why: "Falls are one of the biggest causes of injury and death for older adults. We wanted something in the room that notices a fall and gets help on its own.",
-      built: "Three of us built it at the AWS × INRIX hackathon: a pose model follows each person's body, a three-step check rules out sitting down, and AWS places the call.",
-      learned: "How to run a model in real time, and how tricky it is to tell a real fall from someone sitting down. I also learned YOLO by playing with it a lot.",
-    },
-    stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
-    links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }, { label: "Devpost", href: "https://devpost.com/software/catch-sojatf" }],
-    tint: "amber",
-    thinking: [
-      { lead: "It waits for the whole fall.", text: "A quick drop, then a body lying flat within about 0.8 s, then about a second of not moving. Lying down slowly doesn't set it off." },
-      { lead: "Sitting down doesn't count.", text: "Each possible fall gets a score from speed, body angle and distance to the floor, and moves that look like sitting down or bending over lower it." },
-      { lead: "The camera never waits.", text: "The Gemini report is written in the background, so the camera keeps watching while it's being written." },
-    ],
-  },
-  {
-    id: "sightline",
-    title: "SightLine",
-    category: "AI & Vision",
-    tagline: "Tells a blind person what's in front of them",
-    description:
-      "SightLine takes what a pair of Meta Ray-Ban glasses sees and says it out loud. If something dangerous shows up, like a car, the warning cuts in front of everything else.",
-    story: {
-      why: "A lot of people already wear Meta Ray-Bans. We wanted to use them to help blind people get around safely.",
-      built: "A small server gets a picture from the glasses every few seconds and has a vision model describe it. It skips pictures that look like the last one, so it doesn't keep repeating itself.",
-    },
-    stack: ["Python", "LLaVA", "Gemini Flash", "FastAPI"],
-    links: [{ label: "GitHub", href: "https://github.com/michaelt244/sightline" }, { label: "Devpost", href: "https://devpost.com/software/sightline-3h5lw6" }],
-    tint: "indigo",
-    thinking: [
-      { lead: "Bad frames never reach a model.", text: "Black or broken frames are thrown out first, so they cost nothing." },
-      { lead: "It doesn't say the same thing twice.", text: "If a description shares more than 70% of its words with the last one, it stays quiet. You can't skim audio." },
-      { lead: "Danger goes first.", text: "Words like “car” interrupt whatever is being said and clear the queue. Everything else waits its turn." },
-    ],
-  },
-  {
     id: "wave",
     title: "Wave",
     category: "Backend & Systems",
@@ -244,6 +205,48 @@ export const projects: Project[] = [
       { lead: "Cheap checks first.", text: "A simple pattern match catches the obvious requests, so the small classifier only sees the rest." },
       { lead: "When unsure, use the big model.", text: "If the router gets confused or a call fails, the question goes to the 14B model, never the small one." },
       { lead: "Small model first, with a backup.", text: "If a small model's answer comes back too short, Qwen 14B answers instead." },
+    ],
+  },
+  {
+    id: "catch",
+    title: "Catch",
+    category: "AI & Vision",
+    tagline: "A camera that calls for help when someone falls",
+    description:
+      "Catch watches a room through an ordinary camera. When someone falls, it calls their caregiver right away and sends a short report on what happened.",
+    award: { place: "1st", event: "AWS × INRIX Hackathon" },
+    story: {
+      why: "Falls are one of the biggest causes of injury and death for older adults. We wanted something in the room that notices a fall and gets help on its own.",
+      built: "Three of us built it at the AWS × INRIX hackathon: a pose model follows each person's body, a three-step check rules out sitting down, and AWS places the call.",
+      learned: "How to run a model in real time, and how tricky it is to tell a real fall from someone sitting down. I also learned YOLO by playing with it a lot.",
+    },
+    stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }, { label: "Devpost", href: "https://devpost.com/software/catch-sojatf" }],
+    tint: "amber",
+    thinking: [
+      { lead: "It waits for the whole fall.", text: "A quick drop, then a body lying flat within about 0.8 s, then about a second of not moving. Lying down slowly doesn't set it off." },
+      { lead: "Sitting down doesn't count.", text: "Each possible fall gets a score from speed, body angle and distance to the floor, and moves that look like sitting down or bending over lower it." },
+      { lead: "The camera never waits.", text: "The Gemini report is written in the background, so the camera keeps watching while it's being written." },
+    ],
+  },
+  {
+    id: "sightline",
+    title: "SightLine",
+    category: "AI & Vision",
+    tagline: "Tells a blind person what's in front of them",
+    description:
+      "SightLine takes what a pair of Meta Ray-Ban glasses sees and says it out loud. If something dangerous shows up, like a car, the warning cuts in front of everything else.",
+    story: {
+      why: "A lot of people already wear Meta Ray-Bans. We wanted to use them to help blind people get around safely.",
+      built: "A small server gets a picture from the glasses every few seconds and has a vision model describe it. It skips pictures that look like the last one, so it doesn't keep repeating itself.",
+    },
+    stack: ["Python", "LLaVA", "Gemini Flash", "FastAPI"],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/sightline" }, { label: "Devpost", href: "https://devpost.com/software/sightline-3h5lw6" }],
+    tint: "indigo",
+    thinking: [
+      { lead: "Bad frames never reach a model.", text: "Black or broken frames are thrown out first, so they cost nothing." },
+      { lead: "It doesn't say the same thing twice.", text: "If a description shares more than 70% of its words with the last one, it stays quiet. You can't skim audio." },
+      { lead: "Danger goes first.", text: "Words like “car” interrupt whatever is being said and clear the queue. Everything else waits its turn." },
     ],
   },
   {

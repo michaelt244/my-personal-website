@@ -459,7 +459,7 @@ export function Yard({
 
         {step && (
           <div
-            className={`absolute left-0 top-1 inline-flex items-center gap-2 border px-2.5 py-1 font-label text-[11px] font-semibold uppercase tracking-[0.12em] shadow-[0_2px_8px_-2px_var(--shadow)] ${
+            className={`absolute bottom-1 left-0 inline-flex items-center gap-2 border px-2.5 sm:bottom-auto sm:top-1 py-1 font-label text-[11px] font-semibold uppercase tracking-[0.12em] shadow-[0_2px_8px_-2px_var(--shadow)] ${
               step.tone === "alert"
                 ? "border-alert bg-plate text-alert"
                 : "border-signal-ink bg-plate text-signal-ink"

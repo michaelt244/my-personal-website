@@ -17,7 +17,7 @@ describe("portfolio data", () => {
 
   it("lists projects with unique ids and https links", () => {
     const ids = projects.map((p) => p.id);
-    expect(ids).toEqual(["catch", "sightline", "wave", "penguin", "bobathon", "dart"]);
+    expect(ids).toEqual(["wave", "penguin", "catch", "sightline", "bobathon", "dart"]);
     expect(new Set(ids).size).toBe(ids.length);
     for (const p of projects) for (const l of p.links) expect(l.href.startsWith("https://")).toBe(true);
   });

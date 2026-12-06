@@ -42,6 +42,7 @@ export function Intro() {
               <LiveDot />
               {profile.status}
             </p>
+            <p className="mt-1.5 font-mono text-[13px] text-[#5CC8B8]">{profile.seeking}</p>
             <div className="mt-4 max-w-[64ch] space-y-3 text-[17px] leading-relaxed text-[#E6EBF2]">
               {profile.about.map((para) => (
                 <p key={para}>{para}</p>
@@ -437,6 +438,7 @@ export function Stage() {
             {view === "diagram" && !inSteps && (
               <figcaption className="mt-3">
                 <button
+                  ref={walkTriggerRef}
                   type="button"
                   onClick={startTour}
                   className={`${primaryButton} mb-3`}
@@ -636,7 +638,8 @@ export function Stage() {
               </dd>
             </dl>
 
-            {!inSteps && (
+            {/* Under the diagram the walkthrough has its own button; elsewhere this is the way in. */}
+            {view !== "diagram" && (
               <button
                 ref={walkTriggerRef}
                 type="button"
@@ -674,7 +677,7 @@ export function Stage() {
               <button
                 type="button"
                 onClick={() => select(index + 1)}
-                className={`${secondaryButton} border-transparent text-ink-2 hover:border-transparent hover:text-ink`}
+                className={`${secondaryButton} border-transparent text-ink-2 shadow-none hover:border-transparent hover:bg-transparent hover:text-ink active:translate-x-0 active:translate-y-0`}
               >
                 Next: {projects[wrapIndex(index + 1, projects.length)].title}
                 <ArrowRight className="size-4" aria-hidden />
