@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
-import { Recursive } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
-// One variable family for everything: a touch of Casual for text and headings,
-// the Mono axis for the terminals, labels and code.
-const recursive = Recursive({
-  variable: "--font-recursive",
+// Plex Sans for reading, Plex Mono for the terminals, labels and code.
+const plexSans = IBM_Plex_Sans({
+  variable: "--font-plex-sans",
   subsets: ["latin"],
-  axes: ["CASL", "MONO"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
   display: "swap",
 });
 
@@ -31,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={recursive.variable}
+      className={`${plexSans.variable} ${plexMono.variable}`}
     >
       <body className="min-h-dvh">
         <Providers>{children}</Providers>
