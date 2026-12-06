@@ -1,19 +1,20 @@
-import { siMeta, siNasa, type SimpleIcon } from "simple-icons";
+import { siMeta, type SimpleIcon } from "simple-icons";
 import { experience } from "@/data/portfolio";
 import { boxFaces } from "@/lib/iso";
 
 /**
  * Company logos in their own colours, on a small white tile that sits on the road.
- * Meta and NASA come from Simple Icons (CC0) with their brand colours; Wave's is its
- * app icon; HFSV's emblem is cropped from the logo file Michael supplied; Zoox's mark is
- * drawn from the image he supplied. IBM has no logo yet and keeps the road's block marker.
+ * Meta comes from Simple Icons (CC0) in its brand colour; Wave's is its app icon. IBM
+ * (rebus), NASA (meatball) and HFSV (emblem) are cropped from files Michael supplied;
+ * Zoox's mark is drawn from the image he supplied.
  */
 /** `fit` sizes an image inside the tile: "bleed" fills it, "zoom" crops built-in padding. */
 type Mark = { icon: SimpleIcon; box: string } | { src: string; fit: "bleed" | "zoom" | "pad" };
 const LOGOS: Record<string, Mark> = {
   // viewBox cropped to each mark's drawn bounds, so wide wordmarks keep their size.
   Meta: { icon: siMeta, box: "0 4 24 16" },
-  "NASA Ames Research Center": { icon: siNasa, box: "0 8.6 24 6.8" },
+  "NASA Ames Research Center": { src: "/logos/nasa.png", fit: "bleed" },
+  IBM: { src: "/logos/ibm.svg", fit: "bleed" },
   Zoox: { src: "/logos/zoox.svg", fit: "bleed" },
   "Hispanic Foundation of Silicon Valley": { src: "/logos/hfsv-mark.svg", fit: "pad" },
   Wave: { src: "/logos/wave.png", fit: "zoom" },
@@ -26,7 +27,7 @@ function LogoTile({ mark }: { mark: Mark }) {
       className={`grid place-items-center overflow-hidden rounded-[6px] border border-line bg-white size-[32px]`}
     >
       {"icon" in mark ? (
-        <svg viewBox={mark.box} className={mark.icon === siNasa ? "w-[88%]" : "w-[74%]"} style={{ fill: `#${mark.icon.hex}` }}>
+        <svg viewBox={mark.box} className="w-[74%]" style={{ fill: `#${mark.icon.hex}` }}>
           <path d={mark.icon.path} />
         </svg>
       ) : (
