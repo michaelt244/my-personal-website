@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
-import { Barlow, Barlow_Semi_Condensed } from "next/font/google";
+import { Recursive } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
-const barlow = Barlow({
-  variable: "--font-barlow",
+// One variable family for everything: a touch of Casual for text and headings,
+// the Mono axis for the terminals, labels and code.
+const recursive = Recursive({
+  variable: "--font-recursive",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-});
-const barlowSemi = Barlow_Semi_Condensed({
-  variable: "--font-barlow-sc",
-  subsets: ["latin"],
-  weight: ["500", "600"],
+  axes: ["CASL", "MONO"],
   display: "swap",
 });
 
@@ -35,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${barlow.variable} ${barlowSemi.variable}`}
+      className={recursive.variable}
     >
       <body className="min-h-dvh">
         <Providers>{children}</Providers>

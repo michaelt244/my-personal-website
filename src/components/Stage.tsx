@@ -111,15 +111,6 @@ export function Stage() {
   };
 
 
-  // The trophy shelf can ask for a project by id. Re-subscribes each render so `select` is current.
-  useEffect(() => {
-    const open = (e: Event) => {
-      const i = projects.findIndex((p) => p.id === (e as CustomEvent<string>).detail);
-      if (i >= 0) select(i);
-    };
-    window.addEventListener("portfolio:open-project", open);
-    return () => window.removeEventListener("portfolio:open-project", open);
-  });
   const figureRef = useRef<HTMLElement | null>(null);
   const blockClick = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** From any view: open the diagram at step 1 and bring it on screen. */

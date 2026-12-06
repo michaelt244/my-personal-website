@@ -15,8 +15,9 @@
   --color-alert: var(--alert);
   --color-road: var(--road);
 
-  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
-  --font-label: var(--font-barlow-sc), var(--font-barlow), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-recursive), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-recursive), ui-monospace, monospace;
+  --font-mono: var(--font-recursive), ui-monospace, monospace;
 }
 
 :root {
@@ -88,9 +89,16 @@
     background: var(--signal);
     color: #0b1a2e;
   }
+  /* Recursive's axes: text is a little casual, headings more so, code and labels monospace. */
+  body {
+    font-variation-settings: "CASL" 0.25, "MONO" 0;
+  }
   h1, h2, h3 {
-    font-family: var(--font-barlow-sc), var(--font-barlow), sans-serif;
+    font-variation-settings: "CASL" 0.7, "MONO" 0;
     text-wrap: balance;
+  }
+  .font-mono, .font-label, code, pre, kbd {
+    font-variation-settings: "CASL" 0, "MONO" 1;
   }
   p, li {
     text-wrap: pretty;
