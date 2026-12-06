@@ -81,7 +81,8 @@ const VIEW_LABEL: Record<View, string> = { diagram: "System", demo: "Demo", worl
 
 export function Stage() {
   const [index, setIndex] = useState(0);
-  const [view, setView] = useState<View>("diagram");
+  // Projects with an "In the world" scene open on it; the system diagram is one tap away.
+  const [view, setView] = useState<View>(() => (worlds[projects[0].id] ? "world" : "diagram"));
   const [mode, setMode] = useState<StageMode>({ kind: "overview" });
   const [hasSwitched, setHasSwitched] = useState(false);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -90,7 +91,7 @@ export function Stage() {
   const project = projects[index];
   const scene = scenes[project.id];
   const world = worlds[project.id];
-  const views: View[] = ["diagram", ...(project.media ? (["demo"] as const) : []), ...(world ? (["world"] as const) : [])];
+  const views: View[] = [...(world ? (["world"] as const) : []), "diagram", ...(project.media ? (["demo"] as const) : [])];
   const award = project.badge.kind === "award" ? stripEmoji(project.badge.label) : null;
   const inSteps = view === "diagram" && mode.kind === "steps";
   const currentStep = inSteps ? scene.steps[mode.step] : null;
@@ -99,7 +100,7 @@ export function Stage() {
     const next = wrapIndex(i, projects.length);
     if (next !== index) setHasSwitched(true);
     setIndex(next);
-    setView("diagram");
+    setView(worlds[projects[next].id] ? "world" : "diagram");
     setMode({ kind: "overview" });
     if (focus) tabs.current[next]?.focus();
   };
@@ -244,9 +245,6 @@ export function Stage() {
                 <div className="mx-auto px-8 sm:px-12" style={{ width: "min(100%, calc(58svh * 1.45))" }}>
                   <World key={project.id} world={world} title={project.title} />
                 </div>
-                <p className="mt-3 px-8 text-[13px] text-ink-2 sm:px-12">
-                  Illustration: the person, place and spoken words are examples; the timings are measured.
-                </p>
               </div>
             ) : (
               <div className="relative">
@@ -443,7 +441,7 @@ export function Stage() {
                     className={secondaryButton}
                   >
                     {l.label === "GitHub" && <GithubIcon />}
-                    View code
+                    {l.label === "GitHub" ? "View code" : l.label}
                     <span className="sr-only"> for {project.title} on {l.label} (opens in new tab)</span>
                   </a>
                 ))

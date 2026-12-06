@@ -136,6 +136,40 @@ export const experience: Experience[] = [
 
 export const projects: Project[] = [
   {
+    id: "catch",
+    title: "Catch",
+    category: "AI & Vision",
+    tagline: "Real-time fall detection",
+    description:
+      "Runs YOLOv8 pose tracking with TensorRT at 30+ FPS and under 2s alert latency, using a 3-stage state machine to filter out sitting and leaning. An AWS pipeline places Twilio voice calls and writes Gemini Flash medical reports.",
+    badge: { label: "🥇 1st · AWS × INRIX", kind: "award" },
+    stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }],
+    tint: "amber",
+    thinking: [
+      { lead: "A fall is a sequence, not a pose.", text: "A fast descent, a horizontal torso within about 0.8 s, then about 1 s of stillness. Lying down slowly doesn't trigger it." },
+      { lead: "Score, then suppress.", text: "Severity weighs speed, angle and floor distance, then subtracts for sitting down and bending over." },
+      { lead: "Never block the camera loop.", text: "The Gemini report runs on a background thread, so detection keeps going while it's written." },
+    ],
+  },
+  {
+    id: "sightline",
+    title: "SightLine",
+    category: "AI & Vision",
+    tagline: "Real-time vision assistant for blind users",
+    description:
+      "Turns Meta Ray-Ban camera frames into spoken scene descriptions in under 2s, with hazard alerts jumping ahead of general questions in an async priority queue. Skipping semantically similar frames cut redundant vision API calls by 60%.",
+    badge: { label: "<2s latency", kind: "metric" },
+    stack: ["Python", "LLaVA", "Gemini Flash", "FastAPI"],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/sightline" }],
+    tint: "indigo",
+    thinking: [
+      { lead: "Filter before inference.", text: "Black or corrupt frames are dropped before any model call, so they cost nothing." },
+      { lead: "Audio can't be skimmed.", text: "A description that repeats the last one (>70% word overlap) isn't spoken again." },
+      { lead: "Hazards preempt.", text: "Hazard words interrupt current speech and clear the queue; everything else waits its turn." },
+    ],
+  },
+  {
     id: "wave",
     title: "Wave",
     category: "Backend & Systems",
@@ -166,40 +200,6 @@ export const projects: Project[] = [
       { lead: "Rules before models.", text: "A regex names the obvious intents for free, so the 1.5B classifier only runs on what's left." },
       { lead: "Fail toward quality.", text: "An unknown label, bad JSON or a failed call routes to the 14B model, never the cheap one." },
       { lead: "Smallest model first, with a net.", text: "A too-short answer is retried on Qwen 14B instead of being sent." },
-    ],
-  },
-  {
-    id: "sightline",
-    title: "SightLine",
-    category: "AI & Vision",
-    tagline: "Real-time vision assistant for blind users",
-    description:
-      "Turns Meta Ray-Ban camera frames into spoken scene descriptions in under 2s, with hazard alerts jumping ahead of general questions in an async priority queue. Skipping semantically similar frames cut redundant vision API calls by 60%.",
-    badge: { label: "<2s latency", kind: "metric" },
-    stack: ["Python", "LLaVA", "Gemini Flash", "FastAPI"],
-    links: [{ label: "GitHub", href: "https://github.com/michaelt244/sightline" }],
-    tint: "indigo",
-    thinking: [
-      { lead: "Filter before inference.", text: "Black or corrupt frames are dropped before any model call, so they cost nothing." },
-      { lead: "Audio can't be skimmed.", text: "A description that repeats the last one (>70% word overlap) isn't spoken again." },
-      { lead: "Hazards preempt.", text: "Hazard words interrupt current speech and clear the queue; everything else waits its turn." },
-    ],
-  },
-  {
-    id: "catch",
-    title: "Catch",
-    category: "AI & Vision",
-    tagline: "Real-time fall detection",
-    description:
-      "Runs YOLOv8 pose tracking with TensorRT at 30+ FPS and under 2s alert latency, using a 3-stage state machine to filter out sitting and leaning. An AWS pipeline places Twilio voice calls and writes Gemini Flash medical reports.",
-    badge: { label: "🥇 1st · AWS × INRIX", kind: "award" },
-    stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
-    links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }],
-    tint: "amber",
-    thinking: [
-      { lead: "A fall is a sequence, not a pose.", text: "A fast descent, a horizontal torso within about 0.8 s, then about 1 s of stillness. Lying down slowly doesn't trigger it." },
-      { lead: "Score, then suppress.", text: "Severity weighs speed, angle and floor distance, then subtracts for sitting down and bending over." },
-      { lead: "Never block the camera loop.", text: "The Gemini report runs on a background thread, so detection keeps going while it's written." },
     ],
   },
   {

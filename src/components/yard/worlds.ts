@@ -68,8 +68,14 @@ export type WorldFrame = {
 
 export type World = {
   size: [w: number, d: number];
-  /** Loop length in seconds. */
+  /** Loop length in story seconds (the clock frame(t) runs on). */
   length: number;
+  /**
+   * How story time maps to screen time, as [screen s, story s] keyframes from
+   * [0, 0] to [loop, length]. Busy moments play slower, so every caption stays
+   * up long enough to read.
+   */
+  pace: [screen: number, story: number][];
   /** The moment shown as a still image under reduced motion. */
   still: number;
   ground: GroundQuad[];
@@ -123,6 +129,28 @@ const onY = (y: number, x0: number, x1: number, z0: number, z1: number): Vec3[] 
 const onX = (x: number, y0: number, y1: number, z0: number, z1: number): Vec3[] => [[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]];
 /** A rectangle on the floor plane z = const. */
 const onZ = (z: number, x0: number, x1: number, y0: number, y1: number): Vec3[] => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
+
+/** Story time at a given screen time into the loop. */
+export function storyTime(world: World, screen: number): number {
+  const p = world.pace;
+  for (let i = 1; i < p.length; i++) {
+    const [s0, t0] = p[i - 1];
+    const [s1, t1] = p[i];
+    if (screen <= s1) return t0 + (t1 - t0) * seg(screen, s0, s1);
+  }
+  return p[p.length - 1][1];
+}
+
+/** Screen time at which story time t is reached (inverse of storyTime). */
+export function screenTime(world: World, t: number): number {
+  const p = world.pace;
+  for (let i = 1; i < p.length; i++) {
+    const [s0, t0] = p[i - 1];
+    const [s1, t1] = p[i];
+    if (t <= t1) return s0 + (s1 - s0) * seg(t, t0, t1);
+  }
+  return p[p.length - 1][0];
+}
 
 /** The caption that is current at time t. */
 export function captionAt(world: World, t: number): number {
@@ -239,6 +267,7 @@ export function car(x: number, y: number, tone: WorldTone, opacity: number): Wor
 export const sightlineWorld: World = {
   size: [12, 8],
   length: 12,
+  pace: [[0, 0], [5.2, 1.9], [10.4, 3.3], [15.4, 7.6], [20.4, 12]],
   still: 4.6,
   ground: [
     { pts: [[CURB_X, 0], [9.6, 0], [9.6, 8], [CURB_X, 8]], fill: "var(--road)" },
@@ -259,9 +288,8 @@ export const sightlineWorld: World = {
     ...Array.from({ length: 4 }, (_, i): GroundQuad => ({ pts: [[9.3, i * 2 + 0.3], [9.3, i * 2 + 1.2]], fill: "none", stroke: "var(--road-mark)" })),
   ],
   captions: [
-    { at: 0, text: "A blind pedestrian walks toward a crossing. Every ~3 s, their Ray-Ban glasses capture a frame and send it to the SightLine server." },
-    { at: 1.9, text: "LLaVA describes the scene, and the description mentions a car." },
-    { at: 2.5, text: "“Car” is a hazard word, so the warning skips the speech queue." },
+    { at: 0, text: "A blind pedestrian walks toward a crossing. Every ~3 s, their Ray-Ban glasses send a frame to the SightLine server." },
+    { at: 1.9, text: "LLaVA describes the scene and mentions a car. “Car” is a hazard word, so the warning skips the speech queue." },
     { at: 3.3, text: "They hear it in under 2 s and wait at the curb while the car passes." },
     { at: 7.6, text: "Once the car has passed, they cross." },
   ],
@@ -375,6 +403,7 @@ const room: WorldProp[] = [
 export const catchWorld: World = {
   size: [11, 8],
   length: 11.5,
+  pace: [[0, 0], [4, 2.6], [9.5, 4.4], [14, 6.1], [19.5, 11.5]],
   still: 7.2,
   ground: [
     { pts: onZ(0, 0, ROOM[0], 0, ROOM[1]), fill: "var(--road)" },
@@ -385,8 +414,7 @@ export const catchWorld: World = {
   ],
   captions: [
     { at: 0, text: "A camera tracks 17 body keypoints for each person in the room, 30+ times a second." },
-    { at: 2.6, text: "A fast drop, then a horizontal torso within about 0.8 s…" },
-    { at: 3.4, text: "…then about a second of stillness confirms the fall." },
+    { at: 2.6, text: "A fast drop and a horizontal torso within about 0.8 s, then about a second of stillness: that confirms a fall." },
     { at: 4.4, text: "The incident frame goes to AWS, and Gemini writes a report." },
     { at: 6.1, text: "Within 2 s, the caregiver’s phone rings with the report." },
   ],

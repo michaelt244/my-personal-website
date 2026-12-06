@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { iso, points, type Vec3 } from "@/lib/iso";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { figure, HEAD_R, nearness, type Figure, type Part, type Pose } from "./figure";
-import { boxPolys, captionAt, type Poly, type World as WorldSpec, type WorldBox, type WorldProp } from "./worlds";
+import { boxPolys, captionAt, storyTime, type Poly, type World as WorldSpec, type WorldBox, type WorldProp } from "./worlds";
 
 /** Boxes become props too, so one painter's sort covers everything in the room. */
 const boxProp = (b: WorldBox): WorldProp => ({
@@ -145,8 +145,9 @@ export function World({ world, title, at }: { world: WorldSpec; title: string; /
     let raf = 0;
     const start = performance.now() - elapsed.current;
     const tick = (now: number) => {
-      elapsed.current = (now - start) % (world.length * 1000);
-      setT(elapsed.current / 1000);
+      const loop = world.pace[world.pace.length - 1][0];
+      elapsed.current = (now - start) % (loop * 1000);
+      setT(storyTime(world, elapsed.current / 1000));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

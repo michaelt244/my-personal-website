@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Stage } from "./Stage";
 
 describe("Stage", () => {
-  it("keeps tablist pure, shows progress + flip arrows, and renders readouts in the facts column", () => {
+  it("keeps tablist pure, opens Catch in the world, and renders readouts in the facts column", () => {
     const html = renderToStaticMarkup(<Stage />);
     const tablistMatch = html.match(/<div[^>]*role="tablist"[^>]*>([\s\S]*?)<\/div>/);
     expect(tablistMatch).toBeTruthy();
@@ -13,9 +13,11 @@ describe("Stage", () => {
 
     expect(html).toContain("All repos on GitHub");
     expect(html).toContain("1 / 6");
-    expect(html).toContain("Previous project:");
-    expect(html).toContain("Next project:");
-    expect(html).toContain("Walk me through it");
-    expect(html).toContain("400 → 60 ms");
+    // The first project has an "In the world" scene, so it opens there, with System second.
+    expect(html).toMatch(/aria-pressed="true"[^>]*>In the world<\/button><button[^>]*aria-pressed="false"[^>]*>System</);
+    expect(html).toContain("Catch in the world:");
+    expect(html).not.toContain("Illustration:");
+    expect(html).toContain("fall to alert");
+    expect(html).toContain("Next: SightLine");
   });
 });
