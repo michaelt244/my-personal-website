@@ -24,6 +24,8 @@ export type Project = {
   links: Link[];
   tint: "indigo" | "amber" | "teal" | "coral" | "slate";
   media?: Media;
+  /** Design trade-offs, each backed by the code or the resume. Drafts for Michael to confirm. */
+  thinking?: { lead: string; text: string }[];
 };
 
 export type Profile = {
@@ -144,6 +146,10 @@ export const projects: Project[] = [
     stack: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
     links: [],
     tint: "coral",
+    thinking: [
+      { lead: "Cache the hot path.", text: "Most feed reads are answered by Redis, so Postgres only sees the misses, through indexed joins." },
+      { lead: "Judge against a baseline.", text: "The For You feed is measured against the plain chronological feed: +83% recommendation match." },
+    ],
   },
   {
     id: "penguin",
@@ -156,6 +162,11 @@ export const projects: Project[] = [
     stack: ["Python", "FastAPI", "LLM Routing"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/penguin" }],
     tint: "teal",
+    thinking: [
+      { lead: "Rules before models.", text: "A regex names the obvious intents for free, so the 1.5B classifier only runs on what's left." },
+      { lead: "Fail toward quality.", text: "An unknown label, bad JSON or a failed call routes to the 14B model, never the cheap one." },
+      { lead: "Smallest model first, with a net.", text: "A too-short answer is retried on Qwen 14B instead of being sent." },
+    ],
   },
   {
     id: "sightline",
@@ -168,6 +179,11 @@ export const projects: Project[] = [
     stack: ["Python", "LLaVA", "Gemini Flash", "FastAPI"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/sightline" }],
     tint: "indigo",
+    thinking: [
+      { lead: "Filter before inference.", text: "Black or corrupt frames are dropped before any model call, so they cost nothing." },
+      { lead: "Audio can't be skimmed.", text: "A description that repeats the last one (>70% word overlap) isn't spoken again." },
+      { lead: "Hazards preempt.", text: "Hazard words interrupt current speech and clear the queue; everything else waits its turn." },
+    ],
   },
   {
     id: "catch",
@@ -180,6 +196,11 @@ export const projects: Project[] = [
     stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }],
     tint: "amber",
+    thinking: [
+      { lead: "A fall is a sequence, not a pose.", text: "A fast descent, a horizontal torso within about 0.8 s, then about 1 s of stillness. Lying down slowly doesn't trigger it." },
+      { lead: "Score, then suppress.", text: "Severity weighs speed, angle and floor distance, then subtracts for sitting down and bending over." },
+      { lead: "Never block the camera loop.", text: "The Gemini report runs on a background thread, so detection keeps going while it's written." },
+    ],
   },
   {
     id: "bobathon",
@@ -204,6 +225,11 @@ export const projects: Project[] = [
     stack: ["Dart", "Isolates", "Java"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/dart_concurrency" }],
     tint: "teal",
+    thinking: [
+      { lead: "Balance by bytes, not file count.", text: "Biggest file first, always to the lightest group, so isolates finish close together." },
+      { lead: "Measure the gap, not just the speedup.", text: "The benchmark prints ideal time next to the slowest isolate: 234 ms ideal, 404 ms actual on 8." },
+      { lead: "Correct before fast.", text: "Every parallel run must match the one-core counts word for word before its time counts." },
+    ],
   },
 ];
 

@@ -7,14 +7,21 @@ import { boxFaces } from "@/lib/iso";
  * library doesn't carry (IBM asked to be removed; Zoox, HFSV and Wave were never in it)
  * show only the road's block marker.
  */
-const LOGOS: Record<string, SimpleIcon> = {
-  Meta: siMeta,
-  "NASA Ames Research Center": siNasa,
+const LOGOS: Record<string, { icon: SimpleIcon; box: string }> = {
+  // viewBox cropped to each mark's drawn bounds, so wide wordmarks keep their size.
+  Meta: { icon: siMeta, box: "0 4 24 16" },
+  "NASA Ames Research Center": { icon: siNasa, box: "0 8.6 24 6.8" },
 };
 
-function Logo({ icon }: { icon: SimpleIcon }) {
+function Logo({ icon, box }: { icon: SimpleIcon; box: string }) {
+  const [, , w, h] = box.split(" ").map(Number);
   return (
-    <svg viewBox="0 0 24 24" className="size-[0.8em] shrink-0 fill-current text-ink" aria-hidden>
+    <svg
+      viewBox={box}
+      className="h-[0.62em] w-auto shrink-0 fill-current text-ink"
+      style={{ aspectRatio: `${w} / ${h}` }}
+      aria-hidden
+    >
       <path d={icon.path} />
     </svg>
   );
@@ -72,7 +79,7 @@ export function Route() {
               <div className="border-b border-line pb-10 [li:last-child_&]:border-0 [li:last-child_&]:pb-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                   <h3 className="flex flex-wrap items-center gap-x-2.5 text-2xl font-semibold leading-tight sm:text-[1.75rem]">
-                    {LOGOS[job.company] && <Logo icon={LOGOS[job.company]} />}
+                    {LOGOS[job.company] && <Logo {...LOGOS[job.company]} />}
                     {job.company}
                     {job.current && (
                       <span className="ml-3 align-middle font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-signal-ink">

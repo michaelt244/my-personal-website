@@ -11,6 +11,8 @@ import { GithubIcon } from "./GithubIcon";
 import { LinkedinIcon } from "./LinkedinIcon";
 import { LiveDot } from "./LiveDot";
 import { scenes } from "./yard/scenes";
+import { worlds } from "./yard/worlds";
+import { World } from "./yard/World";
 import { Yard } from "./yard/Yard";
 
 /** Award labels arrive with a medal emoji; the page draws its own marks instead. */
@@ -74,10 +76,12 @@ export function Intro() {
 }
 
 type StageMode = { kind: "overview" } | { kind: "steps"; step: number };
+type View = "diagram" | "demo" | "world";
+const VIEW_LABEL: Record<View, string> = { diagram: "System", demo: "Demo", world: "In the world" };
 
 export function Stage() {
   const [index, setIndex] = useState(0);
-  const [view, setView] = useState<"diagram" | "demo">("diagram");
+  const [view, setView] = useState<View>("diagram");
   const [mode, setMode] = useState<StageMode>({ kind: "overview" });
   const [hasSwitched, setHasSwitched] = useState(false);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -85,6 +89,8 @@ export function Stage() {
 
   const project = projects[index];
   const scene = scenes[project.id];
+  const world = worlds[project.id];
+  const views: View[] = ["diagram", ...(project.media ? (["demo"] as const) : []), ...(world ? (["world"] as const) : [])];
   const award = project.badge.kind === "award" ? stripEmoji(project.badge.label) : null;
   const inSteps = view === "diagram" && mode.kind === "steps";
   const currentStep = inSteps ? scene.steps[mode.step] : null;
@@ -211,19 +217,19 @@ export function Stage() {
           className="grid border-t border-line lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]"
         >
           <figure className="relative pb-6 pt-4 sm:pt-5 lg:pr-8 lg:pt-4">
-            {project.media && (
+            {views.length > 1 && (
               <div className="absolute right-0 top-3 z-10 flex lg:right-8" role="group" aria-label="View">
-                {(["diagram", "demo"] as const).map((v) => (
+                {views.map((v) => (
                   <button
                     key={v}
                     type="button"
                     aria-pressed={view === v}
                     onClick={() => setView(v)}
-                    className={`h-8 border border-line px-3 text-[13px] capitalize first:rounded-l-[3px] last:-ml-px last:rounded-r-[3px] ${
+                    className={`h-8 border border-line px-3 text-[13px] first:rounded-l-[3px] last:-ml-px last:rounded-r-[3px] ${
                       view === v ? "bg-ink text-ground" : "text-ink-2 hover:text-ink"
                     } ${focusRing}`}
                   >
-                    {v}
+                    {VIEW_LABEL[v]}
                   </button>
                 ))}
               </div>
@@ -232,6 +238,15 @@ export function Stage() {
             {view === "demo" && project.media ? (
               <div className="pt-10">
                 <DemoMedia media={project.media} />
+              </div>
+            ) : view === "world" && world ? (
+              <div className="pt-12">
+                <div className="mx-auto px-8 sm:px-12" style={{ width: "min(100%, calc(58svh * 1.45))" }}>
+                  <World key={project.id} world={world} title={project.title} />
+                </div>
+                <p className="mt-3 px-8 text-[13px] text-ink-2 sm:px-12">
+                  Illustration: the person, place and spoken words are examples; the timings are measured.
+                </p>
               </div>
             ) : (
               <div className="relative">
@@ -398,6 +413,19 @@ export function Stage() {
             </dl>
 
             <p className="mt-5 max-w-[60ch] leading-relaxed text-ink-2">{project.description}</p>
+
+            {project.thinking && (
+              <div className="mt-6 border-t border-line pt-4">
+                <h4 className={`${labelText} text-ink-2`}>Why it&apos;s built this way</h4>
+                <ul className="mt-2.5 space-y-2.5">
+                  {project.thinking.map((n) => (
+                    <li key={n.lead} className="max-w-[60ch] text-[15px] leading-relaxed text-ink-2">
+                      <span className="font-semibold text-ink">{n.lead}</span> {n.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <dl className="mt-6 border-t border-line pt-4">
               <dt className={`${labelText} text-ink-2`}>Built with</dt>

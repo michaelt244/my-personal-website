@@ -45,5 +45,13 @@ thinks about systems, not just builds them.
      on; an alert travels to AWS; a phone rings and a report appears.
    Spoken text and room layout are illustrative; the facts (under 2 s, 30+ FPS) are real.
 
+## Status (2026-12-05)
+- Built: all five items above. Logos: Simple Icons has only Meta and NASA (IBM was removed
+  from the library at IBM's request), so IBM, Zoox, HFSV and Wave keep the block marker.
+- Worlds live in `src/components/yard/worlds.ts` (pure `frame(t)` timelines, tested) and
+  `World.tsx` (renderer). The view switch reads "System / In the world".
+- Waiting on Michael: confirm the "Why it's built this way" wording; Wave's links and story;
+  `public/resume.pdf`.
+
 ## Out of scope
 Real 3D; logos for Zoox/HFSV/Wave; Wave's story (pending Michael).
