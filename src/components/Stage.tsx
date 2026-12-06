@@ -147,6 +147,28 @@ export function Stage() {
 
   const progressPct = ((index + 1) / projects.length) * 100;
 
+  // Previous/next project, shown in the plate's empty bottom corners on every view.
+  const flipArrows = (
+    <>
+                    <button
+                      type="button"
+                      onClick={() => select(index - 1)}
+                      aria-label={`Previous project: ${projects[wrapIndex(index - 1, projects.length)].title}`}
+                      className={`absolute bottom-1 left-0 z-10 inline-flex size-9 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:size-10 ${focusRing}`}
+                    >
+                      <ArrowLeft className="size-4" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => select(index + 1)}
+                      aria-label={`Next project: ${projects[wrapIndex(index + 1, projects.length)].title}`}
+                      className={`absolute bottom-1 right-0 z-10 inline-flex size-9 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:size-10 ${focusRing}`}
+                    >
+                      <ArrowRight className="size-4" aria-hidden />
+                    </button>
+    </>
+  );
+
   return (
     <section id="projects" aria-labelledby="projects-title" className="mx-auto mt-6 max-w-7xl px-5 sm:mt-8 sm:px-8 lg:mt-10">
       <h2 id="projects-title" className="sr-only">
@@ -241,33 +263,15 @@ export function Stage() {
                 <DemoMedia media={project.media} />
               </div>
             ) : view === "world" && world ? (
-              <div className="pt-12">
+              <div className="relative pt-12">
+                {flipArrows}
                 <div className="mx-auto px-8 sm:px-12" style={{ width: "min(100%, calc(58svh * 1.45))" }}>
                   <World key={project.id} world={world} title={project.title} />
                 </div>
               </div>
             ) : (
               <div className="relative">
-                {!inSteps && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => select(index - 1)}
-                      aria-label={`Previous project: ${projects[wrapIndex(index - 1, projects.length)].title}`}
-                      className={`absolute bottom-1 left-0 z-10 inline-flex size-9 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:size-10 ${focusRing}`}
-                    >
-                      <ArrowLeft className="size-4" aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => select(index + 1)}
-                      aria-label={`Next project: ${projects[wrapIndex(index + 1, projects.length)].title}`}
-                      className={`absolute bottom-1 right-0 z-10 inline-flex size-9 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:size-10 ${focusRing}`}
-                    >
-                      <ArrowRight className="size-4" aria-hidden />
-                    </button>
-                  </>
-                )}
+                {!inSteps && flipArrows}
 
                 {/* The yard uses the full column; the arrows sit in the plate's empty bottom corners. */}
                 <div className="mx-auto" style={{ width: "min(100%, calc(64svh * 1.6))" }}>
