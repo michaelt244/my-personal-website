@@ -47,9 +47,10 @@ describe("scenes", () => {
 
   it("validates walkthrough steps, focus ids, road indices, and public code rules", () => {
     for (const [id, s] of Object.entries(scenes)) {
-      const blockIds = new Set(s.blocks.map((b) => b.id));
+      const blockIds = new Set([...s.blocks.map((b) => b.id), ...(s.zones ?? []).map((z) => z.id)]);
       expect(s.steps.length, `${id} steps`).toBeGreaterThanOrEqual(4);
-      expect(s.steps.length, `${id} steps`).toBeLessThanOrEqual(5);
+      // Wave covers its whole stack, so it gets a longer tour.
+      expect(s.steps.length, `${id} steps`).toBeLessThanOrEqual(id === "wave" ? 7 : 5);
 
       for (const step of s.steps) {
         expect(step.focus.length, `${id}/${step.title}`).toBeGreaterThan(0);

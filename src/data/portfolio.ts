@@ -177,11 +177,16 @@ export const projects: Project[] = [
     description:
       "Production FastAPI, PostgreSQL, and Redis backend serving 120 daily users and 10K requests/day. A Redis cache and indexed joins cut feed latency 85%, and a weekly-retrained For You feed improved recommendation match rate by 83% over the chronological feed.",
     badge: { label: "10K req/day", kind: "metric" },
-    stack: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
-    links: [],
+    stack: ["React Native", "Expo", "FastAPI", "Supabase Postgres", "Redis", "Docker", "Railway"],
+    links: [
+      { label: "App Store", href: "https://apps.apple.com/us/app/wave-ripples-to-world-tides/id6749574718" },
+      { label: "Google Play", href: "https://play.google.com/store/apps/details?id=com.diegohsu.wave" },
+    ],
     tint: "coral",
     thinking: [
       { lead: "Cache the hot path.", text: "Most feed reads are answered by Redis, so Postgres only sees the misses, through indexed joins." },
+      { lead: "Keep slow work off the request.", text: "Resizing photos runs in a separate worker fed by a Redis queue, so posting doesn't wait on it." },
+      { lead: "Read the meter.", text: "A worker polling Redis every second would have burned ~7.8M operations a month against a 500K free tier; polling every 30 s when idle brings it to ~86K." },
       { lead: "Judge against a baseline.", text: "The For You feed is measured against the plain chronological feed: +83% recommendation match." },
     ],
   },

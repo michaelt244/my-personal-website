@@ -11,6 +11,11 @@ export type BlockSpec = {
   tone?: Tone;
   /** Where the label stands: above the block (default) or beside it, for blocks near the front. */
   labelAt?: "top" | "left" | "right";
+  /**
+   * For crowded rows: a ground point in open space where the label sits instead,
+   * on one line, joined to the block by a thin leader line.
+   */
+  labelOut?: [x: number, y: number];
 };
 
 export type FlowSpec = {
@@ -43,9 +48,21 @@ export type StepSpec = {
   code?: StepCode;
 };
 
+/** A platform that hosts several blocks (Railway, Supabase): a tinted pad with a name at its back corner. */
+export type ZoneSpec = {
+  id: string;
+  at: [x: number, y: number];
+  size: [w: number, d: number];
+  label: string;
+  sub?: string;
+  /** Where the name sits: outside the left corner (default) or under the front corner. */
+  labelAt?: "left" | "front";
+};
+
 export type Scene = {
   /** Ground plate in world units. */
   size: [w: number, d: number];
+  zones?: ZoneSpec[];
   blocks: BlockSpec[];
   roads: Vec3[][];
   flows: FlowSpec[];
@@ -87,64 +104,97 @@ export function roundTrip(path: V2[], o = 0.16): Vec3[] {
 
 const w = (path: V2[]): Vec3[] => path.map(([x, y]) => [x, y, 0]);
 
+/*
+ * Wave: the whole stack, from the store listing to the database. Drawn from the
+ * private repo's structure and design docs (no code is quoted); the numbers are
+ * from Michael's resume.
+ */
 const wave: Scene = {
-  size: [12, 9],
+  size: [14.6, 12],
+  zones: [
+    { id: "railway", at: [3.4, 3.2], size: [4.6, 5.0], label: "Railway", sub: "Docker containers" },
+    { id: "supabase", at: [9.3, 6.2], size: [5.0, 4.6], label: "Supabase", sub: "Postgres · Auth · Storage", labelAt: "front" },
+  ],
   blocks: [
-    { id: "users", at: [0.4, 3.6], size: [1.4, 1.4, 0.5], label: "Users", sub: "120 daily" },
-    { id: "api", at: [4, 3.4], size: [1.8, 1.8, 1.3], label: "API", sub: "FastAPI" },
-    { id: "redis", at: [8.8, 0.5], size: [1.6, 1.4, 0.8], label: "Redis", sub: "feed cache", tone: "signal" },
-    { id: "pg", at: [8.8, 6.4], size: [1.8, 1.8, 1.7], label: "Postgres", sub: "indexed joins", labelAt: "right" },
+    { id: "stores", at: [0.5, 0.6], size: [1.3, 1.3, 0.7], label: "App Store · Play", sub: "EAS builds" },
+    { id: "app", at: [0.5, 6.6], size: [1.3, 1.3, 0.5], label: "Wave app", sub: "React Native · Expo" },
+    { id: "api", at: [4.0, 6.0], size: [1.7, 1.7, 1.2], label: "API", sub: "FastAPI" },
+    { id: "worker", at: [6.2, 3.8], size: [1.3, 1.3, 0.8], label: "Media worker", sub: "WebP renditions" },
+    { id: "redis", at: [9.6, 1.0], size: [1.5, 1.3, 0.8], label: "Redis", sub: "Upstash · cache + queue", tone: "signal" },
+    { id: "pg", at: [9.8, 8.4], size: [1.7, 1.7, 1.5], label: "Postgres", sub: "indexed · cursor pages" },
+    { id: "storage", at: [12.6, 6.8], size: [1.4, 1.4, 0.9], label: "Storage", sub: "photos", labelAt: "right" },
+    { id: "affinity", at: [11.4, 10.9], size: [1.1, 1.1, 0.6], label: "Affinity job", sub: "weekly · For You", labelAt: "left" },
   ],
   roads: [
-    w([[1.1, 4.3], [4.9, 4.3]]),
-    w([[4.9, 4.3], [7.4, 4.3], [7.4, 1.2], [9.6, 1.2]]),
-    w([[4.9, 4.3], [7.4, 4.3], [7.4, 7.3], [9.7, 7.3]]),
+    w([[1.15, 7.25], [4.85, 7.25], [4.85, 6.85]]), // 0 app → API
+    w([[1.15, 1.25], [1.15, 7.25]]), // 1 stores → app
+    w([[4.85, 6.85], [4.85, 1.65], [10.35, 1.65]]), // 2 API → Redis
+    w([[4.85, 6.85], [4.85, 9.25], [10.65, 9.25]]), // 3 API → Postgres
+    w([[4.85, 6.85], [13.3, 6.85], [13.3, 7.5]]), // 4 API → Storage
+    w([[6.85, 4.45], [9.0, 4.45], [9.0, 1.65], [10.35, 1.65]]), // 5 worker ↔ Redis queue
+    w([[6.85, 4.45], [13.3, 4.45], [13.3, 7.5]]), // 6 worker → Storage
+    w([[11.95, 11.45], [11.95, 9.25], [10.65, 9.25]]), // 7 affinity job → Postgres
   ],
   flows: [
-    { path: roundTrip([[1.1, 4.3], [4.9, 4.3], [7.4, 4.3], [7.4, 1.2], [9.6, 1.2]]), count: 7, speed: 1.7, tone: "signal" },
-    { path: roundTrip([[4.9, 4.3], [7.4, 4.3], [7.4, 7.3], [9.7, 7.3]]), count: 2, speed: 1.2, tone: "ink" },
+    { path: roundTrip([[1.15, 7.25], [4.85, 7.25], [4.85, 6.85], [4.85, 1.65], [10.35, 1.65]]), count: 6, speed: 1.8, tone: "signal" },
+    { path: roundTrip([[4.85, 6.85], [4.85, 9.25], [10.65, 9.25]]), count: 2, speed: 1.2, tone: "ink" },
+    { path: roundTrip([[6.85, 4.45], [13.3, 4.45], [13.3, 7.5]]), count: 1, speed: 1, tone: "ink" },
   ],
   summary:
-    "Requests from the app reach the FastAPI server; most feed reads are answered by the Redis cache and the rest go to Postgres.",
+    "The Wave app, shipped to the App Store and Google Play, calls a FastAPI server running in Docker on Railway. Feed reads hit Redis first and fall back to Supabase Postgres; photos go to Supabase Storage and a media worker makes smaller copies from a Redis job queue; a weekly job scores which waves are alike for the For You feed.",
   readouts: [
     { value: "400 → 60 ms", label: "feed latency" },
     { value: "10K", label: "requests / day" },
   ],
   steps: [
     {
-      title: "App requests hit FastAPI",
-      body: "The app's feed, post, and map requests reach the FastAPI backend: 120 daily users and 10K requests per day.",
-      focus: ["users", "api"],
+      title: "One codebase, two stores",
+      body: "The app is React Native on Expo. EAS builds it for iOS and Android, and the same code ships to the App Store and Google Play. Sign-in is Apple or Google.",
+      focus: ["stores", "app"],
+      road: 1,
+      callout: "iOS + Android",
+    },
+    {
+      title: "Requests hit FastAPI on Railway",
+      body: "120 daily users send 10K requests a day to a FastAPI server. It runs from one Dockerfile: locally with Docker Compose and a health check, and on Railway in production.",
+      focus: ["app", "api", "railway"],
       road: 0,
       callout: "10K requests / day",
     },
     {
       title: "Feed reads check Redis first",
-      body: "Versioned Redis cache keys and cached friend lists serve hot feed pages in memory before touching the database.",
+      body: "Feed pages and friend lists are cached in Redis under versioned keys. A new post bumps the version, so old pages simply stop being read instead of being hunted down and deleted.",
       focus: ["api", "redis"],
-      road: 1,
+      road: 2,
       callout: "Cache hit path",
     },
     {
-      title: "Cache misses query Postgres",
-      body: "Uncached reads fall through to PostgreSQL, where partial indexes and cursor-based pagination keep queries fast.",
-      focus: ["api", "pg"],
-      road: 2,
-      callout: "Indexed cursor seek",
-    },
-    {
-      title: "Feed latency drops 400 ms → 60 ms",
-      body: "The Redis cache and indexed joins together cut feed latency by 85%.",
-      focus: ["redis"],
-      road: 1,
+      title: "Misses go to Supabase Postgres",
+      body: "Uncached reads fall through to Postgres on Supabase. Partial indexes and cursor pagination (seek by time and id, not offset) keep them fast: feed latency fell from 400 ms to 60 ms.",
+      focus: ["api", "pg", "supabase"],
+      road: 3,
       callout: "400 → 60 ms",
     },
     {
-      title: "Weekly-retrained For You feed",
-      body: "Tag-based affinity scoring refreshes weekly, raising recommendation match rate by 83% over the chronological feed.",
-      focus: ["pg", "api"],
-      road: 2,
+      title: "Photos: store once, resize off the request",
+      body: "The API saves the original photo to Supabase Storage and puts a job on a Redis queue. A separate media worker makes 320, 800 and 1600 px WebP copies, and the app loads the smallest one that fits the screen.",
+      focus: ["api", "redis", "worker", "storage"],
+      road: [4, 5, 6],
+      callout: "3 WebP sizes",
+    },
+    {
+      title: "For You: a blend you can explain",
+      body: "A weekly job scores how alike every pair of waves is, by shared tags and shared members. The For You feed is then about 60% your waves, 25% waves you've engaged with, 10% similar waves and 5% popular posts: +83% recommendation match over the chronological feed.",
+      focus: ["affinity", "pg", "api"],
+      road: [7, 3],
       callout: "+83% match rate",
+    },
+    {
+      title: "Rebuilt off Firebase",
+      body: "Wave started as a Firebase MVP. Users, posts and photos moved to Supabase through scripted export, transform, import and verify stages, with Supabase Auth replacing Firebase Auth.",
+      focus: ["pg", "storage", "supabase"],
+      road: 3,
+      callout: "Firebase → Supabase",
     },
   ],
 };
@@ -171,8 +221,8 @@ const penguin: Scene = {
   size: [13, 9.2],
   blocks: [
     { id: "chat", at: [0.3, 3.9], size: [1.3, 1.3, 0.5], label: "Group chat", sub: "@mention", labelAt: "left" },
-    { id: "relay", at: [2.8, 3.8], size: [1.5, 1.5, 0.9], label: "Mac relay", sub: "BlueBubbles" },
-    { id: "router", at: [5.7, 3.7], size: [1.7, 1.7, 1.3], label: "Router", sub: "keywords · 1.5B clf" },
+    { id: "relay", at: [3.1, 3.8], size: [1.5, 1.5, 0.9], label: "Mac relay", sub: "BlueBubbles" },
+    { id: "router", at: [6.0, 3.7], size: [1.7, 1.7, 1.3], label: "Router", sub: "regex → 1.5B" },
     ...penguinWorkers.map((worker): BlockSpec => ({
       id: worker.id,
       at: [9.4, worker.y - 0.55],
@@ -180,17 +230,17 @@ const penguin: Scene = {
       label: worker.label,
       sub: worker.sub,
       tone: worker.tone,
-      labelAt: "right",
+      labelOut: [11.5, worker.y],
     })),
   ],
   roads: [
-    w([[0.95, 4.55], [3.55, 4.55]]),
-    w([[3.55, 4.55], [6.45, 4.55]]),
-    ...penguinWorkers.map((worker) => w([[6.45, 4.55], [8.2, 4.55], [8.2, worker.y], [10.05, worker.y]])),
+    w([[0.95, 4.55], [3.85, 4.55]]),
+    w([[3.85, 4.55], [6.85, 4.55]]),
+    ...penguinWorkers.map((worker) => w([[6.85, 4.55], [8.2, 4.55], [8.2, worker.y], [10.05, worker.y]])),
   ],
   flows: penguinWorkers.map((worker) => ({
     path: roundTrip(
-      ([[0.95, 4.55], [3.55, 4.55], [6.45, 4.55], [8.2, 4.55], [8.2, worker.y], [10.05, worker.y]] as V2[]).filter(
+      ([[0.95, 4.55], [3.85, 4.55], [6.85, 4.55], [8.2, 4.55], [8.2, worker.y], [10.05, worker.y]] as V2[]).filter(
         (p, k, arr) => k === 0 || p[0] !== arr[k - 1][0] || p[1] !== arr[k - 1][1],
       ),
     ),
@@ -340,7 +390,7 @@ const sightline: Scene = {
     { id: "vision", at: [2.9, 3.4], size: [1.7, 1.7, 1.4], label: "Vision model", sub: "LLaVA · Gemini Flash" },
     { id: "filter", at: [5.9, 3.5], size: [1.4, 1.4, 0.9], label: "Dedupe", sub: ">70% overlap" },
     { id: "skipped", at: [6.0, 0.4], size: [1.2, 1.0, 0.35], label: "Skipped", sub: "repeat speech" },
-    { id: "queue", at: [8.8, 3.5], size: [1.8, 1.4, 0.7], label: "Priority queue", sub: "async TTS" },
+    { id: "queue", at: [8.8, 3.5], size: [1.8, 1.4, 0.7], label: "Priority queue", sub: "async TTS", labelAt: "right" },
     { id: "speech", at: [9.1, 6.7], size: [1.3, 1.3, 0.65], label: "Speech", sub: "< 2 s to wearer", tone: "signal", labelAt: "left" },
   ],
   roads: [
@@ -498,8 +548,8 @@ const catchScene: Scene = {
   blocks: [
     { id: "camera", at: [0.3, 3], size: [1.2, 1.2, 0.5], label: "Camera", sub: "30+ FPS" },
     { id: "pose", at: [3, 2.8], size: [1.8, 1.6, 1.2], label: "Pose model", sub: "YOLOv8 · TensorRT" },
-    { id: "s1", at: [6.2, 3], size: [0.6, 1.2, 0.4] },
-    { id: "s2", at: [6.9, 3], size: [0.6, 1.2, 0.6], label: "3-stage check", sub: "state machine" },
+    { id: "s1", at: [6.2, 3], size: [0.6, 1.2, 0.4], label: "3-stage check", sub: "state machine", labelAt: "left" },
+    { id: "s2", at: [6.9, 3], size: [0.6, 1.2, 0.6] },
     { id: "s3", at: [7.6, 3], size: [0.6, 1.2, 0.8], tone: "alert" },
     { id: "aws", at: [9.6, 2.8], size: [1.6, 1.6, 1.2], label: "AWS", sub: "alert pipeline" },
     { id: "call", at: [9.8, 6.3], size: [1.2, 1.2, 0.7], label: "Voice call", sub: "Twilio", tone: "signal", labelAt: "left" },

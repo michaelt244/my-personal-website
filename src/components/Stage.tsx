@@ -254,7 +254,7 @@ export function Stage() {
                       type="button"
                       onClick={() => select(index - 1)}
                       aria-label={`Previous project: ${projects[wrapIndex(index - 1, projects.length)].title}`}
-                      className={`absolute left-1 top-1/2 z-10 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:left-2 sm:size-10 ${focusRing}`}
+                      className={`absolute bottom-1 left-0 z-10 inline-flex size-9 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:size-10 ${focusRing}`}
                     >
                       <ArrowLeft className="size-4" aria-hidden />
                     </button>
@@ -262,17 +262,15 @@ export function Stage() {
                       type="button"
                       onClick={() => select(index + 1)}
                       aria-label={`Next project: ${projects[wrapIndex(index + 1, projects.length)].title}`}
-                      className={`absolute right-1 top-1/2 z-10 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:right-2 sm:size-10 ${focusRing}`}
+                      className={`absolute bottom-1 right-0 z-10 inline-flex size-9 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:size-10 ${focusRing}`}
                     >
                       <ArrowRight className="size-4" aria-hidden />
                     </button>
                   </>
                 )}
 
-                <div
-                  className="mx-auto px-8 sm:px-12"
-                  style={{ width: "min(100%, calc(58svh * 1.45))" }}
-                >
+                {/* The yard uses the full column; the arrows sit in the plate's empty bottom corners. */}
+                <div className="mx-auto" style={{ width: "min(100%, calc(64svh * 1.6))" }}>
                   <Yard
                     key={project.id}
                     scene={scene}
@@ -287,7 +285,7 @@ export function Stage() {
             {view === "diagram" && !inSteps && (
               <figcaption className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                 <p className="max-w-[58ch] text-[15px] leading-relaxed text-ink-2">
-                  {scene.summary} Animated illustration; the figures are real results.
+                  {scene.summary}
                 </p>
                 <button
                   ref={walkTriggerRef}

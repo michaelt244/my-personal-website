@@ -32,7 +32,7 @@ function viewBox(scene: Scene) {
   const right = iso([W, 0]).x + 28;
   const bottom = iso([W, D]).y + 28;
   // Leave room for standing labels and step callouts above the tallest back blocks.
-  const tops = scene.blocks.map((b) => iso([b.at[0], b.at[1], b.size[2]]).y - 68);
+  const tops = scene.blocks.map((b) => iso([b.at[0], b.at[1], b.size[2]]).y - 80);
   const top = Math.min(iso([0, 0]).y - 16, ...tops);
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
@@ -166,7 +166,7 @@ export function Yard({
   const initialHeightFactor = animateRise && !reduce ? RISE_MIN : 1;
 
   return (
-    <div ref={wrapRef} className="relative w-full">
+    <div ref={wrapRef} className="relative w-full [container-type:inline-size]">
       <svg
         viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
         className="block h-auto w-full overflow-visible"
@@ -192,12 +192,30 @@ export function Yard({
           ))}
         </g>
 
+        {scene.zones?.map((z) => {
+          const [x, y] = z.at;
+          const [w, d] = z.size;
+          const lit = Boolean(step && step.focus.includes(z.id));
+          return (
+            <polygon
+              key={z.id}
+              points={points([[x, y], [x + w, y], [x + w, y + d], [x, y + d]])}
+              fill={lit ? "var(--signal)" : "var(--road)"}
+              fillOpacity={lit ? 0.16 : 0.55}
+              stroke={lit ? "var(--signal-ink)" : "var(--road-mark)"}
+              strokeWidth={1}
+              strokeDasharray="6 5"
+              vectorEffect="non-scaling-stroke"
+            />
+          );
+        })}
+
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
           {scene.roads.map((r, i) => {
             const roadActive = Boolean(step && stepRoads(step).includes(i));
             const roadDimmed = Boolean(step && !roadActive);
             return (
-              <g key={`road-${i}`} opacity={roadDimmed ? 0.4 : 1}>
+              <g key={`road-${i}`} data-road={i} opacity={roadDimmed ? 0.4 : 1}>
                 <path d={pathData(r)} stroke="var(--road)" strokeWidth={14} />
                 <path
                   d={pathData(r)}
@@ -253,7 +271,7 @@ export function Yard({
           const blockOpacity = step && !isFocused ? 0.4 : 1;
 
           return (
-            <g key={b.id} opacity={blockOpacity}>
+            <g key={b.id} data-block={b.id} opacity={blockOpacity}>
               <polygon
                 ref={(el) => {
                   shadowRefs.current[i] = el;
@@ -262,6 +280,7 @@ export function Yard({
                 points={points([[x + 0.25, y + 0.25], [x + w + 0.25, y + 0.25], [x + w + 0.25, y + d + 0.25], [x + 0.25, y + d + 0.25]])}
                 fill="var(--shadow)"
                 filter="url(#yard-shadow)"
+                pointerEvents="none"
               />
               <g stroke="var(--edge)" strokeWidth={1} strokeLinejoin="round" vectorEffect="non-scaling-stroke">
                 <polygon
@@ -292,10 +311,54 @@ export function Yard({
             </g>
           );
         })}
+        {blocks.map((b) => {
+          if (!b.labelOut) return null;
+          const [x, y] = b.at;
+          const [w, d, h] = b.size;
+          const from = iso([x + w, y + d / 2, h * 0.6]);
+          const to = iso([b.labelOut[0], b.labelOut[1], h * 0.6]);
+          const dim = step && !focusSet.has(b.id);
+          return (
+            <line
+              key={`lead-${b.id}`}
+              x1={from.x}
+              y1={from.y}
+              x2={to.x}
+              y2={to.y}
+              stroke="var(--edge)"
+              strokeWidth={1}
+              opacity={dim ? 0.3 : 0.7}
+              vectorEffect="non-scaling-stroke"
+              pointerEvents="none"
+            />
+          );
+        })}
       </svg>
 
       {/* Labels are HTML so they stay readable at every scale. */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
+        {scene.zones?.map((z) => {
+          const [x, y] = z.at;
+          const [w, d] = z.size;
+          const front = z.labelAt === "front";
+          // Outside the pad (left of its left corner, or under its front corner), so it never sits on a block.
+          return (
+            <div
+              key={z.id}
+              data-label="zone"
+              data-for={z.id}
+              className={`absolute [text-shadow:0_0_3px_var(--plate),0_0_3px_var(--plate)] ${
+                front ? "-translate-x-1/2 pt-1.5 text-center" : "-translate-x-full -translate-y-1/2 pr-2 text-right"
+              }`}
+              style={{ ...pct(iso(front ? [x + w, y + d] : [x, y + d])), opacity: step && !step.focus.includes(z.id) ? 0.5 : 1 }}
+            >
+              <span className="block whitespace-nowrap font-label text-[clamp(8.5px,1.9cqw,12px)] font-semibold uppercase leading-none tracking-[0.12em] text-signal-ink">
+                {z.label}
+              </span>
+              {z.sub && <span className="mt-1 hidden whitespace-nowrap text-[12px] leading-none text-ink-2 sm:block">{z.sub}</span>}
+            </div>
+          );
+        })}
         {blocks.map((b, i) => {
           if (!b.label) return null;
           const [x, y] = b.at;
@@ -306,16 +369,36 @@ export function Yard({
 
           const text = (
             <>
-              <span className="block whitespace-nowrap font-label text-[10px] font-semibold uppercase leading-none tracking-[0.12em] text-ink sm:text-[11px]">
+              <span className="block whitespace-nowrap font-label text-[clamp(8.5px,1.95cqw,12.5px)] font-semibold uppercase leading-none tracking-[0.1em] text-ink">
                 {b.label}
               </span>
               {b.sub && (
-                <span className="mt-1 hidden whitespace-nowrap text-[11px] leading-none text-ink-2 sm:block">
+                <span className="mt-1 hidden whitespace-nowrap text-[12px] leading-none text-ink-2 sm:block sm:text-[13px]">
                   {b.sub}
                 </span>
               )}
             </>
           );
+
+          if (b.labelOut) {
+            return (
+              <motion.div
+                key={b.id}
+                data-label="block"
+                data-for={b.id}
+                initial={false}
+                animate={{ opacity: riseReady ? labelOpacity : 0 }}
+                transition={{ duration: 0.25 }}
+                className="absolute flex -translate-y-1/2 items-baseline gap-2 whitespace-nowrap pl-1.5 [text-shadow:0_0_3px_var(--plate),0_0_3px_var(--plate),0_0_6px_var(--plate)]"
+                style={pct(iso([b.labelOut[0], b.labelOut[1], h * 0.6]))}
+              >
+                <span className="font-label text-[clamp(8.5px,1.95cqw,12.5px)] font-semibold uppercase leading-none tracking-[0.1em] text-ink">
+                  {b.label}
+                </span>
+                {b.sub && <span className="hidden text-[12px] leading-none text-ink-2 sm:inline sm:text-[13px]">{b.sub}</span>}
+              </motion.div>
+            );
+          }
 
           if (side === "top") {
             return (
@@ -324,7 +407,9 @@ export function Yard({
                 initial={false}
                 animate={{ opacity: riseReady ? labelOpacity : 0 }}
                 transition={{ duration: 0.25, delay: animateRise && !reduce ? i * 0.02 : 0 }}
-                className="absolute -translate-x-1/2 -translate-y-full text-center"
+                data-label="block"
+                data-for={b.id}
+                className="absolute -translate-x-1/2 -translate-y-full text-center [text-shadow:0_0_3px_var(--plate),0_0_3px_var(--plate),0_0_6px_var(--plate)]"
                 style={{
                   // Centred over the block, standing on its top face's back corner.
                   left: pct(iso([x + w / 2, y + d / 2, h])).left,
@@ -345,7 +430,9 @@ export function Yard({
               initial={false}
               animate={{ opacity: riseReady ? labelOpacity : 0 }}
               transition={{ duration: 0.25, delay: animateRise && !reduce ? i * 0.02 : 0 }}
-              className={`absolute flex -translate-y-1/2 items-center gap-1.5 ${
+              data-label="block"
+              data-for={b.id}
+              className={`absolute flex -translate-y-1/2 items-center gap-1.5 [text-shadow:0_0_3px_var(--plate),0_0_3px_var(--plate),0_0_6px_var(--plate)] ${
                 side === "right" ? "" : "-translate-x-full flex-row-reverse text-right"
               }`}
               style={{ ...pct(anchor), marginLeft: side === "right" ? 6 : -6 }}
