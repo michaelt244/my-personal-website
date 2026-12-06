@@ -14,7 +14,7 @@ export function ThemeToggle() {
     () => true,
     () => false,
   );
-  const base = `${iconButton} size-9`;
+  const base = `${iconButton} size-10`;
 
   if (!mounted) {
     return <span aria-hidden className={base} />;
