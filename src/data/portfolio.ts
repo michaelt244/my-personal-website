@@ -158,9 +158,9 @@ export const projects: Project[] = [
       "Catch watches a room through an ordinary camera. When someone falls, it calls their caregiver right away and sends a short report on what happened.",
     award: { place: "1st", event: "AWS × INRIX Hackathon" },
     story: {
-      why: "Falls are one of the most common ways older adults get hurt, and one of the biggest causes of death for them. We wanted something in the room that notices a fall and gets help on its own.",
-      built: "Three of us built it at the AWS × INRIX hackathon. A pose model follows how each person's body moves, a three-step check makes sure it's really a fall and not someone sitting down, and AWS places the phone call and writes the report.",
-      learned: "How to run a model in real time, and how tricky it is to tell a real fall from someone sitting down or leaning over. I also got to learn YOLO by playing with it a lot.",
+      why: "Falls are one of the biggest causes of injury and death for older adults. We wanted something in the room that notices a fall and gets help on its own.",
+      built: "Three of us built it at the AWS × INRIX hackathon: a pose model follows each person's body, a three-step check rules out sitting down, and AWS places the call.",
+      learned: "How to run a model in real time, and how tricky it is to tell a real fall from someone sitting down. I also learned YOLO by playing with it a lot.",
     },
     stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }],
@@ -199,9 +199,9 @@ export const projects: Project[] = [
     description:
       "On Wave you join “waves” around things you actually do, like running or art, and post what's happening right now. A map shows what people are up to nearby and around the world. It's live on the App Store and Google Play.",
     story: {
-      why: "Apps like Instagram and Snapchat started to feel like a performance. We wanted a place where people post real, in-the-moment things and meet new people by joining waves around what they're into.",
-      built: "I'm a co-founder and was the lead software engineer. As the only backend engineer, I rebuilt our Firebase prototype into a real backend with FastAPI, Postgres and Redis, then led the architecture for the rest of the team. I also built the For You feed, which learns from what each person likes, who their friends are and which waves they've joined.",
-      learned: "How to lead a team and design a real system, then deploy it to the cloud. I also learned how to put what our users needed first.",
+      why: "Instagram and Snapchat started to feel like a performance. We wanted a place to post real, in-the-moment things and meet people by joining waves around what you're into.",
+      built: "As a co-founder and the only backend engineer, I rebuilt our Firebase prototype into FastAPI, Postgres and Redis, led the architecture, and built the For You feed.",
+      learned: "How to lead a team, design a real system and deploy it to the cloud, and how to put what our users needed first.",
     },
     stack: ["React Native", "Expo", "FastAPI", "Supabase Postgres", "Redis", "Docker", "Railway"],
     links: [
@@ -247,8 +247,8 @@ export const projects: Project[] = [
       "A VS Code extension that remembers how problems were solved before, so a repeat question gets answered without anyone digging through Slack.",
     award: { place: "3rd", event: "IBM Bobathon, out of 158 teams" },
     story: {
-      why: "IBM is so big that almost any question has been asked before, like how to fix a cluster that keeps breaking or how to start or tear one down. The docs for that get lost, but people ask IBM Bob, IBM's internal AI assistant, all the time, so the answer is usually sitting in an old conversation.",
-      built: "We saved every Bob conversation into a knowledge base. Our VS Code extension checks it first, matching by similarity and simple patterns. If someone has already solved the problem, Bob gets that answer as context and can fix the issue on its own.",
+      why: "IBM is so big that almost every question, like how to fix a cluster that keeps breaking, has been asked before. The answer is usually buried in an old IBM Bob conversation.",
+      built: "We saved every Bob conversation into a knowledge base. Our VS Code extension checks it first, so if someone already solved the problem, Bob gets that answer and can fix the issue on its own.",
     },
     stack: ["Python", "FastAPI", "TypeScript", "VS Code", "MCP"],
     links: [],
@@ -263,7 +263,7 @@ export const projects: Project[] = [
       "A program that counts every word in a big pile of text files, first on one core and then split across 2, 4 and 8, and checks that every version gets the same answer.",
     story: {
       why: "It was my CSEN 171 term project. I built it to get comfortable with Dart isolates and concurrency.",
-      built: "With 8 cores it ran about 4.6 times faster, not 8, because every run waits for its slowest worker. I also wrote a small Java demo where two threads share one counter without a lock and lose a huge share of their updates, which is the mistake Dart isolates stop you from making.",
+      built: "With 8 cores it ran about 4.6 times faster, not 8, because every run waits for its slowest worker. A small Java demo shows the bug isolates prevent: two threads sharing one counter lose updates.",
     },
     stack: ["Dart", "Isolates", "Java"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/dart_concurrency" }],

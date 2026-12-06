@@ -2,6 +2,7 @@ import { CopyEmailButton } from "@/components/CopyEmailButton";
 import { GithubIcon } from "@/components/GithubIcon";
 import { LinkedinIcon } from "@/components/LinkedinIcon";
 import { profile } from "@/data/portfolio";
+import { HAS_RESUME } from "@/lib/resume";
 import { secondaryButton } from "@/lib/styles";
 
 export function Footer() {
@@ -24,10 +25,12 @@ export function Footer() {
             GitHub
             <span className="sr-only"> (opens in new tab)</span>
           </a>
-          <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
-            Resume
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
+          {HAS_RESUME && (
+            <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={secondaryButton}>
+              Resume
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          )}
         </div>
         <p className="mt-20 border-t border-line pt-6 text-sm text-ink-2">© 2026 Michael Tiburcio</p>
       </div>

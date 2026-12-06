@@ -107,7 +107,7 @@ export function Route() {
                   {job.role}
                   <span className="text-ink-2"> · {job.location}</span>
                 </p>
-                <p className="mt-4 max-w-[68ch] leading-relaxed text-ink-2">{job.summary}</p>
+                <p className="mt-4 max-w-[60ch] leading-relaxed text-ink-2">{job.summary}</p>
                 <p className="mt-3 text-[14px] text-ink-2">
                   <span className="sr-only">Tools: </span>
                   {job.tags.join(" · ")}

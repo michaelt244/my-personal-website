@@ -21,9 +21,8 @@ import {
   type SimpleIcon,
 } from "simple-icons";
 import { clubs, honors, skills } from "@/data/portfolio";
-import { boxFaces } from "@/lib/iso";
 
-/** Brand marks from Simple Icons (CC0). Tools it doesn't carry get the yard's block. */
+/** Brand marks from Simple Icons (CC0). Tools it doesn't carry are listed by name below the grid. */
 const STACK_ICONS: Record<string, SimpleIcon> = {
   Python: siPython,
   "C++": siCplusplus,
@@ -46,28 +45,19 @@ const STACK_ICONS: Record<string, SimpleIcon> = {
   LangChain: siLangchain,
 };
 
-const BLOCK = boxFaces(0, 0, 0, 0.7, 0.7, 0.55);
-
-function StackMark({ name }: { name: string }) {
-  const icon = STACK_ICONS[name];
+function StackMark({ icon }: { icon: SimpleIcon }) {
   return (
     <span aria-hidden className="grid size-11 place-items-center rounded-[8px] border border-line bg-white">
-      {icon ? (
-        <svg viewBox="0 0 24 24" className="size-6" style={{ fill: `#${icon.hex}` }}>
-          <path d={icon.path} />
-        </svg>
-      ) : (
-        <svg viewBox="-22 -17 44 42" className="h-[24px] w-[26px]">
-          <g stroke="#14213D" strokeWidth={1.2} strokeLinejoin="round">
-            <polygon points={BLOCK.left} fill="#D9DFE7" />
-            <polygon points={BLOCK.right} fill="#C3CBD6" />
-            <polygon points={BLOCK.top} fill="#FFFFFF" />
-          </g>
-        </svg>
-      )}
+      <svg viewBox="0 0 24 24" className="size-6" style={{ fill: `#${icon.hex}` }}>
+        <path d={icon.path} />
+      </svg>
     </span>
   );
 }
+
+const allTools = skills.flatMap((g) => g.items);
+const withLogo = allTools.filter((t) => STACK_ICONS[t]);
+const withoutLogo = allTools.filter((t) => !STACK_ICONS[t]);
 
 /** Place markers drawn as the yard's diamond, filled for 1st, outlined for 3rd. */
 function Mark({ medal }: { medal?: "gold" | "bronze" }) {
@@ -118,13 +108,16 @@ export function HonorsAndStack() {
         <div>
           <h2 className="text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-5xl">Tech stack</h2>
           <ul className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 border-t border-line pt-6 sm:grid-cols-4 xl:grid-cols-5">
-            {skills.flatMap((g) => g.items).map((name) => (
+            {withLogo.map((name) => (
               <li key={name} className="flex flex-col items-center gap-2 text-center">
-                <StackMark name={name} />
+                <StackMark icon={STACK_ICONS[name]} />
                 <span className="text-[14px] leading-tight text-ink">{name}</span>
               </li>
             ))}
           </ul>
+          {withoutLogo.length > 0 && (
+            <p className="mt-6 text-[15px] text-ink-2">Also: {withoutLogo.join(", ")}.</p>
+          )}
         </div>
       </div>
     </section>

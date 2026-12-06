@@ -3,6 +3,7 @@
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState, type FocusEvent } from "react";
 import { profile } from "@/data/portfolio";
+import { HAS_RESUME } from "@/lib/resume";
 import { focusRing, secondaryButton } from "@/lib/styles";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -74,14 +75,16 @@ export function Navbar() {
         </ul>
 
         <div className="flex items-center gap-2">
-          <a
-            href={profile.resume}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`${secondaryButton} h-9 px-3.5`}
-          >
-            Resume<span className="sr-only"> (opens in new tab)</span>
-          </a>
+          {HAS_RESUME && (
+            <a
+              href={profile.resume}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${secondaryButton} h-9 px-3.5`}
+            >
+              Resume<span className="sr-only"> (opens in new tab)</span>
+            </a>
+          )}
           <ThemeToggle />
           <button
             ref={toggleRef}

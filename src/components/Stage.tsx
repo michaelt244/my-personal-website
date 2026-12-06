@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { githubProfile, profile, projects } from "@/data/portfolio";
 import { wrapIndex } from "@/lib/carousel";
@@ -13,6 +13,7 @@ import { LiveDot } from "./LiveDot";
 import { scenes } from "./yard/scenes";
 import { worlds } from "./yard/worlds";
 import { World } from "./yard/World";
+import { HAS_RESUME } from "@/lib/resume";
 import { Yard } from "./yard/Yard";
 
 /** Award labels arrive with a medal emoji; the page draws its own marks instead. */
@@ -40,9 +41,11 @@ export function Intro() {
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-5">
             <div className="flex flex-wrap items-center gap-2">
-              <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={primaryButton}>
-                Resume<span className="sr-only"> (opens in new tab)</span>
-              </a>
+              {HAS_RESUME && (
+                <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={primaryButton}>
+                  Resume<span className="sr-only"> (opens in new tab)</span>
+                </a>
+              )}
               <a
                 href={profile.github}
                 target="_blank"
@@ -76,7 +79,7 @@ export function Intro() {
 
 type StageMode = { kind: "overview" } | { kind: "steps"; step: number };
 type View = "diagram" | "demo" | "world";
-const VIEW_LABEL: Record<View, string> = { diagram: "System", demo: "Demo", world: "In the world" };
+const VIEW_LABEL: Record<View, string> = { diagram: "How it works", demo: "Demo", world: "Story" };
 
 function Trophy() {
   return (
@@ -113,6 +116,22 @@ export function Stage() {
   };
 
   const enterSteps = () => setMode({ kind: "steps", step: 0 });
+  const figureRef = useRef<HTMLElement | null>(null);
+  /** From any view: open the diagram at step 1 and bring it on screen. */
+  const startTour = () => {
+    setView("diagram");
+    setMode({ kind: "steps", step: 0 });
+    requestAnimationFrame(() => {
+      const fig = figureRef.current;
+      if (!fig) return;
+      if (fig.getBoundingClientRect().top < 0 || fig.getBoundingClientRect().top > window.innerHeight * 0.5) {
+        fig.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }
+      fig.querySelector<HTMLElement>('[aria-current="step"]')?.focus({ preventScroll: true });
+    });
+  };
+  const hasCode = scene.steps.some((s) => s.code);
+  const tourLabel = `${hasCode ? "Step through the code" : "Step through how it works"} · ${scene.steps.length} steps`;
   const exitSteps = () => {
     setMode({ kind: "overview" });
     requestAnimationFrame(() => walkTriggerRef.current?.focus());
@@ -154,32 +173,10 @@ export function Stage() {
 
   const progressPct = ((index + 1) / projects.length) * 100;
 
-  // Previous/next project, shown in the plate's empty bottom corners on every view.
-  const flipArrows = (
-    <>
-                    <button
-                      type="button"
-                      onClick={() => select(index - 1)}
-                      aria-label={`Previous project: ${projects[wrapIndex(index - 1, projects.length)].title}`}
-                      className={`absolute bottom-1 left-0 z-10 inline-flex size-9 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:size-10 ${focusRing}`}
-                    >
-                      <ArrowLeft className="size-4" aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => select(index + 1)}
-                      aria-label={`Next project: ${projects[wrapIndex(index + 1, projects.length)].title}`}
-                      className={`absolute bottom-1 right-0 z-10 inline-flex size-9 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:size-10 ${focusRing}`}
-                    >
-                      <ArrowRight className="size-4" aria-hidden />
-                    </button>
-    </>
-  );
-
   return (
     <section id="projects" aria-labelledby="projects-title" className="mx-auto mt-6 max-w-7xl px-5 sm:mt-8 sm:px-8 lg:mt-10">
-      <h2 id="projects-title" className="sr-only">
-        Projects
+      <h2 id="projects-title" className="mb-8 text-4xl font-semibold leading-none tracking-[-0.01em] sm:mb-10 sm:text-5xl">
+        What I&apos;ve built
       </h2>
 
       <div className="flex flex-col">
@@ -246,7 +243,7 @@ export function Stage() {
           onKeyDown={onStepKey}
           className="grid border-t border-line lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]"
         >
-          <figure className="relative pb-6 pt-4 sm:pt-5 lg:pr-8 lg:pt-4">
+          <figure ref={figureRef} className="relative scroll-mt-20 pb-6 pt-4 sm:pt-5 lg:pr-8 lg:pt-4">
             {views.length > 1 && (
               <div className="absolute right-0 top-3 z-10 flex lg:right-8" role="group" aria-label="View">
                 {views.map((v) => (
@@ -271,16 +268,21 @@ export function Stage() {
               </div>
             ) : view === "world" && world ? (
               <div className="relative pt-12">
-                {flipArrows}
                 <div className="mx-auto px-8 sm:px-12" style={{ width: "min(100%, calc(58svh * 1.45))" }}>
                   <World key={project.id} world={world} title={project.title} />
                 </div>
+                <button
+                  type="button"
+                  onClick={startTour}
+                  className={`mt-3 inline-flex items-center gap-1.5 text-[15px] font-medium text-signal-ink underline decoration-signal-ink/40 underline-offset-4 transition-colors hover:decoration-signal-ink ${focusRing}`}
+                >
+                  See how it&apos;s built: {scene.steps.length} steps
+                  <ArrowRight className="size-4" aria-hidden />
+                </button>
               </div>
             ) : (
               <div className="relative">
-                {!inSteps && flipArrows}
-
-                {/* The yard uses the full column; the arrows sit in the plate's empty bottom corners. */}
+                {/* The yard uses the full column. */}
                 <div className="mx-auto" style={{ width: "min(100%, calc(64svh * 1.6))" }}>
                   <Yard
                     key={project.id}
@@ -294,18 +296,35 @@ export function Stage() {
             )}
 
             {view === "diagram" && !inSteps && (
-              <figcaption className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                <p className="max-w-[58ch] text-[15px] leading-relaxed text-ink-2">
-                  {scene.summary}
-                </p>
-                <button
-                  ref={walkTriggerRef}
-                  type="button"
-                  onClick={enterSteps}
-                  className={`${secondaryButton} shrink-0 self-start sm:self-auto`}
-                >
-                  Walk me through it
-                </button>
+              <figcaption className="mt-3">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                  <p className="max-w-[58ch] text-[15px] leading-relaxed text-ink-2">
+                    {scene.summary}
+                  </p>
+                  <button
+                    ref={walkTriggerRef}
+                    type="button"
+                    onClick={enterSteps}
+                    className={`${secondaryButton} shrink-0 self-start sm:self-auto`}
+                  >
+                    Walk me through it
+                  </button>
+                </div>
+                {project.thinking && (
+                <details className="group mt-4 border-t border-line pt-3">
+                  <summary className={`flex cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-ink ${focusRing}`}>
+                    <ArrowRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
+                    Design choices
+                  </summary>
+                  <ul className="mt-2.5 space-y-2.5 pl-6">
+                    {project.thinking.map((n) => (
+                      <li key={n.lead} className="max-w-[62ch] text-[15px] leading-relaxed text-ink-2">
+                        <span className="font-semibold text-ink">{n.lead}</span> {n.text}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+                )}
               </figcaption>
             )}
 
@@ -434,25 +453,17 @@ export function Stage() {
               </div>
             )}
 
-            {project.thinking && (
-              <div className="mt-6 border-t border-line pt-4">
-                <h4 className={`${labelText} text-ink-2`}>Under the hood</h4>
-                <ul className="mt-2.5 space-y-2.5">
-                  {project.thinking.map((n) => (
-                    <li key={n.lead} className="max-w-[60ch] text-[15px] leading-relaxed text-ink-2">
-                      <span className="font-semibold text-ink">{n.lead}</span> {n.text}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
             <dl className="mt-6 border-t border-line pt-4">
               <dt className={`${labelText} text-ink-2`}>Built with</dt>
               <dd className="mt-1.5 text-[15px] text-ink">{project.stack.join(" · ")}</dd>
             </dl>
 
-            <div className="mt-6 flex flex-wrap items-center gap-2">
+            <button type="button" onClick={startTour} className={`${primaryButton} mt-6`}>
+              {tourLabel}
+              <ArrowRight className="size-4" aria-hidden />
+            </button>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               {project.links.length > 0 ? (
                 project.links.map((l) => (
                   <a

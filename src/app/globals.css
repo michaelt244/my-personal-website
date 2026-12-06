@@ -92,6 +92,9 @@
     font-family: var(--font-barlow-sc), var(--font-barlow), sans-serif;
     text-wrap: balance;
   }
+  p, li {
+    text-wrap: pretty;
+  }
   a {
     text-underline-offset: 0.2em;
     text-decoration-thickness: 1px;
