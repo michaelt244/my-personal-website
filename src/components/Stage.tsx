@@ -150,7 +150,7 @@ export function Stage() {
         <div
           role="tablist"
           aria-label="Projects"
-          className="grid grid-cols-3 border-t border-line sm:grid-cols-5"
+          className="grid grid-cols-3 border-t border-line lg:grid-cols-6"
         >
           {projects.map((p, i) => {
             const active = i === index;

@@ -4,7 +4,7 @@ import { animate, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { along, boxFaces, iso, pathData, pathLength, points } from "@/lib/iso";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import type { BlockSpec, FlowSpec, Scene, Tone } from "./scenes";
+import { stepRoads, type BlockSpec, type FlowSpec, type Scene, type Tone } from "./scenes";
 
 const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const RISE_MIN = 0.02;
@@ -61,15 +61,13 @@ export function Yard({
 
   const activeFlows: FlowSpec[] = useMemo(() => {
     if (!step) return scene.flows;
-    if (step.road === undefined || !scene.roads[step.road]) return [];
-    return [
-      {
-        path: scene.roads[step.road],
-        count: 3,
-        speed: 1.6,
-        tone: step.tone ?? "signal",
-      },
-    ];
+    const lit = stepRoads(step).filter((i) => scene.roads[i]);
+    return lit.map((i) => ({
+      path: scene.roads[i],
+      count: lit.length > 2 ? 1 : 3,
+      speed: 1.6,
+      tone: step.tone ?? "signal",
+    }));
   }, [scene, step]);
 
   const packets = useMemo(
@@ -196,8 +194,8 @@ export function Yard({
 
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
           {scene.roads.map((r, i) => {
-            const roadDimmed = Boolean(step && step.road !== i);
-            const roadActive = Boolean(step && step.road === i);
+            const roadActive = Boolean(step && stepRoads(step).includes(i));
+            const roadDimmed = Boolean(step && !roadActive);
             return (
               <g key={`road-${i}`} opacity={roadDimmed ? 0.4 : 1}>
                 <path d={pathData(r)} stroke="var(--road)" strokeWidth={14} />

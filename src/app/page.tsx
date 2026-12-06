@@ -1,5 +1,6 @@
 import { Footer } from "@/components/Footer";
 import { HonorsAndStack } from "@/components/HonorsAndStack";
+import { MoreProjects } from "@/components/MoreProjects";
 import { Navbar } from "@/components/Navbar";
 import { Route } from "@/components/Route";
 import { Intro, Stage } from "@/components/Stage";
@@ -19,6 +20,7 @@ export default function Home() {
       <main id="main" tabIndex={-1} className="focus:outline-none">
         <Intro />
         <Stage />
+        <MoreProjects />
         <Route />
         <HonorsAndStack />
       </main>

@@ -22,7 +22,7 @@ export type FlowSpec = {
 };
 
 export type StepCode = {
-  repo: "penguin" | "sightline" | "catch";
+  repo: "penguin" | "sightline" | "catch" | "dart_concurrency";
   sha: string;
   path: string;
   lines: [start: number, end: number];
@@ -34,8 +34,8 @@ export type StepSpec = {
   body: string;
   /** Block ids lit up during this step. */
   focus: string[];
-  /** Road index (into scene.roads) carrying active traffic during this step. */
-  road?: number;
+  /** Road index (or indices, into scene.roads) carrying active traffic during this step. */
+  road?: number | number[];
   /** Short on-scene callout naming what happens at the active block. */
   callout: string;
   /** Highlight tone for active blocks & step traffic; defaults to "signal" (teal). */
@@ -56,6 +56,10 @@ export type Scene = {
 };
 
 type V2 = [number, number];
+
+/** The roads a step lights up, as a list. */
+export const stepRoads = (step: StepSpec): number[] =>
+  step.road === undefined ? [] : Array.isArray(step.road) ? step.road : [step.road];
 
 /** Offset an axis-aligned polyline sideways (to the left of travel) by o. */
 export function offsetPath(path: V2[], o: number): Vec3[] {
@@ -697,10 +701,195 @@ const bobathon: Scene = {
   ],
 };
 
+const dartLanes: V2[][] = [
+  [[3.5, 3.9], [5, 3.9], [5, 0.55], [8, 0.55], [8, 3.9], [9.9, 3.9]],
+  [[3.5, 3.9], [5, 3.9], [5, 1.53], [8, 1.53], [8, 3.9], [9.9, 3.9]],
+  [[3.5, 3.9], [5, 3.9], [5, 2.51], [8, 2.51], [8, 3.9], [9.9, 3.9]],
+  [[3.5, 3.9], [5, 3.9], [5, 3.49], [8, 3.49], [8, 3.9], [9.9, 3.9]],
+  [[3.5, 3.9], [5, 3.9], [5, 4.47], [8, 4.47], [8, 3.9], [9.9, 3.9]],
+  [[3.5, 3.9], [5, 3.9], [5, 5.45], [8, 5.45], [8, 3.9], [9.9, 3.9]],
+  [[3.5, 3.9], [5, 3.9], [5, 6.43], [8, 6.43], [8, 3.9], [9.9, 3.9]],
+  [[3.5, 3.9], [5, 3.9], [5, 7.41], [8, 7.41], [8, 3.9], [9.9, 3.9]],
+];
+
+const dart: Scene = {
+  size: [12, 8.2],
+  blocks: [
+    { id: "corpus", at: [0.2, 3.1], size: [1.6, 1.6, 1.4], label: "Corpus", sub: "16 files · 43 MB" },
+    { id: "split", at: [3.0, 3.4], size: [1, 1, 0.6], label: "Split", sub: "by file size" },
+    { id: "iso0", at: [6, 0.20], size: [0.9, 0.7, 0.6], label: "8 isolates", sub: "own memory each" },
+    { id: "iso1", at: [6, 1.18], size: [0.9, 0.7, 0.6] },
+    { id: "iso2", at: [6, 2.16], size: [0.9, 0.7, 0.6] },
+    { id: "iso3", at: [6, 3.14], size: [0.9, 0.7, 0.6] },
+    { id: "iso4", at: [6, 4.12], size: [0.9, 0.7, 0.6] },
+    { id: "iso5", at: [6, 5.10], size: [0.9, 0.7, 0.6] },
+    { id: "iso6", at: [6, 6.08], size: [0.9, 0.7, 0.6] },
+    { id: "iso7", at: [6, 7.06], size: [0.9, 0.7, 0.6] },
+    { id: "merge", at: [9.2, 3.2], size: [1.4, 1.4, 1], label: "Merge + check", sub: "same counts?", tone: "signal", labelAt: "right" },
+    { id: "java", at: [10.2, 6.7], size: [1.2, 1.2, 0.6], label: "Java threads", sub: "one shared counter", tone: "alert", labelAt: "left" },
+  ],
+  roads: [w([[1, 3.9], [3.5, 3.9]]), ...dartLanes.map(w)],
+  flows: [
+    { path: w([[1, 3.9], [3.5, 3.9]]), count: 2, speed: 1.4, tone: "ink" },
+    ...dartLanes.map((lane) => ({ path: w(lane), count: 1, speed: 1.5, tone: "signal" as const })),
+  ],
+  summary:
+    "A 43 MB corpus is split by file size across 8 Dart isolates that count words in their own memory; the counts are merged and checked against the one-core answer.",
+  readouts: [
+    { value: "4.61×", label: "faster on 8 isolates" },
+    { value: "1,872 → 406 ms", label: "8M words, compiled" },
+  ],
+  steps: [
+    {
+      title: "Split the files so each isolate gets equal work",
+      body: "Files are sorted biggest first, and each one goes to the group with the least work so far, so no isolate is stuck with all the big files.",
+      focus: ["corpus", "split"],
+      road: 0,
+      callout: "Biggest file first",
+      code: {
+        repo: "dart_concurrency",
+        sha: "27e52f4",
+        path: "lib/parallel.dart",
+        lines: [46, 65],
+        text: [
+          "/// Splits the files into groups of about the same total size: biggest file",
+          "/// first, always to the group with the least work so far.",
+          "List<List<String>> splitBySize(List<String> paths, int groups) {",
+          "  final groupCount = min(groups, paths.length);",
+          "  final sizes = {for (final path in paths) path: File(path).lengthSync()};",
+          "  final largestFirst = [...paths]",
+          "    ..sort((a, b) => sizes[b]!.compareTo(sizes[a]!));",
+          "",
+          "  final buckets = List.generate(groupCount, (_) => <String>[]);",
+          "  final loads = List.filled(groupCount, 0);",
+          "  for (final path in largestFirst) {",
+          "    var lightest = 0;",
+          "    for (var i = 1; i < groupCount; i++) {",
+          "      if (loads[i] < loads[lightest]) lightest = i;",
+          "    }",
+          "    buckets[lightest].add(path);",
+          "    loads[lightest] += sizes[path]!;",
+          "  }",
+          "  return buckets;",
+          "}",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Each isolate counts in its own memory",
+      body: "Every group runs in a new isolate. It can't touch the main isolate's memory: it gets file names, reads the files itself, and sends back its counts.",
+      focus: ["iso0", "iso1", "iso2", "iso3", "iso4", "iso5", "iso6", "iso7"],
+      road: [1, 2, 3, 4, 5, 6, 7, 8],
+      callout: "No shared memory",
+      code: {
+        repo: "dart_concurrency",
+        sha: "27e52f4",
+        path: "lib/parallel.dart",
+        lines: [32, 44],
+        text: [
+          "/// Counts [group] in a new isolate. The isolate has its own memory, so it",
+          "/// can't touch anything in the main isolate. It only gets file names, reads",
+          "/// the files itself, and sends back its counts and how long it took.",
+          "///",
+          "/// This is its own small function so the closure only captures `group`.",
+          "Future<(Map<String, int>, Duration)> countInIsolate(List<String> group) =>",
+          "    Isolate.run(() => timedCount(group));",
+          "",
+          "(Map<String, int>, Duration) timedCount(List<String> group) {",
+          "  final clock = Stopwatch()..start();",
+          "  final counts = countFiles(group);",
+          "  return (counts, clock.elapsed);",
+          "}",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "The merge waits for the slowest isolate",
+      body: "Future.wait starts every isolate at once, so the merge can't begin until the last one finishes. Compiled, 8 isolates spent 404 ms counting against a 234 ms ideal.",
+      focus: ["merge"],
+      road: [1, 2, 3, 4, 5, 6, 7, 8],
+      callout: "Slowest isolate sets the pace",
+      code: {
+        repo: "dart_concurrency",
+        sha: "27e52f4",
+        path: "lib/parallel.dart",
+        lines: [18, 29],
+        text: [
+          "// Start every isolate at once and wait until they've all sent results back.",
+          "final results = await Future.wait([",
+          "  for (final group in groups) countInIsolate(group),",
+          "]);",
+          "",
+          "final total = <String, int>{};",
+          "var slowest = Duration.zero;",
+          "for (final (counts, time) in results) {",
+          "  mergeInto(total, counts);",
+          "  if (time > slowest) slowest = time;",
+          "}",
+          "return (total, slowest);",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Every version must get the same answer",
+      body: "Each parallel run is compared word by word with the one-core counts. All 8,000,000 words matched in every version, from 1 to 8 isolates.",
+      focus: ["merge"],
+      callout: "Check passed",
+      code: {
+        repo: "dart_concurrency",
+        sha: "27e52f4",
+        path: "bin/wordfreq.dart",
+        lines: [64, 71],
+        text: [
+          "for (final n in isolateCounts) {",
+          "  final (time, (counts, counting)) =",
+          "      await timeIt(runs, () => countFilesInParallel(paths, n));",
+          "  final matches = sameCounts(oneCoreCounts, counts);",
+          "  allMatch = allMatch && matches;",
+          "  breakdown.add((n, time, counting));",
+          "  printRow('$n isolate${n == 1 ? '' : 's'}', time, oneCoreTime, matches);",
+          "}",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Java threads lose updates; isolates can't",
+      body: "For contrast, two Java threads adding to one counter without a lock lost up to 979,329 of 2,000,000 adds. Isolates have no shared counter to race on.",
+      focus: ["java"],
+      tone: "alert",
+      callout: "979,329 adds lost",
+      code: {
+        repo: "dart_concurrency",
+        sha: "27e52f4",
+        path: "java/RaceDemo.java",
+        lines: [24, 38],
+        text: [
+          "for (int run = 1; run <= 3; run++) {",
+          "    counter = 0;",
+          "    runTwoThreads(() -> counter++);",
+          "    report(\"No lock, try \" + run, counter);",
+          "}",
+          "System.out.println();",
+          "",
+          "// Java's fix: the programmer has to remember to add a lock.",
+          "counter = 0;",
+          "runTwoThreads(() -> {",
+          "    synchronized (lock) {",
+          "        counter++;",
+          "    }",
+          "});",
+          "report(\"With lock    \", counter);",
+        ].join("\n"),
+      },
+    },
+  ],
+};
+
 export const scenes: Record<string, Scene> = {
   wave,
   penguin,
   sightline,
   catch: catchScene,
   bobathon,
+  dart,
 };

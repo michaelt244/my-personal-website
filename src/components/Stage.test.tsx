@@ -9,10 +9,10 @@ describe("Stage", () => {
     expect(tablistMatch).toBeTruthy();
     const tablistHtml = tablistMatch![1];
     expect(tablistHtml).not.toContain("All repos on GitHub");
-    expect((tablistHtml.match(/role="tab"/g) ?? []).length).toBe(5);
+    expect((tablistHtml.match(/role="tab"/g) ?? []).length).toBe(6);
 
     expect(html).toContain("All repos on GitHub");
-    expect(html).toContain("1 / 5");
+    expect(html).toContain("1 / 6");
     expect(html).toContain("Previous project:");
     expect(html).toContain("Next project:");
     expect(html).toContain("Walk me through it");

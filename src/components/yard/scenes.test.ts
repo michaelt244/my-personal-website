@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { projects } from "@/data/portfolio";
-import { offsetPath, roundTrip, scenes } from "./scenes";
+import { offsetPath, roundTrip, scenes, stepRoads } from "./scenes";
 
 describe("scenes", () => {
   it("has a scene for every project", () => {
@@ -56,9 +56,9 @@ describe("scenes", () => {
         for (const fid of step.focus) {
           expect(blockIds.has(fid), `${id}: unknown focus '${fid}'`).toBe(true);
         }
-        if (step.road !== undefined) {
-          expect(step.road, `${id}/${step.title}`).toBeGreaterThanOrEqual(0);
-          expect(step.road, `${id}/${step.title}`).toBeLessThan(s.roads.length);
+        for (const r of stepRoads(step)) {
+          expect(r, `${id}/${step.title}`).toBeGreaterThanOrEqual(0);
+          expect(r, `${id}/${step.title}`).toBeLessThan(s.roads.length);
         }
         if (id === "wave" || id === "bobathon") {
           expect(step.code, `${id} must have no public code`).toBeUndefined();

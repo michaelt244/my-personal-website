@@ -193,9 +193,37 @@ export const projects: Project[] = [
     links: [],
     tint: "slate",
   },
+  {
+    id: "dart",
+    title: "Dart Isolates",
+    category: "Concurrency",
+    tagline: "Parallel word count, and why Java threads lose updates",
+    description:
+      "A CSEN 171 project built in a team of two: count 8M words in 43 MB of text on one core, then across 1 to 8 Dart isolates, checking every version gets the same answer. Compiled, 8 isolates ran 4.61× faster. A Java demo shows what isolates avoid: two threads sharing one counter without a lock lost up to 979,329 of 2,000,000 adds.",
+    badge: { label: "4.61× on 8 isolates", kind: "metric" },
+    stack: ["Dart", "Isolates", "Java"],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/dart_concurrency" }],
+    tint: "teal",
+  },
 ];
 
 export const githubProfile: Link = { label: "More on GitHub", href: profile.github };
+
+/** Smaller builds: one line each, no scene. Facts from each repo's README. */
+export const moreProjects: { title: string; line: string; stack: string[]; href: string }[] = [
+  {
+    title: "NetOrchestrator",
+    line: "Hackathon cascade router that sends each A10 Networks infrastructure query to the smallest model able to answer it.",
+    stack: ["Python", "ChromaDB", "LLaMA", "Qwen", "MCP"],
+    href: "https://github.com/michaelt244/net-orchestrator",
+  },
+  {
+    title: "Kinetiq",
+    line: "Hackathon marketing app for local businesses: AI ad images and copy, shared campaign storage, and QR check-ins.",
+    stack: ["Next.js", "TypeScript", "Supabase", "Gemini", "Imagen"],
+    href: "https://github.com/michaelt244/kinetiq",
+  },
+];
 
 export const honors: Honor[] = [
   { title: "1st Place", detail: "AWS × INRIX Hackathon (38+ teams)", medal: "gold" },

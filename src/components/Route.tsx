@@ -1,5 +1,24 @@
+import { siMeta, siNasa, type SimpleIcon } from "simple-icons";
 import { experience } from "@/data/portfolio";
 import { boxFaces } from "@/lib/iso";
+
+/**
+ * One-colour company marks from Simple Icons (CC0), drawn in ink. Companies the
+ * library doesn't carry (IBM asked to be removed; Zoox, HFSV and Wave were never in it)
+ * show only the road's block marker.
+ */
+const LOGOS: Record<string, SimpleIcon> = {
+  Meta: siMeta,
+  "NASA Ames Research Center": siNasa,
+};
+
+function Logo({ icon }: { icon: SimpleIcon }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-[0.8em] shrink-0 fill-current text-ink" aria-hidden>
+      <path d={icon.path} />
+    </svg>
+  );
+}
 
 const DEPOT = boxFaces(0, 0, 0, 0.7, 0.7, 0.55);
 
@@ -52,7 +71,8 @@ export function Route() {
               </div>
               <div className="border-b border-line pb-10 [li:last-child_&]:border-0 [li:last-child_&]:pb-0">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                  <h3 className="text-2xl font-semibold leading-tight sm:text-[1.75rem]">
+                  <h3 className="flex flex-wrap items-center gap-x-2.5 text-2xl font-semibold leading-tight sm:text-[1.75rem]">
+                    {LOGOS[job.company] && <Logo icon={LOGOS[job.company]} />}
                     {job.company}
                     {job.current && (
                       <span className="ml-3 align-middle font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-signal-ink">
