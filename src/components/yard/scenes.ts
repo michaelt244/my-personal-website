@@ -123,7 +123,7 @@ const wave: Scene = {
     { id: "redis", at: [9.6, 1.0], size: [1.5, 1.3, 0.8], label: "Redis", sub: "Upstash · cache + queue", tone: "signal" },
     { id: "pg", at: [9.8, 8.4], size: [1.7, 1.7, 1.5], label: "Postgres", sub: "indexed · cursor pages" },
     { id: "storage", at: [12.6, 6.8], size: [1.4, 1.4, 0.9], label: "Storage", sub: "photos", labelAt: "right" },
-    { id: "affinity", at: [11.4, 10.9], size: [1.1, 1.1, 0.6], label: "For You job", sub: "rescored weekly", labelAt: "left" },
+    { id: "affinity", at: [11.4, 10.9], size: [1.1, 1.1, 0.6], label: "For You model", sub: "retrained weekly", labelAt: "left" },
   ],
   roads: [
     w([[1.15, 7.25], [4.85, 7.25], [4.85, 6.85]]), // 0 app → API
@@ -141,7 +141,7 @@ const wave: Scene = {
     { path: roundTrip([[6.85, 4.45], [13.3, 4.45], [13.3, 7.5]]), count: 1, speed: 1, tone: "ink" },
   ],
   summary:
-    "The Wave app, shipped to the App Store and Google Play, calls a FastAPI server running in Docker on Railway. Feed reads hit Redis first and fall back to Supabase Postgres; photos go to Supabase Storage and a media worker makes smaller copies from a Redis job queue; a weekly job rescores the For You feed.",
+    "The Wave app, shipped to the App Store and Google Play, calls a FastAPI server running in Docker on Railway. Feed reads hit Redis first and fall back to Supabase Postgres; photos go to Supabase Storage and a media worker makes smaller copies from a Redis job queue; a model retrained every week ranks the For You feed.",
   readouts: [
     { value: "400 → 60 ms", label: "feed latency" },
     { value: "10K", label: "requests / day" },
@@ -183,8 +183,8 @@ const wave: Scene = {
       callout: "3 WebP sizes",
     },
     {
-      title: "For You, rescored every week",
-      body: "Every week a job rescores the For You feed from what each person likes, who their friends are and which waves they've joined. Against a plain newest-first feed, the recommendation match rate came out 83% higher.",
+      title: "For You: a model retrained every week",
+      body: "The For You feed ranks posts by each person's likes, friends and joined waves, using a gradient-boosted model retrained every week. Against a plain newest-first feed, its recommendation match rate was 83% higher.",
       focus: ["affinity", "pg", "api"],
       road: [7, 3],
       callout: "+83% match rate",

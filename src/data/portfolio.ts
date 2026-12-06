@@ -200,7 +200,7 @@ export const projects: Project[] = [
       "On Wave you join “waves” around things you actually do, like running or art, and post what's happening right now. A map shows what people are up to nearby and around the world. It's live on the App Store and Google Play.",
     story: {
       why: "Apps like Instagram and Snapchat started to feel like a performance. We wanted a place where people post real, in-the-moment things and meet new people by joining waves around what they're into.",
-      built: "I'm a co-founder and was the lead software engineer. As the only backend engineer, I rebuilt our Firebase prototype into a real backend with FastAPI, Postgres and Redis, then led the architecture for the rest of the team.",
+      built: "I'm a co-founder and was the lead software engineer. As the only backend engineer, I rebuilt our Firebase prototype into a real backend with FastAPI, Postgres and Redis, then led the architecture for the rest of the team. I also built the For You feed, which learns from what each person likes, who their friends are and which waves they've joined.",
       learned: "How to lead a team and design a real system, then deploy it to the cloud. I also learned how to put what our users needed first.",
     },
     stack: ["React Native", "Expo", "FastAPI", "Supabase Postgres", "Redis", "Docker", "Railway"],
@@ -214,8 +214,7 @@ export const projects: Project[] = [
     thinking: [
       { lead: "Cache the busy part.", text: "Most feed requests are answered straight from Redis. Postgres only gets the misses, and indexed joins replaced a pile of one-at-a-time queries." },
       { lead: "Uploads don't make you wait.", text: "Workers pull photo and video jobs from a Redis queue, so the app stays quick while the processing finishes." },
-      { lead: "Watch the free tier.", text: "Our media worker checked its queue every second, which would have used about 7.8M Redis operations a month on a 500K free plan. Checking every 30 seconds when idle brought it to about 86K." },
-      { lead: "Compare it to something.", text: "The For You feed is rescored every week from likes, friends and joined waves. Against a plain newest-first feed, its recommendation match rate came out 83% higher." },
+      { lead: "A feed that learns what you like.", text: "The For You feed ranks posts by each person's likes, friends and joined waves, using a gradient-boosted model retrained every week. It matched people with posts they liked 83% more often than a plain newest-first feed." },
     ],
   },
   {

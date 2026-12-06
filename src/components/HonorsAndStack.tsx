@@ -1,5 +1,73 @@
+import {
+  siCplusplus,
+  siDocker,
+  siFastapi,
+  siGit,
+  siJavascript,
+  siLangchain,
+  siLinux,
+  siModelcontextprotocol,
+  siNodedotjs,
+  siNvidia,
+  siOpenjdk,
+  siPostgresql,
+  siPython,
+  siPytorch,
+  siReact,
+  siRedis,
+  siArgo,
+  siTypescript,
+  siUltralytics,
+  type SimpleIcon,
+} from "simple-icons";
 import { clubs, honors, skills } from "@/data/portfolio";
-import { labelText } from "@/lib/styles";
+import { boxFaces } from "@/lib/iso";
+
+/** Brand marks from Simple Icons (CC0). Tools it doesn't carry get the yard's block. */
+const STACK_ICONS: Record<string, SimpleIcon> = {
+  Python: siPython,
+  "C++": siCplusplus,
+  Java: siOpenjdk,
+  JavaScript: siJavascript,
+  TypeScript: siTypescript,
+  FastAPI: siFastapi,
+  "Node.js": siNodedotjs,
+  React: siReact,
+  PostgreSQL: siPostgresql,
+  Redis: siRedis,
+  Docker: siDocker,
+  ArgoCD: siArgo,
+  Linux: siLinux,
+  Git: siGit,
+  PyTorch: siPytorch,
+  TensorRT: siNvidia,
+  YOLOv8: siUltralytics,
+  MCP: siModelcontextprotocol,
+  LangChain: siLangchain,
+};
+
+const BLOCK = boxFaces(0, 0, 0, 0.7, 0.7, 0.55);
+
+function StackMark({ name }: { name: string }) {
+  const icon = STACK_ICONS[name];
+  return (
+    <span aria-hidden className="grid size-11 place-items-center rounded-[8px] border border-line bg-white">
+      {icon ? (
+        <svg viewBox="0 0 24 24" className="size-6" style={{ fill: `#${icon.hex}` }}>
+          <path d={icon.path} />
+        </svg>
+      ) : (
+        <svg viewBox="-22 -17 44 42" className="h-[24px] w-[26px]">
+          <g stroke="#14213D" strokeWidth={1.2} strokeLinejoin="round">
+            <polygon points={BLOCK.left} fill="#D9DFE7" />
+            <polygon points={BLOCK.right} fill="#C3CBD6" />
+            <polygon points={BLOCK.top} fill="#FFFFFF" />
+          </g>
+        </svg>
+      )}
+    </span>
+  );
+}
 
 /** Place markers drawn as the yard's diamond, filled for 1st, outlined for 3rd. */
 function Mark({ medal }: { medal?: "gold" | "bronze" }) {
@@ -49,17 +117,14 @@ export function HonorsAndStack() {
 
         <div>
           <h2 className="text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-5xl">Tech stack</h2>
-          <dl className="mt-8">
-            {skills.map((g) => (
-              <div
-                key={g.group}
-                className="grid gap-1.5 border-t border-line py-4 last:border-b sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6"
-              >
-                <dt className={`${labelText} pt-1 text-ink-2`}>{g.group}</dt>
-                <dd className="text-[17px] leading-relaxed text-ink">{g.items.join(" · ")}</dd>
-              </div>
+          <ul className="mt-8 grid grid-cols-3 gap-x-3 gap-y-6 border-t border-line pt-6 sm:grid-cols-4 xl:grid-cols-5">
+            {skills.flatMap((g) => g.items).map((name) => (
+              <li key={name} className="flex flex-col items-center gap-2 text-center">
+                <StackMark name={name} />
+                <span className="text-[14px] leading-tight text-ink">{name}</span>
+              </li>
             ))}
-          </dl>
+          </ul>
         </div>
       </div>
     </section>

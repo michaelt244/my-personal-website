@@ -1,26 +1,29 @@
 import { siMeta, siNasa, type SimpleIcon } from "simple-icons";
 import { experience } from "@/data/portfolio";
 import { boxFaces } from "@/lib/iso";
-import { labelText } from "@/lib/styles";
 
 /**
  * Company logos in their own colours, on a small white tile that sits on the road.
  * Meta and NASA come from Simple Icons (CC0) with their brand colours; Wave's is its
- * app icon. Companies without a logo file yet keep the road's block marker.
+ * app icon; HFSV's emblem is cropped from the logo file Michael supplied; Zoox's mark is
+ * drawn from the image he supplied. IBM has no logo yet and keeps the road's block marker.
  */
-type Mark = { icon: SimpleIcon; box: string } | { src: string };
+/** `fit` sizes an image inside the tile: "bleed" fills it, "zoom" crops built-in padding. */
+type Mark = { icon: SimpleIcon; box: string } | { src: string; fit: "bleed" | "zoom" | "pad" };
 const LOGOS: Record<string, Mark> = {
   // viewBox cropped to each mark's drawn bounds, so wide wordmarks keep their size.
   Meta: { icon: siMeta, box: "0 4 24 16" },
   "NASA Ames Research Center": { icon: siNasa, box: "0 8.6 24 6.8" },
-  Wave: { src: "/logos/wave.png" },
+  Zoox: { src: "/logos/zoox.svg", fit: "bleed" },
+  "Hispanic Foundation of Silicon Valley": { src: "/logos/hfsv-mark.svg", fit: "pad" },
+  Wave: { src: "/logos/wave.png", fit: "zoom" },
 };
 
-function LogoTile({ mark, small }: { mark: Mark; small?: boolean }) {
+function LogoTile({ mark }: { mark: Mark }) {
   return (
     <span
       aria-hidden
-      className={`grid place-items-center overflow-hidden rounded-[6px] border border-line bg-white ${small ? "size-[26px]" : "size-[32px]"}`}
+      className={`grid place-items-center overflow-hidden rounded-[6px] border border-line bg-white size-[32px]`}
     >
       {"icon" in mark ? (
         <svg viewBox={mark.box} className={mark.icon === siNasa ? "w-[88%]" : "w-[74%]"} style={{ fill: `#${mark.icon.hex}` }}>
@@ -28,14 +31,13 @@ function LogoTile({ mark, small }: { mark: Mark; small?: boolean }) {
         </svg>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={mark.src} alt="" className="size-full scale-[1.45] object-contain" />
+        <img src={mark.src} alt="" className={
+            mark.fit === "bleed" ? "size-full object-cover" : mark.fit === "zoom" ? "size-full scale-[1.45] object-contain" : "w-[88%] object-contain"
+          } />
       )}
     </span>
   );
 }
-
-const college = experience.filter((e) => !e.highSchool);
-const earlier = experience.filter((e) => e.highSchool);
 
 const DEPOT = boxFaces(0, 0, 0, 0.7, 0.7, 0.55);
 
@@ -68,7 +70,7 @@ export function Route() {
             Where I&apos;ve been
           </h2>
           <p className="mt-4 max-w-[34ch] text-lg leading-relaxed text-ink-2">
-            From data pipelines at a Bay Area nonprofit to release tooling at Zoox today.
+            From a VR prototype at Meta in high school to release tooling at Zoox today.
           </p>
         </div>
 
@@ -81,7 +83,7 @@ export function Route() {
           />
 
           <ol className="relative">
-          {college.map((job) => (
+          {experience.map((job) => (
             <li key={job.company} className="relative grid grid-cols-[32px_minmax(0,1fr)] gap-x-5 pt-10 first:pt-0 sm:gap-x-7">
               <div className="relative pt-0.5">
                 {LOGOS[job.company] ? <LogoTile mark={LOGOS[job.company]} /> : <Depot current={job.current} />}
@@ -96,7 +98,10 @@ export function Route() {
                       </span>
                     )}
                   </h3>
-                  <p className="text-[15px] text-ink-2">{job.dates}</p>
+                  <p className="text-[15px] text-ink-2">
+                    {job.dates}
+                    {job.highSchool && <span> · High school</span>}
+                  </p>
                 </div>
                 <p className="mt-1 text-[17px] text-ink">
                   {job.role}
@@ -111,27 +116,6 @@ export function Route() {
             </li>
           ))}
           </ol>
-
-          <div className="relative mt-14 pl-[52px] sm:pl-[60px]">
-            <h3 className={`${labelText} text-ink-2`}>In high school</h3>
-            <ul className="mt-3">
-              {earlier.map((job) => (
-                <li key={job.company} className="flex items-start gap-3 border-t border-line py-4 last:border-b">
-                  {LOGOS[job.company] && <LogoTile mark={LOGOS[job.company]} small />}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-                      <p className="text-lg font-semibold leading-snug">
-                        {job.company}
-                        <span className="font-normal text-ink-2"> · {job.role}</span>
-                      </p>
-                      <p className="text-[14px] text-ink-2">{job.dates}</p>
-                    </div>
-                    <p className="mt-1 max-w-[68ch] text-[15px] leading-relaxed text-ink-2">{job.summary}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       </div>
     </section>

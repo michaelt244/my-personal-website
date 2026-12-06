@@ -30,7 +30,7 @@ export function Intro() {
           id="intro-name"
           className="text-[clamp(2.75rem,7vw,5.5rem)] font-semibold leading-[0.92] tracking-[-0.02em]"
         >
-          {profile.name}
+          Hi, I&apos;m {profile.name.split(" ")[0]}
         </h1>
         <div className="lg:max-w-[58ch] lg:justify-self-end">
           <p className="text-base leading-relaxed text-ink-2 sm:text-[17px]">

@@ -18,8 +18,8 @@ export default function Home() {
       <Navbar />
       <main id="main" tabIndex={-1} className="focus:outline-none">
         <Intro />
-        <Stage />
         <Route />
+        <Stage />
         <HonorsAndStack />
       </main>
       <Footer />

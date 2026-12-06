@@ -7,8 +7,8 @@ import { focusRing, secondaryButton } from "@/lib/styles";
 import { ThemeToggle } from "./ThemeToggle";
 
 const links = [
-  { href: "#projects", label: "Projects" },
   { href: "#experience", label: "Experience" },
+  { href: "#projects", label: "Projects" },
   { href: "#recognition", label: "Recognition" },
   { href: "#contact", label: "Contact" },
 ];
