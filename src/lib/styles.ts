@@ -4,16 +4,17 @@
 export const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-ink focus-visible:ring-offset-2 focus-visible:ring-offset-ground";
 
-const control = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[3px] text-[15px] font-medium transition-colors ${focusRing}`;
+/** Every button sits on a solid offset shadow and presses into it when clicked. */
+const control = `inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[2px] border border-ink text-[15px] font-medium shadow-[3px_3px_0_var(--ink)] transition-[transform,box-shadow,background-color] duration-100 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none ${focusRing}`;
 
 /** Solid ink button: the one primary action in a group. */
-export const primaryButton = `${control} bg-ink px-4 text-ground hover:bg-ink/85`;
+export const primaryButton = `${control} bg-signal px-4 text-[#0b1a2e] hover:bg-signal/85`;
 
 /** Outlined button for secondary actions. */
-export const secondaryButton = `${control} border border-ink/25 px-4 text-ink hover:border-ink`;
+export const secondaryButton = `${control} bg-ground px-4 text-ink hover:bg-road`;
 
 /** Square 40px icon button. */
-export const iconButton = `${control} w-10 border border-ink/25 text-ink hover:border-ink`;
+export const iconButton = `${control} w-10 bg-ground text-ink hover:bg-road`;
 
 /** Tracked small caps used for labels and table heads. */
 export const labelText = "font-label text-[11px] font-semibold uppercase tracking-[0.14em]";

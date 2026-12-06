@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { githubProfile, profile, projects } from "@/data/portfolio";
@@ -18,7 +19,6 @@ import { worlds } from "./yard/worlds";
 import { World } from "./yard/World";
 import { HAS_RESUME } from "@/lib/resume";
 import { Offline } from "./Offline";
-import { PhotoStack } from "./PhotoStack";
 import { Prompt, Terminal } from "./Terminal";
 import { Yard } from "./yard/Yard";
 
@@ -83,7 +83,15 @@ export function Intro() {
               </p>
             </div>
           </div>
-          <PhotoStack className="mx-auto w-full max-w-[260px] lg:max-w-[300px]" />
+          <Image
+            src="/me-headshot.jpg"
+            alt="Headshot of Michael"
+            width={640}
+            height={800}
+            priority
+            sizes="(min-width: 1024px) 300px, 260px"
+            className="mx-auto w-full max-w-[260px] -rotate-[1.5deg] rounded-[4px] border-4 border-[#E6EBF2] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.7)] lg:max-w-[300px]"
+          />
         </div>
       </Terminal>
       <div className="mt-6">

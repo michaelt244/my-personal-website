@@ -3,7 +3,7 @@
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
-import { focusRing } from "@/lib/styles";
+import { iconButton } from "@/lib/styles";
 
 const subscribe = () => () => {};
 
@@ -14,7 +14,7 @@ export function ThemeToggle() {
     () => true,
     () => false,
   );
-  const base = `inline-flex size-9 items-center justify-center rounded-[3px] text-ink transition-colors hover:bg-road ${focusRing}`;
+  const base = `${iconButton} size-9`;
 
   if (!mounted) {
     return <span aria-hidden className={base} />;

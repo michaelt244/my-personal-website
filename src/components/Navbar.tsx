@@ -52,11 +52,11 @@ export function Navbar() {
         ref={navRef}
         aria-label="Primary"
         onBlur={onBlur}
-        className="relative mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8"
+        className="relative mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8"
       >
         <a
           href="#top"
-          className={`font-label text-[15px] font-semibold uppercase tracking-[0.12em] text-ink ${focusRing}`}
+          className={`font-mono text-[19px] font-bold tracking-[-0.01em] text-ink sm:text-[21px] ${focusRing}`}
         >
           Michael Tiburcio
         </a>
