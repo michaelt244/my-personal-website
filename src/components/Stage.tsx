@@ -4,68 +4,62 @@ import { ArrowRight, ArrowUpRight, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { githubProfile, profile, projects } from "@/data/portfolio";
 import { wrapIndex } from "@/lib/carousel";
-import { focusRing, iconButton, labelText, primaryButton, secondaryButton } from "@/lib/styles";
-import { CopyEmailButton } from "./CopyEmailButton";
+import { focusRing, labelText, primaryButton, secondaryButton } from "@/lib/styles";
 import { DemoMedia } from "./DemoMedia";
 import { GithubIcon } from "./GithubIcon";
-import { LinkedinIcon } from "./LinkedinIcon";
 import { LiveDot } from "./LiveDot";
 import { scenes } from "./yard/scenes";
 import { worlds } from "./yard/worlds";
 import { World } from "./yard/World";
 import { HAS_RESUME } from "@/lib/resume";
 import { Desk } from "./yard/Desk";
+import { Prompt, Terminal } from "./Terminal";
 import { Yard } from "./yard/Yard";
+
+const termLink = `font-mono text-[14px] text-[#5CC8B8] underline decoration-[#5CC8B8]/40 underline-offset-4 hover:decoration-[#5CC8B8] ${focusRing}`;
 
 export function Intro() {
   return (
     <section id="top" aria-labelledby="intro-name" className="mx-auto max-w-7xl px-5 pt-10 sm:px-8 sm:pt-14">
-      <fieldset className="rounded-[4px] border border-ink/70 px-5 pb-7 pt-3 sm:px-8 sm:pb-8">
-        <legend className="px-2 font-label text-[15px] font-semibold tracking-[0.06em] text-ink">about me</legend>
+      <h1 id="intro-name" className="sr-only">
+        {profile.name}, about me
+      </h1>
+      <Terminal title="michael@scu: ~">
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
           <div>
-            <h1 id="intro-name" className="sr-only">
-              {profile.name}
-            </h1>
-            <p className="flex items-center gap-2.5 text-[15px] text-ink">
+            <Prompt>whoami</Prompt>
+            <p className="mt-3 flex items-center gap-2.5 font-mono text-[13px] text-[#9AA7B8]">
               <LiveDot />
               {profile.status}
             </p>
-            <div className="mt-4 max-w-[64ch] space-y-3 text-[17px] leading-relaxed text-ink">
+            <div className="mt-4 max-w-[64ch] space-y-3 text-[17px] leading-relaxed text-[#E6EBF2]">
               {profile.about.map((para) => (
                 <p key={para}>{para}</p>
               ))}
             </div>
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              {HAS_RESUME && (
-                <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={primaryButton}>
-                  Resume<span className="sr-only"> (opens in new tab)</span>
+            <div className="mt-6">
+              <Prompt>ls ./links</Prompt>
+              <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                {HAS_RESUME && (
+                  <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={termLink}>
+                    resume.pdf<span className="sr-only"> (opens in new tab)</span>
+                  </a>
+                )}
+                <a href={profile.github} target="_blank" rel="noopener noreferrer" className={termLink}>
+                  github<span className="sr-only"> (opens in new tab)</span>
                 </a>
-              )}
-              <a
-                href={profile.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub (opens in new tab)"
-                className={iconButton}
-              >
-                <GithubIcon />
-              </a>
-              <a
-                href={profile.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn (opens in new tab)"
-                className={iconButton}
-              >
-                <LinkedinIcon />
-              </a>
-              <CopyEmailButton variant="icon" />
+                <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className={termLink}>
+                  linkedin<span className="sr-only"> (opens in new tab)</span>
+                </a>
+                <a href={`mailto:${profile.email}`} className={termLink}>
+                  {profile.email}
+                </a>
+              </p>
             </div>
           </div>
-          <Desk className="mx-auto hidden w-full max-w-[340px] sm:block" />
+          <Desk className="mx-auto hidden w-full max-w-[320px] sm:block" />
         </div>
-      </fieldset>
+      </Terminal>
     </section>
   );
 }
@@ -108,18 +102,9 @@ export function Stage() {
     if (focus) tabs.current[next]?.focus();
   };
 
-  const enterSteps = () => setMode({ kind: "steps", step: 0 });
 
-  // The tech stack can ask for a project by id. Re-subscribes each render so `select` is current.
-  useEffect(() => {
-    const open = (e: Event) => {
-      const i = projects.findIndex((p) => p.id === (e as CustomEvent<string>).detail);
-      if (i >= 0) select(i);
-    };
-    window.addEventListener("portfolio:open-project", open);
-    return () => window.removeEventListener("portfolio:open-project", open);
-  });
   const figureRef = useRef<HTMLElement | null>(null);
+  const blockClick = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** From any view: open the diagram at step 1 and bring it on screen. */
   const startTour = () => {
     setView("diagram");
@@ -188,10 +173,12 @@ export function Stage() {
   const progressPct = ((index + 1) / projects.length) * 100;
 
   return (
-    <section id="projects" aria-labelledby="projects-title" className="mx-auto max-w-7xl scroll-mt-16 border-t border-line px-5 pt-20 sm:px-8 sm:pt-24">
-      <h2 id="projects-title" className="mb-8 text-4xl font-semibold leading-none tracking-[-0.01em] sm:mb-10 sm:text-5xl">
-        What I&apos;ve built
-      </h2>
+    <section id="projects" aria-labelledby="projects-title" className="mx-auto max-w-7xl scroll-mt-16 px-5 sm:px-8">
+      <div className="border-t border-line pt-20 sm:pt-24">
+        <h2 id="projects-title" className="mb-8 text-4xl font-semibold leading-none tracking-[-0.01em] sm:mb-10 sm:text-5xl">
+          Cool projects I&apos;ve built
+        </h2>
+      </div>
 
       <div className="flex flex-col">
         <div
@@ -300,14 +287,6 @@ export function Stage() {
                 <div className="mx-auto px-8 sm:px-12" style={{ width: "min(100%, calc(58svh * 1.45))" }}>
                   <World key={project.id} world={world} title={project.title} />
                 </div>
-                <button
-                  type="button"
-                  onClick={startTour}
-                  className={`mt-3 inline-flex items-center gap-1.5 text-[15px] font-medium text-signal-ink underline decoration-signal-ink/40 underline-offset-4 transition-colors hover:decoration-signal-ink ${focusRing}`}
-                >
-                  See how it&apos;s built: {scene.steps.length} steps
-                  <ArrowRight className="size-4" aria-hidden />
-                </button>
               </div>
             ) : (
               <div className="relative">
@@ -315,7 +294,10 @@ export function Stage() {
                 <div
                   className="mx-auto"
                   style={{ width: full ? "min(100%, calc(78svh * 1.6))" : "min(100%, calc(64svh * 1.6))" }}
-                  onDoubleClick={toggleFull}
+                  onDoubleClick={() => {
+                    clearTimeout(blockClick.current);
+                    toggleFull();
+                  }}
                   title={full ? "Double-click to exit full screen" : "Double-click to see it full screen"}
                 >
                   <Yard
@@ -325,10 +307,14 @@ export function Stage() {
                     activeStep={inSteps ? mode.step : null}
                     animateRise={hasSwitched}
                     onBlockClick={(id) => {
-                      // The step where this block first matters; stay put if the current step already shows it.
-                      if (inSteps && scene.steps[mode.step].focus.includes(id)) return;
-                      const i = scene.steps.findIndex((st) => st.focus.includes(id));
-                      if (i >= 0) setMode({ kind: "steps", step: i });
+                      // Wait out a possible double-click (full screen) before jumping.
+                      clearTimeout(blockClick.current);
+                      blockClick.current = setTimeout(() => {
+                        // The step where this block first matters; stay put if the current step already shows it.
+                        if (inSteps && scene.steps[mode.step].focus.includes(id)) return;
+                        const i = scene.steps.findIndex((st) => st.focus.includes(id));
+                        if (i >= 0) setMode({ kind: "steps", step: i });
+                      }, 240);
                     }}
                   />
                 </div>
@@ -337,22 +323,15 @@ export function Stage() {
 
             {view === "diagram" && !inSteps && (
               <figcaption className="mt-3">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-                  <p className="max-w-[58ch] text-[15px] leading-relaxed text-ink-2">
-                    {scene.summary}{" "}
-                    <span className="text-ink">Click any block to jump to its step, or double-click to go full screen.</span>
-                  </p>
-                  <button
-                    ref={walkTriggerRef}
-                    type="button"
-                    onClick={enterSteps}
-                    className={`${secondaryButton} shrink-0 self-start sm:self-auto`}
-                  >
-                    Walk me through it
-                  </button>
-                </div>
+                <p className="max-w-[62ch] text-[15px] leading-relaxed text-ink-2">
+                  {scene.summary}{" "}
+                  <span className="hidden text-ink pointer-fine:inline">
+                    Click a block to see its step. Double click for full screen.
+                  </span>
+                  <span className="text-ink pointer-fine:hidden">Tap any block to jump to its step.</span>
+                </p>
                 {project.thinking && (
-                <details className="group mt-4 border-t border-line pt-3">
+                <details open className="group mt-4 border-t border-line pt-3">
                   <summary className={`flex cursor-pointer list-none items-center gap-2 text-[15px] font-medium text-ink ${focusRing}`}>
                     <ArrowRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
                     Design choices
@@ -499,10 +478,12 @@ export function Stage() {
               <dd className="mt-1.5 text-[15px] text-ink">{project.stack.join(" · ")}</dd>
             </dl>
 
-            <button type="button" onClick={startTour} className={`${primaryButton} mt-6`}>
-              {tourLabel}
-              <ArrowRight className="size-4" aria-hidden />
-            </button>
+            {!inSteps && (
+              <button ref={walkTriggerRef} type="button" onClick={startTour} className={`${primaryButton} mt-6`}>
+                {tourLabel}
+                <ArrowRight className="size-4" aria-hidden />
+              </button>
+            )}
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
               {project.links.length > 0 ? (

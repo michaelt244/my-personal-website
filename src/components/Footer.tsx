@@ -1,3 +1,4 @@
+import { ContactTerminal } from "@/components/ContactTerminal";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
 import { GithubIcon } from "@/components/GithubIcon";
 import { LinkedinIcon } from "@/components/LinkedinIcon";
@@ -9,13 +10,15 @@ export function Footer() {
   return (
     <footer id="contact" className="border-t border-line bg-plate">
       <div className="mx-auto max-w-7xl px-5 pb-10 pt-20 sm:px-8 sm:pt-28">
-        <h2 className="text-[clamp(2.5rem,6vw,4.75rem)] font-semibold leading-[0.95] tracking-[-0.02em]">
-          Want to talk?
-        </h2>
-        <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-ink-2">
-          I&apos;m looking for a Summer 2027 internship in backend or infrastructure. Email is the fastest way to reach
-          me, and I&apos;m always happy to walk through any of these projects.
-        </p>
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
+          <div>
+            <h2 className="text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-5xl">Say hi</h2>
+            <p className="mt-4 max-w-[36ch] text-lg leading-relaxed text-ink-2">
+              Looking for a Summer 2027 internship in backend or infrastructure. Leave a note and it opens in your email.
+            </p>
+          </div>
+          <ContactTerminal />
+        </div>
         <div className="mt-8 flex flex-wrap items-start gap-2">
           <CopyEmailButton variant="full" tone="primary" />
           <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className={secondaryButton}>

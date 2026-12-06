@@ -141,7 +141,7 @@ const wave: Scene = {
     { path: roundTrip([[6.85, 4.45], [13.3, 4.45], [13.3, 7.5]]), count: 1, speed: 1, tone: "ink" },
   ],
   summary:
-    "The Wave app, shipped to the App Store and Google Play, calls a FastAPI server running in Docker on Railway. Feed reads hit Redis first and fall back to Supabase Postgres; photos go to Supabase Storage and a media worker makes smaller copies from a Redis job queue; a model retrained every week ranks the For You feed.",
+    "The app talks to a FastAPI server on Railway. Feeds come from Redis first, then Postgres. A worker resizes photos in the background, and a weekly model ranks the For You feed.",
   readouts: [
     { value: "400 → 60 ms", label: "feed latency" },
     { value: "10K", label: "requests / day" },
@@ -249,7 +249,7 @@ const penguin: Scene = {
     tone: worker.tone === "signal" ? "signal" : "ink",
   })),
   summary:
-    "An @mention in iMessage travels through a Mac BlueBubbles relay to a 5-intent router, which sends 65% of queries to the sub-2B casual model and escalates only when needed.",
+    "An @mention in iMessage goes through a relay on a Mac to a router. Most questions go to a small, fast model, and only hard ones move up.",
   readouts: [
     { value: "65%", label: "of queries on sub-2B model" },
     { value: "5", label: "intent-routed models" },
@@ -406,14 +406,14 @@ const sightline: Scene = {
     { path: w([[6.6, 4.2], [7.9, 4.2], [7.9, 5.8], [9.7, 5.8], [9.7, 7.35]]), count: 1, speed: 2.8, tone: "alert" },
   ],
   summary:
-    "Frames from the glasses pass a black-frame check into the vision model; repeated descriptions (>70% word overlap) are skipped afterward, while hazard alerts jump the speech queue.",
+    "Frames from the glasses go to a vision model. Repeats are skipped, and hazard warnings cut to the front of the line.",
   readouts: [
     { value: "< 2 s", label: "frame to speech" },
     { value: "60%", label: "fewer vision calls" },
   ],
   steps: [
     {
-      title: "Frames arrive ~3 s; black frames drop early",
+      title: "A frame every 3 s, black frames dropped early",
       body: "The browser relays a JPEG frame from the call every ~3 seconds, and the server drops dark or corrupt frames before inference.",
       focus: ["camera"],
       road: 0,
@@ -438,8 +438,8 @@ const sightline: Scene = {
       },
     },
     {
-      title: "LLaVA describes the scene; Gemini backs it up",
-      body: "Primary inference runs on LLaVA on AMD; if that fails, VisionService switches to Gemini 2.5 Flash for three cycles.",
+      title: "LLaVA describes the scene, Gemini backs it up",
+      body: "LLaVA does the describing. If it fails, the server switches to Gemini 2.5 Flash for the next three frames.",
       focus: ["camera", "vision"],
       road: 0,
       callout: "LLaVA -> Gemini fallback",
@@ -566,7 +566,7 @@ const catchScene: Scene = {
     { path: w([[7.9, 3.6], [10.4, 3.6], [10.4, 0.5]]), count: 1, speed: 1.4, tone: "alert" },
   ],
   summary:
-    "Camera frames stream through a pose model and a three-stage check; a confirmed fall sends an alert through AWS to a voice call and a written report.",
+    "Camera frames go through a pose model and a three step check. A real fall sends an alert through AWS, which calls the caregiver and writes a report.",
   readouts: [
     { value: "30+", label: "frames / second" },
     { value: "< 2 s", label: "fall to alert" },
@@ -714,7 +714,7 @@ const bobathon: Scene = {
     { path: roundTrip([[0.95, 3.65], [4.4, 3.65], [6.4, 3.65], [6.4, 5.5], [8.5, 5.5]]), count: 3, speed: 1.6, tone: "ink" },
   ],
   summary:
-    "Before IBM Bob answers in VS Code, the extension asks an MCP server whether someone already solved the problem. If so, that past answer comes back as context. Every new conversation is saved for next time.",
+    "Before IBM Bob answers, the extension checks whether someone already solved the problem. If so, Bob gets that answer. New conversations are saved for next time.",
   readouts: [
     { value: "40%", label: "of repeats from cache" },
     { value: "3rd / 158", label: "teams" },
@@ -784,7 +784,7 @@ const dart: Scene = {
     ...dartLanes.map((lane) => ({ path: w(lane), count: 1, speed: 1.5, tone: "signal" as const })),
   ],
   summary:
-    "A 43 MB corpus is split by file size across 8 Dart isolates that count words in their own memory; the counts are merged and checked against the one-core answer.",
+    "The text is split by size across 8 workers that each count words on their own. The counts are merged and checked against the one core answer.",
   readouts: [
     { value: "4.61×", label: "faster on 8 isolates" },
     { value: "1,872 → 406 ms", label: "8M words, compiled" },
@@ -903,7 +903,7 @@ const dart: Scene = {
       },
     },
     {
-      title: "Java threads lose updates; isolates can't",
+      title: "Java threads lose updates, isolates can't",
       body: "For contrast, two Java threads adding to one counter without a lock lost up to 979,329 of 2,000,000 adds. Isolates have no shared counter to race on.",
       focus: ["java"],
       tone: "alert",

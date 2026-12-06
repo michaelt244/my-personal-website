@@ -11,8 +11,10 @@ export type Experience = {
   tags: string[];
   monogram: string;
   color: string;
-  /** Before college: shown in a smaller list under the main stops. */
+  /** Before college: shown as a one-line row. */
   highSchool?: boolean;
+  /** The part of the summary to set in bold: the result a skimmer should catch. */
+  highlight?: string;
 };
 
 export type Project = {
@@ -72,9 +74,9 @@ export const profile: Profile = {
   interests: ["Backend Systems", "Applied ML", "Vision Models", "Real-Time Infra"],
   about: [
     "Hi! I'm Michael, a computer science and engineering junior at Santa Clara University, with a minor in applied math.",
-    "Right now I'm at Zoox, working on map validation: pipelines and tooling that run regression tests automatically when the maps change. Before that I interned at IBM, and I co-founded Wave, where I built the backend.",
+    "Right now I'm at Zoox on the Scenario Authoring and Maps Validation team. Before that I interned at IBM, and I co-founded Wave, where I built the backend.",
     "I like working on backend systems, and I love vision systems, so if you're building something with either, reach out. I also love hackathons and any excuse to learn how a new system works.",
-    "When I'm not coding, I'm probably hiking, playing video games, or in a pickup soccer game around campus.",
+    "When I'm not coding, I'm probably hiking, fishing, playing video games, or in a pickup soccer game around campus.",
   ],
 };
 
@@ -96,6 +98,7 @@ export const experience: Experience[] = [
     tags: ["Python", "Test Automation", "CI/CD", "Simulation"],
     monogram: "Z",
     color: "#10B981",
+    highlight: "saving 2–3 hours per release",
   },
   {
     company: "IBM",
@@ -107,6 +110,7 @@ export const experience: Experience[] = [
     tags: ["Python", "ArgoCD", "CI/CD", "RAG"],
     monogram: "IB",
     color: "#3B82F6",
+    highlight: "73% fewer hallucinations",
   },
   {
     company: "Wave",
@@ -118,6 +122,7 @@ export const experience: Experience[] = [
     tags: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
     monogram: "W",
     color: "#F97316",
+    highlight: "from 400 ms to 60 ms",
   },
   {
     company: "Hispanic Foundation of Silicon Valley",
@@ -129,6 +134,7 @@ export const experience: Experience[] = [
     tags: ["Python", "Salesforce"],
     monogram: "HF",
     color: "#E11D48",
+    highlight: "cut manual data entry by 60%",
   },
   {
     company: "NASA Ames Research Center",

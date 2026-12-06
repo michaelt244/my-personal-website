@@ -24,7 +24,7 @@ function LogoTile({ mark }: { mark: Mark }) {
   return (
     <span
       aria-hidden
-      className={`grid place-items-center overflow-hidden rounded-[6px] border border-line bg-white size-[32px]`}
+      className={`grid place-items-center overflow-hidden rounded-[6px] border border-line bg-white size-10`}
     >
       {"icon" in mark ? (
         <svg viewBox={mark.box} className="w-[74%]" style={{ fill: `#${mark.icon.hex}` }}>
@@ -58,6 +58,19 @@ function Depot({ current }: { current?: boolean }) {
   );
 }
 
+/** The summary with its key result in ink and semibold, so a skimmer catches it. */
+function Highlighted({ text, part }: { text: string; part?: string }) {
+  const at = part ? text.indexOf(part) : -1;
+  if (!part || at < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, at)}
+      <strong className="font-semibold text-ink">{part}</strong>
+      {text.slice(at + part.length)}
+    </>
+  );
+}
+
 export function Route() {
   return (
     <section
@@ -77,39 +90,53 @@ export function Route() {
 
         <div className="relative">
           {/* The road: a lane strip with a dashed centre line, running behind every stop. */}
-          <span aria-hidden className="absolute bottom-4 left-[11px] top-4 w-[10px] bg-road" />
+          <span aria-hidden className="absolute bottom-4 left-[15px] top-4 w-[10px] bg-road" />
           <span
             aria-hidden
-            className="absolute bottom-4 left-[15.5px] top-4 border-l border-dashed border-[var(--road-mark)]"
+            className="absolute bottom-4 left-[19.5px] top-4 border-l border-dashed border-[var(--road-mark)]"
           />
 
           <ol className="relative">
-            {experience.map((job) => (
-              <li key={job.company} className="relative grid grid-cols-[32px_minmax(0,1fr)] gap-x-5 sm:gap-x-7">
-                <div className="relative pt-5">
-                  {LOGOS[job.company] ? <LogoTile mark={LOGOS[job.company]} /> : <Depot current={job.current} />}
-                </div>
-                <div className="border-b border-line py-5 [li:last-child_&]:border-0">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                    <h3 className="flex items-baseline gap-x-3 text-xl font-semibold leading-tight sm:text-2xl">
+            {experience.map((job) =>
+              job.highSchool ? (
+                <li key={job.company} className="relative grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-4 sm:gap-x-6">
+                  <div className="relative py-3">
+                    {LOGOS[job.company] ? <LogoTile mark={LOGOS[job.company]} /> : <Depot />}
+                  </div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 border-b border-line py-3 [li:last-child_&]:border-0">
+                    <h3 className="text-[17px] font-semibold leading-snug">
                       {job.company}
-                      {job.current && (
-                        <span className="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-signal-ink">Now</span>
-                      )}
+                      <span className="font-normal text-ink-2"> · {job.role}</span>
                     </h3>
-                    <p className="text-[14px] text-ink-2">
-                      {job.dates}
-                      {job.highSchool && <span> · High school</span>}
+                    <p className="text-[14px] text-ink-2">{job.dates} · High school</p>
+                  </div>
+                </li>
+              ) : (
+                <li key={job.company} className="relative grid grid-cols-[40px_minmax(0,1fr)] gap-x-4 sm:gap-x-6">
+                  <div className="relative pt-5">
+                    {LOGOS[job.company] ? <LogoTile mark={LOGOS[job.company]} /> : <Depot current={job.current} />}
+                  </div>
+                  <div className="border-b border-line py-5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                      <h3 className="flex items-baseline gap-x-3 text-xl font-semibold leading-tight sm:text-2xl">
+                        {job.company}
+                        {job.current && (
+                          <span className="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-signal-ink">Now</span>
+                        )}
+                      </h3>
+                      <p className="text-[14px] text-ink-2">{job.dates}</p>
+                    </div>
+                    <p className="mt-1 text-[16px] text-ink">
+                      {job.role}
+                      <span className="text-ink-2"> · {job.location}</span>
+                    </p>
+                    <p className="mt-2.5 max-w-[64ch] text-[15px] leading-relaxed text-ink-2">
+                      <Highlighted text={job.summary} part={job.highlight} />
                     </p>
                   </div>
-                  <p className="mt-1 text-[16px] text-ink">
-                    {job.role}
-                    <span className="text-ink-2"> · {job.location}</span>
-                  </p>
-                  <p className="mt-2.5 max-w-[64ch] text-[15px] leading-relaxed text-ink-2">{job.summary}</p>
-                </div>
-              </li>
-            ))}
+                </li>
+              ),
+            )}
           </ol>
         </div>
       </div>

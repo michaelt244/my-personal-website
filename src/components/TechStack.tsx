@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   siArgo,
   siCplusplus,
@@ -53,7 +53,6 @@ const LETTERED = new Set(["AWS", "SQL"]);
 
 const tools = skills.flatMap((g) => g.items);
 const tiles = tools.filter((t) => ICONS[t] || LETTERED.has(t));
-const rest = tools.filter((t) => !ICONS[t] && !LETTERED.has(t));
 
 function Mark({ tool }: { tool: string }) {
   const icon = ICONS[tool];
@@ -68,17 +67,26 @@ function Mark({ tool }: { tool: string }) {
   );
 }
 
-/** How far (px) the cursor's ripple reaches, how much a tile grows, and how far it leans away. */
+/** How far (px) the cursor's ripple reaches, how much a logo grows, and how far it leans toward the cursor. */
 const REACH = 150;
-const GROW = 0.32;
-const LEAN = 9;
+const GROW = 0.3;
+const LEAN = 7;
 
 export function TechStack() {
   const area = useRef<HTMLUListElement | null>(null);
   const faces = useRef<(HTMLSpanElement | null)[]>([]);
   const reduce = usePrefersReducedMotion();
+  // Dragging is for mice only: on touch screens a swipe over the grid must scroll the page.
+  const [fine, setFine] = useState(false);
+  useEffect(() => {
+    const mq = matchMedia("(pointer: fine)");
+    const sync = () => setFine(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
 
-  // The ripple: tiles near the cursor swell and lean away from it, like a bubble moving through.
+  // The ripple: logos near the cursor swell and lean toward it, like a wave following the pointer.
   useEffect(() => {
     const el = area.current;
     if (!el || reduce) return;
@@ -90,6 +98,7 @@ export function TechStack() {
         if (!face) continue;
         if (!pointer) {
           face.style.transform = "";
+          face.style.setProperty("--grow", "1");
           continue;
         }
         const r = face.getBoundingClientRect();
@@ -101,11 +110,13 @@ export function TechStack() {
         const d = Math.hypot(dx, dy) || 1;
         const k = Math.max(0, 1 - d / REACH);
         const ease = k * k * (3 - 2 * k);
-        const ox = (dx / d) * LEAN * ease;
-        const oy = (dy / d) * LEAN * ease;
+        const ox = (-dx / d) * LEAN * ease;
+        const oy = (-dy / d) * LEAN * ease;
         face.dataset.dx = String(ox);
         face.dataset.dy = String(oy);
-        face.style.transform = `translate(${ox}px, ${oy}px) scale(${1 + GROW * ease})`;
+        // The whole tile shifts; only the logo grows, so the label stays sharp.
+        face.style.transform = `translate(${ox}px, ${oy}px)`;
+        face.style.setProperty("--grow", String(1 + GROW * ease));
       }
     };
     const move = (e: PointerEvent) => {
@@ -120,22 +131,26 @@ export function TechStack() {
     };
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerleave", leave);
+    // Scrolling moves the grid under a still cursor; settle rather than leave tiles swollen.
+    window.addEventListener("scroll", leave, { passive: true });
     return () => {
       el.removeEventListener("pointermove", move);
       el.removeEventListener("pointerleave", leave);
+      window.removeEventListener("scroll", leave);
       cancelAnimationFrame(frame);
     };
   }, [reduce]);
 
   return (
-    <section id="stack" aria-labelledby="stack-title" className="border-t border-line">
-      <div className="mx-auto grid max-w-7xl gap-10 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)] lg:gap-16">
+    <section id="stack" aria-labelledby="stack-title" className="mx-auto mt-20 max-w-7xl scroll-mt-16 px-5 sm:mt-24 sm:px-8">
+      <div className="grid gap-10 border-t border-line py-20 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,2.3fr)] lg:gap-16">
         <div>
           <h2 id="stack-title" className="text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-5xl">
             What I build with
           </h2>
           <p className="mt-4 max-w-[34ch] text-lg leading-relaxed text-ink-2">
-            Run your cursor over them, or pick one up and throw it.
+            <span className="hidden pointer-fine:inline">Run your cursor over them, or pick one up and throw it.</span>
+            <span className="pointer-fine:hidden">The tools I reach for most.</span>
           </p>
         </div>
 
@@ -144,12 +159,12 @@ export function TechStack() {
             {tiles.map((tool, i) => (
               <li key={tool} className="flex justify-center">
                 <motion.div
-                  drag={!reduce}
+                  drag={fine && !reduce}
                   dragConstraints={area}
                   dragElastic={0.6}
                   dragSnapToOrigin
                   whileDrag={{ scale: 1.15, zIndex: 20 }}
-                  className="relative flex w-full cursor-grab touch-none flex-col items-center gap-2 text-center active:cursor-grabbing"
+                  className={`relative flex w-full flex-col items-center gap-2 text-center ${fine && !reduce ? "cursor-grab touch-none active:cursor-grabbing" : ""}`}
                 >
                   <span
                     ref={(el) => {
@@ -157,7 +172,7 @@ export function TechStack() {
                     }}
                     className="flex flex-col items-center gap-2 transition-transform duration-200 ease-out will-change-transform"
                   >
-                    <span className="grid size-12 place-items-center rounded-[8px] border border-line bg-white shadow-[0_2px_6px_rgba(20,33,61,0.08)]">
+                    <span className="grid size-12 place-items-center rounded-[8px] border border-line bg-white shadow-[0_2px_6px_rgba(20,33,61,0.08)] transition-transform duration-200 ease-out [transform:scale(var(--grow,1))]">
                       <Mark tool={tool} />
                     </span>
                     <span className="text-[13px] leading-tight text-ink-2">{tool}</span>
@@ -166,7 +181,6 @@ export function TechStack() {
               </li>
             ))}
           </ul>
-          {rest.length > 0 && <p className="mt-6 text-[15px] text-ink-2">Also: {rest.join(", ")}.</p>}
         </div>
       </div>
     </section>

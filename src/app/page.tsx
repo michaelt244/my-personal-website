@@ -19,8 +19,8 @@ export default function Home() {
       <main id="main" tabIndex={-1} className="focus:outline-none">
         <Intro />
         <Route />
-        <TechStack />
         <Stage />
+        <TechStack />
       </main>
       <Footer />
     </>
