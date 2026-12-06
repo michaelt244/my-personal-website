@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { boxFaces, iso, points, type Vec3 } from "@/lib/iso";
+import { iso, points, type Vec3 } from "@/lib/iso";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
-import { captionAt, type World as WorldSpec, type WorldBox, type WorldTone } from "./worlds";
+import { figure, HEAD_R, nearness, type Figure, type Part, type Pose } from "./figure";
+import { boxPolys, captionAt, type Poly, type World as WorldSpec, type WorldBox, type WorldProp } from "./worlds";
 
-const FILL: Record<WorldTone, [top: string, left: string, right: string]> = {
-  plain: ["var(--block-top)", "var(--block-left)", "var(--block-right)"],
-  signal: ["var(--signal)", "var(--signal-left)", "var(--signal-right)"],
-  alert: ["var(--alert)", "var(--alert-left)", "var(--alert-right)"],
-};
-
-const depth = (b: WorldBox) => (b.back ? -100 : b.at[0] + b.size[0] + b.at[1] + b.size[1]);
+/** Boxes become props too, so one painter's sort covers everything in the room. */
+const boxProp = (b: WorldBox): WorldProp => ({
+  id: b.id,
+  depth: b.back ? -100 : b.at[0] + b.size[0] + b.at[1] + b.size[1],
+  opacity: b.opacity,
+  polys: [...boxPolys(b.at, b.size, b.tone), ...(b.decals ?? [])],
+});
 
 function viewBox(world: WorldSpec) {
   const [W, D] = world.size;
@@ -22,43 +23,90 @@ function viewBox(world: WorldSpec) {
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
 
-function Box({ b }: { b: WorldBox }) {
-  const [x, y, z = 0] = b.at;
-  const [w, d, h] = b.size;
-  const f = boxFaces(x, y, z, w, d, h);
-  const [top, left, right] = FILL[b.tone ?? "plain"];
+function PolyShape({ p }: { p: Poly }) {
+  const common = {
+    stroke: p.stroke ?? "var(--edge)",
+    strokeWidth: p.width ?? 1,
+    strokeDasharray: p.dashed ? "4 4" : undefined,
+    opacity: p.opacity,
+    vectorEffect: "non-scaling-stroke" as const,
+  };
+  return p.pts.length === 2 || p.fill === "none" || p.fill === undefined ? (
+    <polyline points={points(p.pts)} fill="none" strokeLinecap="round" {...common} />
+  ) : (
+    <polygon points={points(p.pts)} fill={p.fill} {...common} />
+  );
+}
+
+function Prop({ prop }: { prop: WorldProp }) {
   return (
-    <g opacity={b.opacity ?? 1} stroke="var(--edge)" strokeWidth={1} strokeLinejoin="round" vectorEffect="non-scaling-stroke">
-      <polygon points={f.left} fill={left} />
-      <polygon points={f.right} fill={right} />
-      <polygon points={f.top} fill={top} />
+    <g opacity={prop.opacity ?? 1} strokeLinejoin="round">
+      {prop.polys.map((p, i) => (
+        <PolyShape key={i} p={p} />
+      ))}
     </g>
   );
 }
 
-/**
- * A sign-style pictogram, drawn upright in screen space at its feet. `angle`
- * tips it over (120° lies it along the floor's x axis); `walk` swings the legs.
- */
-function Person({ at, angle, walk, cane }: { at: Vec3; angle: number; walk: number; cane?: boolean }) {
-  const p = iso(at);
-  const swing = Math.sin(walk) * 4;
+/** Stroke widths (px) and fills for each part: an outlined capsule, like the blocks' edges. */
+const PART: Record<Part, { w: number; fill: string; shine?: string }> = {
+  leg: { w: 5.5, fill: "var(--ink-2)" },
+  shoe: { w: 5, fill: "var(--ink)" },
+  torso: { w: 11, fill: "var(--block-right)", shine: "var(--block-top)" },
+  arm: { w: 4.2, fill: "var(--block-left)" },
+  cane: { w: 1.8, fill: "var(--block-top)" },
+};
+// Paint order within the body: legs under the torso, the torso under the arms.
+const BIAS: Record<Part, number> = { leg: -0.4, shoe: -0.39, torso: 0, arm: 0.02, cane: 0.03 };
+
+/** The jointed figure: limbs sorted near-to-far as outlined capsules, then the head. */
+function Person({ f }: { f: Figure }) {
+  const mid = (pts: Vec3[]) => nearness(pts[Math.floor(pts.length / 2)]);
+  const limbs = [...f.limbs].sort((a, b) => mid(a.pts) + BIAS[a.part] - (mid(b.pts) + BIAS[b.part]));
+  const head = iso(f.head);
+  const r = HEAD_R * 34;
+  const d = (pts: Vec3[]) => pts.map((v, i) => `${i ? "L" : "M"}${iso(v).x} ${iso(v).y}`).join(" ");
   return (
-    <g transform={`translate(${p.x} ${p.y}) rotate(${angle}) scale(1.45)`} stroke="var(--ink)" strokeLinecap="round" fill="none">
-      <line x1={0} y1={-15} x2={swing} y2={0} strokeWidth={4} />
-      <line x1={0} y1={-15} x2={-swing} y2={0} strokeWidth={4} />
-      <line x1={0} y1={-15} x2={0} y2={-29} strokeWidth={5} />
-      <line x1={0} y1={-27} x2={6} y2={-17} strokeWidth={3.5} />
-      <line x1={0} y1={-27} x2={-5} y2={-18 - swing / 2} strokeWidth={3.5} />
-      <circle cx={0} cy={-35} r={4.6} fill="var(--ink)" stroke="none" />
-      {cane && (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {limbs.map((l, i) => {
+        const s = PART[l.part];
+        const path = d(l.pts);
+        return (
+          <g key={i}>
+            <path d={path} stroke="var(--edge)" strokeWidth={s.w + 2.2} />
+            <path d={path} stroke={s.fill} strokeWidth={s.w} />
+            {s.shine && <path d={path} stroke={s.shine} strokeWidth={s.w * 0.35} transform={`translate(${-s.w * 0.22} 0)`} />}
+          </g>
+        );
+      })}
+      {f.caneTip && (
         <>
-          <line x1={6} y1={-17} x2={15} y2={0} strokeWidth={1.6} />
-          <line x1={13.4} y1={-3} x2={15} y2={0} strokeWidth={2.4} stroke="var(--alert)" />
+          <path d={d(f.caneTip)} stroke="var(--edge)" strokeWidth={4.4} />
+          <path d={d(f.caneTip)} stroke="var(--alert)" strokeWidth={2.4} />
+        </>
+      )}
+      <circle cx={head.x} cy={head.y} r={r} fill="var(--block-top)" stroke="var(--edge)" strokeWidth={1.2} />
+      {/* Hair: a cap over the back and top of the head. */}
+      <path
+        d={`M${head.x - r * 0.98} ${head.y + r * 0.1} A${r} ${r} 0 0 1 ${head.x + r * 0.55} ${head.y - r * 0.83} Q${head.x - r * 0.1} ${head.y - r * 0.35} ${head.x - r * 0.98} ${head.y + r * 0.1}Z`}
+        fill="var(--ink)"
+      />
+      {f.glasses && (
+        <>
+          <path d={d(f.glasses)} stroke="var(--ink)" strokeWidth={3.2} />
+          <circle cx={iso(f.glasses[0]).x} cy={iso(f.glasses[0]).y} r={1.6} fill="var(--signal)" />
         </>
       )}
     </g>
   );
+}
+
+/** Screen-space bounds of the figure, for the detector's frame. */
+function figureBounds(f: Figure) {
+  const ps = [...f.limbs.flatMap((l) => l.pts), f.head].map((v) => iso(v));
+  const xs = ps.map((p) => p.x);
+  const ys = ps.map((p) => p.y);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
 }
 
 const PACKET = 0.28;
@@ -68,7 +116,7 @@ const PACKET = 0.28;
  * only while on screen in a visible tab; under reduced motion it holds the
  * world's still frame and lists every caption instead.
  */
-export function World({ world, title }: { world: WorldSpec; title: string }) {
+export function World({ world, title, at }: { world: WorldSpec; title: string; /** Hold one moment (stills, tests). */ at?: number }) {
   const vb = useMemo(() => viewBox(world), [world]);
   const reduce = usePrefersReducedMotion();
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -90,7 +138,7 @@ export function World({ world, title }: { world: WorldSpec; title: string }) {
     };
   }, []);
 
-  const playing = onScreen && pageVisible && !reduce;
+  const playing = onScreen && pageVisible && !reduce && at === undefined;
 
   useEffect(() => {
     if (!playing) return;
@@ -105,7 +153,7 @@ export function World({ world, title }: { world: WorldSpec; title: string }) {
     return () => cancelAnimationFrame(raf);
   }, [playing, world]);
 
-  const time = reduce ? world.still : t;
+  const time = at ?? (reduce ? world.still : t);
   const frame = world.frame(time);
   const caption = captionAt(world, time);
   const pct = (p: { x: number; y: number }) => ({
@@ -115,11 +163,12 @@ export function World({ world, title }: { world: WorldSpec; title: string }) {
 
   const [W, D] = world.size;
   const personDepth = frame.person.at[0] + frame.person.at[1];
-  const sorted = [...frame.boxes].sort((a, b) => depth(a) - depth(b));
-  const behind = sorted.filter((b) => depth(b) <= personDepth + 0.6);
-  const front = sorted.filter((b) => depth(b) > personDepth + 0.6);
-  const head = iso([frame.person.at[0], frame.person.at[1], 2.2]);
-  const feet = iso(frame.person.at);
+  const sorted = [...(frame.props ?? []), ...frame.boxes.map(boxProp)].sort((a, b) => a.depth - b.depth);
+  const behind = sorted.filter((p) => p.depth <= personDepth + 0.6);
+  const front = sorted.filter((p) => p.depth > personDepth + 0.6);
+  const fig = figure(frame.person as Pose);
+  const head = iso([fig.head[0], fig.head[1], 2.2]);
+  const box = figureBounds(fig);
 
   return (
     <div>
@@ -135,20 +184,21 @@ export function World({ world, title }: { world: WorldSpec; title: string }) {
             q.pts.length === 2 ? (
               <polyline key={i} points={points(q.pts)} fill="none" stroke={q.stroke} strokeWidth={1} vectorEffect="non-scaling-stroke" />
             ) : (
-              <polygon key={i} points={points(q.pts)} fill={q.fill} />
+              <polygon key={i} points={points(q.pts)} fill={q.fill} stroke={q.stroke} strokeWidth={1} vectorEffect="non-scaling-stroke" />
             ),
           )}
 
-          {behind.map((b) => (
-            <Box key={b.id} b={b} />
+          {behind.map((p) => (
+            <Prop key={p.id} prop={p} />
           ))}
 
           <g opacity={frame.fade}>
             {frame.marker && (
               <rect
-                {...(frame.person.angle > 60
-                  ? { x: feet.x - 12, y: feet.y - 22, width: 84, height: 66 }
-                  : { x: feet.x - 30, y: feet.y - 72, width: 60, height: 82 })}
+                x={box.x0 - 9}
+                y={box.y0 - 9}
+                width={box.x1 - box.x0 + 18}
+                height={box.y1 - box.y0 + 16}
                 fill="none"
                 stroke={frame.marker === "alert" ? "var(--alert)" : "var(--signal-ink)"}
                 strokeWidth={1.5}
@@ -156,7 +206,7 @@ export function World({ world, title }: { world: WorldSpec; title: string }) {
                 vectorEffect="non-scaling-stroke"
               />
             )}
-            <Person {...frame.person} />
+            <Person f={fig} />
             {frame.ring &&
               [0, 0.5].map((off) => {
                 const k = (frame.ring!.phase + off) % 1;
@@ -178,14 +228,14 @@ export function World({ world, title }: { world: WorldSpec; title: string }) {
               })}
           </g>
 
-          {front.map((b) => (
-            <Box key={b.id} b={b} />
+          {front.map((p) => (
+            <Prop key={p.id} prop={p} />
           ))}
 
           <g opacity={frame.fade}>
             {frame.packets.map((p, i) => {
               const [x, y, z = 0] = p.at;
-              return <Box key={i} b={{ id: `p${i}`, at: [x - PACKET / 2, y - PACKET / 2, z], size: [PACKET, PACKET, PACKET], tone: p.tone }} />;
+              return <Prop key={i} prop={{ id: `p${i}`, depth: 0, polys: boxPolys([x - PACKET / 2, y - PACKET / 2, z], [PACKET, PACKET, PACKET], p.tone) }} />;
             })}
           </g>
         </svg>

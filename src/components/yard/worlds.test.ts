@@ -46,7 +46,7 @@ describe("SightLine world", () => {
 describe("Catch world", () => {
   it("only sends the alert once the person is lying still", () => {
     const firstPacket = times(catchWorld.length).find((t) => catchWorld.frame(t).packets.length > 0)!;
-    expect(fallAngle(firstPacket)).toBe(120);
+    expect(fallAngle(firstPacket)).toBe(90);
     expect(catchWorld.frame(firstPacket).chips?.every((c) => c.on)).toBe(true);
   });
 

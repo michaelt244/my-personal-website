@@ -50,6 +50,12 @@ thinks about systems, not just builds them.
   from the library at IBM's request), so IBM, Zoox, HFSV and Wave keep the block marker.
 - Worlds live in `src/components/yard/worlds.ts` (pure `frame(t)` timelines, tested) and
   `World.tsx` (renderer). The view switch reads "System / In the world".
+- Worlds v2 (Michael asked for a real car, a better person and a real room): props drawn
+  from faces in code (`WorldProp`/`Poly`), a hatchback with a sloped cabin, glass, wheels
+  and headlights; a jointed figure posed in 3D (`figure.ts`) that walks, sweeps a white
+  cane, wears the Ray-Ban glasses (per the SightLine README) and falls flat; a furnished
+  living room for Catch (window, door, picture, sofa, side table and lamp, rug, the
+  camera's view cone). Still no models or downloaded assets.
 - Waiting on Michael: confirm the "Why it's built this way" wording; Wave's links and story;
   `public/resume.pdf`.
 

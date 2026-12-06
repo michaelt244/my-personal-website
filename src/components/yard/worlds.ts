@@ -1,4 +1,5 @@
 import type { Vec3 } from "@/lib/iso";
+import type { Pose } from "./figure";
 
 /**
  * "In the world" vignettes: the same isometric yard, but with a person in it,
@@ -7,6 +8,26 @@ import type { Vec3 } from "@/lib/iso";
  */
 
 export type WorldTone = "plain" | "signal" | "alert";
+
+export const TONE_FILL: Record<WorldTone, [top: string, left: string, right: string]> = {
+  plain: ["var(--block-top)", "var(--block-left)", "var(--block-right)"],
+  signal: ["var(--signal)", "var(--signal-left)", "var(--signal-right)"],
+  alert: ["var(--alert)", "var(--alert-left)", "var(--alert-right)"],
+};
+
+/** One flat face (or, with two points, a line) of a drawn object. */
+export type Poly = {
+  pts: Vec3[];
+  fill?: string;
+  /** Outline colour; defaults to the edge ink. "none" for no outline. */
+  stroke?: string;
+  width?: number;
+  opacity?: number;
+  dashed?: boolean;
+};
+
+/** A drawn object made of faces, painted in order, sorted against others by `depth`. */
+export type WorldProp = { id: string; depth: number; polys: Poly[]; opacity?: number };
 
 export type WorldBox = {
   id: string;
@@ -19,13 +40,17 @@ export type WorldBox = {
   opacity?: number;
   /** Drawn before everything else (room walls), whatever its depth. */
   back?: boolean;
+  /** Details painted on the box's faces (windows, slots, a lens). */
+  decals?: Poly[];
 };
 
 export type GroundQuad = { pts: Vec3[]; fill: string; stroke?: string; dashed?: boolean };
 
 export type WorldFrame = {
   boxes: WorldBox[];
-  person: { at: Vec3; angle: number; walk: number; cane?: boolean };
+  /** Unlabelled objects: the car, furniture. */
+  props?: WorldProp[];
+  person: Pose;
   packets: { at: Vec3; tone: Exclude<WorldTone, "plain"> }[];
   /** Spoken words, shown as a bubble over the person's head. */
   bubble?: string;
@@ -65,6 +90,40 @@ const lerp3 = (a: Vec3, b: Vec3, k: number): Vec3 => [
 const easeInOut = (k: number) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
 const loopFade = (t: number, length: number) => Math.min(seg(t, 0, 0.4), 1 - seg(t, length - 0.5, length));
 
+/** The three visible faces of a box, as polys: the +y face, the +x face, the top. */
+export function boxPolys([x, y, z = 0]: Vec3, [w, d, h]: [number, number, number], tone: WorldTone = "plain"): Poly[] {
+  const t = z + h;
+  const [top, left, right] = TONE_FILL[tone];
+  return [
+    { pts: [[x, y + d, z], [x + w, y + d, z], [x + w, y + d, t], [x, y + d, t]], fill: left },
+    { pts: [[x + w, y, z], [x + w, y + d, z], [x + w, y + d, t], [x + w, y, t]], fill: right },
+    { pts: [[x, y, t], [x + w, y, t], [x + w, y + d, t], [x, y + d, t]], fill: top },
+  ];
+}
+
+/** A circle standing in the plane x = const (a wheel seen from the side). */
+function discX(x: number, cy: number, cz: number, r: number): Vec3[] {
+  return Array.from({ length: 20 }, (_, i): Vec3 => {
+    const a = (i / 20) * Math.PI * 2;
+    return [x, cy + r * Math.cos(a), cz + r * Math.sin(a)];
+  });
+}
+
+/** A circle standing in the plane y = const (a lens on a wall). */
+function discY(cx: number, y: number, cz: number, r: number): Vec3[] {
+  return Array.from({ length: 16 }, (_, i): Vec3 => {
+    const a = (i / 16) * Math.PI * 2;
+    return [cx + r * Math.cos(a), y, cz + r * Math.sin(a)];
+  });
+}
+
+/** A rectangle on the plane y = const, from (x0, z0) to (x1, z1). */
+const onY = (y: number, x0: number, x1: number, z0: number, z1: number): Vec3[] => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
+/** A rectangle on the plane x = const, from (y0, z0) to (y1, z1). */
+const onX = (x: number, y0: number, y1: number, z0: number, z1: number): Vec3[] => [[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]];
+/** A rectangle on the floor plane z = const. */
+const onZ = (z: number, x0: number, x1: number, y0: number, y1: number): Vec3[] => [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]];
+
 /** The caption that is current at time t. */
 export function captionAt(world: World, t: number): number {
   let i = 0;
@@ -89,6 +148,58 @@ export function walkerX(t: number) {
 }
 
 const SERVER_TOP: Vec3 = [1.4, 1.1, 1.3];
+const CAR_X = 7.55;
+const CAR_W = 1.5;
+
+/** A small hatchback driving toward +y: body, sloped cabin, glass, wheels, headlights. */
+export function car(x: number, y: number, tone: WorldTone, opacity: number): WorldProp {
+  const [top, left, right] = TONE_FILL[tone];
+  const W = CAR_W;
+  const L = CAR_LEN;
+  const z0 = 0.16;
+  const zt = 0.58;
+  const zc = 0.96;
+  const [c0, c1] = [x + 0.12, x + W - 0.12];
+  const [b0, b1] = [y + 0.32, y + 1.78]; // cabin base, rear to front
+  const [t0, t1] = [y + 0.62, y + 1.36]; // roof, rear to front
+  const glass = "var(--road-mark)";
+  const wheel = (wx: number, wy: number): Poly[] => [
+    { pts: discX(wx, wy, 0.21, 0.21), fill: "var(--ink)" },
+    { pts: discX(wx + 0.005, wy, 0.21, 0.09), fill: "var(--road-mark)", stroke: "none" },
+  ];
+  const ins = (a: Vec3, b: Vec3, k: number): Vec3 => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * k];
+  // Windscreen: the front slope, inset.
+  const ws: Vec3[] = [[c0, b1, zt], [c1, b1, zt], [c1, t1, zc], [c0, t1, zc]];
+  const wsGlass: Vec3[] = [ins(ins(ws[0], ws[3], 0.15), ins(ws[1], ws[2], 0.15), 0.08), ins(ins(ws[1], ws[2], 0.15), ins(ws[0], ws[3], 0.15), 0.08), ins(ins(ws[2], ws[1], 0.12), ins(ws[3], ws[0], 0.12), 0.08), ins(ins(ws[3], ws[0], 0.12), ins(ws[2], ws[1], 0.12), 0.08)];
+  return {
+    id: "car",
+    depth: x + W + y + L,
+    opacity,
+    polys: [
+      { pts: onZ(0, x + 0.1, x + W + 0.12, y + 0.12, y + L), fill: "var(--shadow)", stroke: "none" },
+      ...wheel(x, y + 0.5),
+      ...wheel(x, y + 1.72),
+      ...boxPolys([x, y, z0], [W, L, zt - z0], tone),
+      // Cabin: rear slope, roof, side, windscreen.
+      { pts: [[c0, b0, zt], [c1, b0, zt], [c1, t0, zc], [c0, t0, zc]], fill: top },
+      { pts: [[c0, t0, zc], [c1, t0, zc], [c1, t1, zc], [c0, t1, zc]], fill: top },
+      { pts: [[c1, b0, zt], [c1, b1, zt], [c1, t1, zc], [c1, t0, zc]], fill: right },
+      { pts: ws, fill: left },
+      // Side windows, split by the door pillar.
+      { pts: [[c1, b0 + 0.16, zt + 0.05], [c1, y + 1.02, zt + 0.05], [c1, y + 1.02, zc - 0.05], [c1, t0 + 0.05, zc - 0.05]], fill: glass },
+      { pts: [[c1, y + 1.1, zt + 0.05], [c1, b1 - 0.16, zt + 0.05], [c1, t1 - 0.05, zc - 0.05], [c1, y + 1.1, zc - 0.05]], fill: glass },
+      { pts: wsGlass, fill: glass },
+      // Door line and handle on the body side.
+      { pts: [[x + W, y + 1.06, z0 + 0.06], [x + W, y + 1.06, zt]], stroke: right === "var(--block-right)" ? "var(--road-mark)" : "var(--edge)", width: 1 },
+      { pts: onX(x + W, y + 1.18, y + 1.34, zt - 0.12, zt - 0.08), fill: "var(--edge)", stroke: "none" },
+      // Headlights on the nose.
+      { pts: onY(y + L, x + 0.14, x + 0.42, z0 + 0.2, z0 + 0.32), fill: "var(--plate)", width: 0.8 },
+      { pts: onY(y + L, x + W - 0.42, x + W - 0.14, z0 + 0.2, z0 + 0.32), fill: "var(--plate)", width: 0.8 },
+      ...wheel(x + W + 0.01, y + 0.5),
+      ...wheel(x + W + 0.01, y + 1.72),
+    ],
+  };
+}
 
 export const sightlineWorld: World = {
   size: [12, 8],
@@ -102,6 +213,15 @@ export const sightlineWorld: World = {
     }),
     { pts: [[CURB_X, 0], [CURB_X, 8]], fill: "none", stroke: "var(--road-mark)" },
     { pts: [[9.6, 0], [9.6, 8]], fill: "none", stroke: "var(--road-mark)" },
+    // Tactile paving at the kerb, the bumps a cane finds before the road.
+    { pts: onZ(0, 6.5, 6.95, CROSSING[0], CROSSING[1]), fill: "var(--block-right)" },
+    ...Array.from({ length: 3 * 5 }, (_, i): GroundQuad => {
+      const x = 6.58 + (i % 3) * 0.13;
+      const y = CROSSING[0] + 0.12 + Math.floor(i / 3) * 0.22;
+      return { pts: onZ(0, x, x + 0.06, y, y + 0.06), fill: "var(--road-mark)" };
+    }),
+    // A lane line beyond the car.
+    ...Array.from({ length: 4 }, (_, i): GroundQuad => ({ pts: [[9.3, i * 2 + 0.3], [9.3, i * 2 + 1.2]], fill: "none", stroke: "var(--road-mark)" })),
   ],
   captions: [
     { at: 0, text: "A blind pedestrian walks toward a crossing. Every ~3 s, a frame from their camera reaches the SightLine server." },
@@ -115,11 +235,11 @@ export const sightlineWorld: World = {
   frame(t) {
     const x = walkerX(t);
     const walking = t < 3.6 || t >= 7.6;
-    const head: Vec3 = [x, 4, 1.15];
+    const head: Vec3 = [x + 0.15, 4, 1.58]; // the glasses' camera
     const cy = carY(t);
     const hazard = t >= 2.5 && cy < 8;
     const packets: WorldFrame["packets"] = [];
-    if (t >= 0.9 && t < 1.9) packets.push({ at: lerp3([1.9, 4, 1.15], SERVER_TOP, easeInOut(seg(t, 0.9, 1.9))), tone: "signal" });
+    if (t >= 0.9 && t < 1.9) packets.push({ at: lerp3([walkerX(0.9) + 0.15, 4, 1.58], SERVER_TOP, easeInOut(seg(t, 0.9, 1.9))), tone: "signal" });
     if (t >= 2.5 && t < 3.3) packets.push({ at: lerp3(SERVER_TOP, head, easeInOut(seg(t, 2.5, 3.3))), tone: "alert" });
     return {
       boxes: [
@@ -130,16 +250,14 @@ export const sightlineWorld: World = {
           tone: t >= 1.9 && t < 2.5 ? "signal" : "plain",
           label: "SightLine server",
           sub: "LLaVA on AMD",
-        },
-        {
-          id: "car",
-          at: [7.55, cy],
-          size: [1.5, CAR_LEN, 0.8],
-          tone: hazard ? "alert" : "plain",
-          opacity: Math.min(seg(cy, -CAR_LEN, 0), 1 - seg(cy, 7, 8)),
+          decals: [0.35, 0.65, 0.95].flatMap((z): Poly[] => [
+            { pts: [[2.2, 0.55, z], [2.2, 1.6, z]], stroke: "var(--edge)", width: 1 },
+            { pts: onX(2.2, 1.62, 1.7, z + 0.06, z + 0.14), fill: "var(--signal)", stroke: "none" },
+          ]),
         },
       ],
-      person: { at: [x, 4], angle: 0, walk: walking ? t * 9 : 0, cane: true },
+      props: [car(CAR_X, cy, hazard ? "alert" : "plain", Math.min(seg(cy, -CAR_LEN, 0), 1 - seg(cy, 7, 8)))],
+      person: { at: [x, 4], angle: 0, walk: walking ? t * 9 : 0, cane: true, glasses: true },
       packets,
       bubble: t >= 3.3 && t < 6.4 ? "Car ahead. Stop." : undefined,
       fade: loopFade(t, 12),
@@ -149,17 +267,83 @@ export const sightlineWorld: World = {
 
 /* ---------------------------------------------------------------------- Catch */
 
-/** Fall angle in degrees: standing (0) to lying along the floor (120). */
-export const fallAngle = (t: number) => 120 * seg(t, 2.6, 3.1) ** 2;
+/** Fall angle in degrees: standing (0) to lying on the floor (90). */
+export const fallAngle = (t: number) => 90 * seg(t, 2.6, 3.1) ** 2;
 const CAMERA: Vec3 = [3.25, 0.32, 1.2];
 const AWS_TOP: Vec3 = [9.9, 2.7, 1.1];
 const PHONE: Vec3 = [8.75, 6.55, 0.12];
+const ROOM: [number, number] = [6.6, 7];
+const WALL = 1.5;
+/** Facing a little right of the viewer, so a fall reads as a body lying across the floor. */
+const FACING: [number, number] = [0.876, -0.482];
+
+/** The living room: walls with a window, door and picture; a sofa; a side table and lamp. */
+const room: WorldProp[] = [
+  {
+    id: "wall-back",
+    depth: -100,
+    polys: [
+      ...boxPolys([0, 0], [ROOM[0], 0.15, WALL]),
+      { pts: onY(0.15, 4.3, 5.9, 0.55, 1.3), fill: "var(--plate)" },
+      { pts: onY(0.15, 4.38, 5.82, 0.62, 1.23), fill: "var(--road-mark)", opacity: 0.45, stroke: "none" },
+      { pts: [[5.1, 0.15, 0.55], [5.1, 0.15, 1.3]], width: 1 },
+      { pts: [[4.3, 0.15, 0.92], [5.9, 0.15, 0.92]], width: 1 },
+    ],
+  },
+  {
+    id: "wall-left",
+    depth: -99,
+    polys: [
+      ...boxPolys([0, 0.15], [0.15, ROOM[1] - 0.15, WALL]),
+      { pts: onX(0.15, 4.7, 5.8, 0, 1.25), fill: "var(--block-right)" },
+      { pts: onX(0.15, 4.84, 4.92, 0.58, 0.64), fill: "var(--edge)", stroke: "none" },
+      { pts: onX(0.15, 2.0, 3.0, 0.7, 1.18), fill: "var(--plate)" },
+      { pts: [[0.15, 2.1, 0.78], [0.15, 2.45, 1.02], [0.15, 2.65, 0.86], [0.15, 2.9, 1.08]], fill: "none", stroke: "var(--signal-ink)", width: 1.2 },
+    ],
+  },
+  {
+    // What the camera sees: a faint cone onto the floor.
+    id: "camera-view",
+    depth: -98,
+    polys: [{ pts: [[3.25, 0.5, 1.2], [1.4, ROOM[1], 0], [ROOM[0], 2.6, 0]], fill: "var(--signal)", opacity: 0.1, stroke: "var(--signal-ink)", dashed: true, width: 1 }],
+  },
+  {
+    id: "sofa",
+    depth: 3.9,
+    polys: [
+      ...boxPolys([0.4, 0.3], [2.3, 0.85, 0.36]),
+      { pts: [[1.55, 0.55, 0.36], [1.55, 1.15, 0.36]], stroke: "var(--road-mark)", width: 1 },
+      ...boxPolys([0.4, 0.3, 0.36], [2.3, 0.25, 0.42]),
+      ...boxPolys([0.4, 0.3, 0.36], [0.24, 0.85, 0.16]),
+      ...boxPolys([2.46, 0.3, 0.36], [0.24, 0.85, 0.16]),
+    ],
+  },
+  {
+    id: "table",
+    depth: 7.2,
+    polys: [
+      ...boxPolys([5.95, 0.35], [0.06, 0.06, 0.5]),
+      ...boxPolys([5.95, 0.85], [0.06, 0.06, 0.5]),
+      ...boxPolys([6.45, 0.35], [0.06, 0.06, 0.5]),
+      ...boxPolys([6.45, 0.85], [0.06, 0.06, 0.5]),
+      ...boxPolys([5.9, 0.3, 0.5], [0.66, 0.66, 0.06]),
+      ...boxPolys([6.2, 0.6, 0.56], [0.06, 0.06, 0.4]),
+      ...boxPolys([6.04, 0.44, 0.92], [0.38, 0.38, 0.26]),
+    ],
+  },
+];
 
 export const catchWorld: World = {
   size: [11, 8],
   length: 11.5,
   still: 7.2,
-  ground: [{ pts: [[0, 0], [6.6, 0], [6.6, 7], [0, 7]], fill: "var(--road)" }],
+  ground: [
+    { pts: onZ(0, 0, ROOM[0], 0, ROOM[1]), fill: "var(--road)" },
+    // Floorboards.
+    ...Array.from({ length: 9 }, (_, i): GroundQuad => ({ pts: [[0.15, 0.85 + i * 0.7], [ROOM[0], 0.85 + i * 0.7]], fill: "none", stroke: "var(--line)" })),
+    { pts: onZ(0, 2.2, 5.6, 2.2, 5.4), fill: "var(--plate)", stroke: "var(--road-mark)" },
+    { pts: onZ(0, 2.4, 5.4, 2.4, 5.2), fill: "none", stroke: "var(--line)" },
+  ],
   captions: [
     { at: 0, text: "A camera tracks 17 body keypoints for each person in the room, 30+ times a second." },
     { at: 2.6, text: "A fast drop, then a horizontal torso within about 0.8 s…" },
@@ -173,12 +357,18 @@ export const catchWorld: World = {
     const packets: WorldFrame["packets"] = [];
     if (t >= 4.4 && t < 5.3) packets.push({ at: lerp3(CAMERA, AWS_TOP, easeInOut(seg(t, 4.4, 5.3))), tone: "alert" });
     if (t >= 5.4 && t < 6.1) packets.push({ at: lerp3(AWS_TOP, PHONE, easeInOut(seg(t, 5.4, 6.1))), tone: "alert" });
-    const sway = t < 2.6 ? Math.sin(t * 2.2) * 3 : 0;
+    const sway = t < 2.6 ? Math.sin(t * 2.2) * 2 : 0;
     return {
       boxes: [
-        { id: "wall-back", at: [0, 0], size: [6.6, 0.15, 1.5], back: true },
-        { id: "wall-left", at: [0, 0.15], size: [0.15, 6.85, 1.5], back: true },
-        { id: "camera", at: [3, 0.15, 1.05], size: [0.5, 0.35, 0.3], tone: "signal", label: "Camera", sub: "30+ FPS" },
+        {
+          id: "camera",
+          at: [3, 0.15, 1.05],
+          size: [0.5, 0.35, 0.3],
+          tone: "signal",
+          label: "Camera",
+          sub: "30+ FPS",
+          decals: [{ pts: discY(3.25, 0.5, 1.2, 0.09), fill: "var(--ink)" }],
+        },
         {
           id: "aws",
           at: [9.1, 2],
@@ -194,9 +384,11 @@ export const catchWorld: World = {
           tone: t >= 6.1 && t < 10.8 ? "alert" : "plain",
           label: "Caregiver’s phone",
           labelAt: "left",
+          decals: [{ pts: onZ(0.121, 8.48, 9.02, 6.08, 7.0), fill: t >= 6.1 && t < 10.8 ? "var(--plate)" : "var(--road-mark)", stroke: "none" }],
         },
       ],
-      person: { at: [3.6, 4.2], angle: fallAngle(t) + sway, walk: 0 },
+      props: room,
+      person: { at: [3.4, 4.6], angle: fallAngle(t) + sway, walk: 0, facing: FACING },
       packets,
       marker: t < 2.6 ? "signal" : "alert",
       chips: [
