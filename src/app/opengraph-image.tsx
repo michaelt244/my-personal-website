@@ -31,7 +31,7 @@ export default async function Image() {
             <div style={{ fontSize: 26, color: "#5CC8B8" }}>michaelt244 ~ $ whoami</div>
             <div style={{ fontSize: 76, fontWeight: 700, marginTop: 20, lineHeight: 1.05 }}>{profile.name}</div>
             <div style={{ fontSize: 34, marginTop: 24, color: "#E6EBF2" }}>Backend and infra · SWE @ Zoox</div>
-            <div style={{ fontSize: 26, marginTop: 16, color: "#9AA7B8" }}>{profile.seeking}</div>
+            <div style={{ fontSize: 26, marginTop: 16, color: "#9AA7B8" }}>Computer science and engineering at Santa Clara University</div>
           </div>
           <img src={src} width={300} height={375} alt="" style={{ borderRadius: 8, border: "6px solid #E6EBF2", objectFit: "cover" }} />
         </div>

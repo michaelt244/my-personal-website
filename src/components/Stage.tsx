@@ -42,7 +42,6 @@ export function Intro() {
               <LiveDot />
               {profile.status}
             </p>
-            <p className="mt-1.5 font-mono text-[13px] text-[#5CC8B8]">{profile.seeking}</p>
             <div className="mt-4 max-w-[64ch] space-y-3 text-[17px] leading-relaxed text-[#E6EBF2]">
               {profile.about.map((para) => (
                 <p key={para}>{para}</p>

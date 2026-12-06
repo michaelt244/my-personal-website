@@ -49,8 +49,6 @@ export type Profile = {
   linkedin: string;
   resume: "/resume.pdf";
   status: string;
-  /** What he is looking for, shown under the status line. */
-  seeking: string;
   bio: string;
   /** The intro, a few short paragraphs in Michael's voice. */
   about: string[];
@@ -67,7 +65,6 @@ export const profile: Profile = {
   linkedin: "https://linkedin.com/in/michael-tiburcio",
   resume: "/resume.pdf",
   status: "SWE @ Zoox · SF Bay Area",
-  seeking: "SCU class of 2028 · looking for Summer and Fall 2027 backend and infra internships",
   bio: "CSE junior at Santa Clara University (Applied Math minor), currently building map release testing and release gating tools at Zoox. Previously at IBM, Wave, Hispanic Foundation of Silicon Valley, NASA Ames, and Meta.",
   stats: [
     { value: "3×", label: "Hackathon podiums" },
