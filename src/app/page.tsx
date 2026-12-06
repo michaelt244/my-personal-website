@@ -1,6 +1,7 @@
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { Route } from "@/components/Route";
+import { Trophies } from "@/components/Trophies";
 import { TechStack } from "@/components/TechStack";
 import { Intro, Stage } from "@/components/Stage";
 import { focusRing } from "@/lib/styles";
@@ -20,6 +21,7 @@ export default function Home() {
         <Intro />
         <Route />
         <Stage />
+        <Trophies />
         <TechStack />
       </main>
       <Footer />

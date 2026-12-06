@@ -5,8 +5,9 @@ import { profile } from "@/data/portfolio";
 import { Prompt, Terminal, TERM } from "./Terminal";
 
 /**
- * "Send me a message" as a shell: type, press Enter, and it opens in the visitor's own
- * email app, already addressed. Nothing is sent from the page itself.
+ * "Send me a message" as a shell: type, press Enter, and a Gmail draft to Michael opens in a
+ * new tab with the subject and message filled in. A mailto link covers other mail apps.
+ * Nothing is sent from the page itself.
  */
 export function ContactTerminal() {
   const [subject, setSubject] = useState("");
@@ -16,16 +17,14 @@ export function ContactTerminal() {
   const bodyId = useId();
 
   const subj = subject.trim() || "Hi Michael";
+  const gmail = `https://mail.google.com/mail/?${new URLSearchParams({ view: "cm", to: profile.email, su: subj, body: body.trim() }).toString()}`;
+  const mailto = `mailto:${profile.email}?${new URLSearchParams({ subject: subj, body: body.trim() }).toString().replace(/\+/g, "%20")}`;
+  // Opens a ready-to-send Gmail draft in a new tab; the mail-app link covers everyone else.
   const send = (e?: FormEvent) => {
     e?.preventDefault();
-    const q = new URLSearchParams();
-    q.set("subject", subj);
-    if (body.trim()) q.set("body", body.trim());
-    window.location.assign(`mailto:${profile.email}?${q.toString().replace(/\+/g, "%20")}`);
+    window.open(gmail, "_blank", "noopener,noreferrer");
     setSent(true);
   };
-  // For visitors whose computer has no mail app set up: the same note in Gmail on the web.
-  const gmail = `https://mail.google.com/mail/?${new URLSearchParams({ view: "cm", to: profile.email, su: subj, body: body.trim() }).toString()}`;
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) send(e);
   };
@@ -60,23 +59,17 @@ export function ContactTerminal() {
         />
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#24314D] pt-3 font-mono text-[12px]" style={{ color: TERM.dim }}>
           <span aria-live="polite">
-            {sent ? (
-              <>
-                Opening your email app… nothing happened?{" "}
-                <a href={gmail} target="_blank" rel="noopener noreferrer" className="text-[#5CC8B8] underline underline-offset-4">
-                  Use Gmail<span className="sr-only"> (opens in new tab)</span>
-                </a>
-              </>
-            ) : (
-              "Enter to send · Shift+Enter for a new line"
-            )}
+            {sent ? "Gmail opened in a new tab. Just press send there." : "Enter to send · Shift+Enter for a new line"}{" "}
+            <a href={mailto} className="text-[#5CC8B8] underline underline-offset-4">
+              {sent ? "Not on Gmail? Use your mail app" : "or use your mail app"}
+            </a>
           </span>
           <button
             type="submit"
             className="rounded-[4px] px-3 py-1.5 font-semibold text-[#0E1729] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5CC8B8]"
             style={{ background: TERM.prompt }}
           >
-            send ↵
+            send in Gmail ↵
           </button>
         </div>
       </form>

@@ -60,7 +60,7 @@ export type Honor = { title: string; detail?: string; medal?: "gold" | "bronze" 
 
 export const profile: Profile = {
   name: "Michael Tiburcio",
-  email: "mtiburcio@scu.edu",
+  email: "michaeltiburcio577@gmail.com",
   github: "https://github.com/michaelt244",
   linkedin: "https://linkedin.com/in/michael-tiburcio",
   resume: "/resume.pdf",
@@ -74,7 +74,7 @@ export const profile: Profile = {
   interests: ["Backend Systems", "Applied ML", "Vision Models", "Real-Time Infra"],
   about: [
     "Hi! I'm Michael, a computer science and engineering junior at Santa Clara University, with a minor in applied math.",
-    "Right now I'm at Zoox on the Scenario Authoring and Maps Validation team. Before that I interned at IBM, and I co-founded Wave, where I led engineering and built the backend.",
+    "Right now I'm at Zoox on the Scenario Authoring and Maps Validation team. Before that I interned at IBM, and I co-founded Wave, where I wore a lot of hats: engineering, product and go to market.",
     "I like working on backend systems, and I love vision systems, so if you're building something with either, reach out. I also love hackathons and any excuse to learn how a new system works.",
     "When I'm not coding, I'm probably hiking, fishing, playing video games, or in a pickup soccer game around campus.",
   ],
@@ -211,7 +211,7 @@ export const projects: Project[] = [
       "On Wave you join “waves” around things you actually do, like running or art, and post what's happening right now. A map shows what people are up to nearby and around the world. It's live on the App Store and Google Play.",
     story: {
       why: "Instagram and Snapchat started to feel like a performance. We wanted a place to post real, in-the-moment things and meet people by joining waves around what you're into.",
-      built: "As a co-founder and the only backend engineer, I rebuilt our Firebase prototype into FastAPI, Postgres and Redis, led the architecture, and built the For You feed.",
+      built: "As a co-founder I led engineering and worked on the app too. I rebuilt our Firebase prototype into FastAPI, Postgres and Redis, designed the architecture, and built the For You feed.",
       learned: "How to lead a team, design a real system and deploy it to the cloud, and how to put what our users needed first.",
     },
     stack: ["React Native", "Expo", "FastAPI", "Supabase Postgres", "Redis", "Docker", "Railway"],

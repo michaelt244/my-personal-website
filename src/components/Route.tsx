@@ -70,9 +70,6 @@ export function Route() {
           <h2 id="experience-title" className="text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-5xl">
             Where I&apos;ve been
           </h2>
-          <p className="mt-4 max-w-[34ch] text-lg leading-relaxed text-ink-2">
-            From a VR prototype at Meta in high school to release tooling at Zoox today.
-          </p>
         </div>
 
         <div className="relative">

@@ -12,7 +12,7 @@ import { scenes } from "./yard/scenes";
 import { worlds } from "./yard/worlds";
 import { World } from "./yard/World";
 import { HAS_RESUME } from "@/lib/resume";
-import { Desk } from "./yard/Desk";
+import Image from "next/image";
 import { Prompt, Terminal } from "./Terminal";
 import { Yard } from "./yard/Yard";
 
@@ -57,7 +57,15 @@ export function Intro() {
               </p>
             </div>
           </div>
-          <Desk className="mx-auto hidden w-full max-w-[320px] sm:block" />
+          <Image
+            src="/me.jpg"
+            alt="Michael on a pier at night, holding a crab"
+            width={800}
+            height={1000}
+            priority
+            sizes="(min-width: 1024px) 320px, (min-width: 640px) 280px, 70vw"
+            className="mx-auto w-full max-w-[280px] rounded-[6px] border border-[#24314D] lg:max-w-[320px]"
+          />
         </div>
       </Terminal>
     </section>
@@ -103,6 +111,15 @@ export function Stage() {
   };
 
 
+  // The trophy shelf can ask for a project by id. Re-subscribes each render so `select` is current.
+  useEffect(() => {
+    const open = (e: Event) => {
+      const i = projects.findIndex((p) => p.id === (e as CustomEvent<string>).detail);
+      if (i >= 0) select(i);
+    };
+    window.addEventListener("portfolio:open-project", open);
+    return () => window.removeEventListener("portfolio:open-project", open);
+  });
   const figureRef = useRef<HTMLElement | null>(null);
   const blockClick = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** From any view: open the diagram at step 1 and bring it on screen. */
