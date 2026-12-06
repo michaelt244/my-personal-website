@@ -15,7 +15,7 @@ describe("Stage", () => {
     expect(html).toContain("1 / 6");
     // The first project has an "In the world" scene, so it opens there, with System second.
     expect(html).toMatch(/aria-pressed="true"[^>]*>Story<\/button><button[^>]*aria-pressed="false"[^>]*>How it works</);
-    expect(html).toContain("Step through the code · ");
+    expect(html).toContain("Walk me through it · ");
     expect(html).toContain("Cool projects I&#x27;ve built");
     expect(html).toContain("Catch in the world:");
     expect(html).not.toContain("Illustration:");

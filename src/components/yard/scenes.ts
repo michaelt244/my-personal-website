@@ -163,14 +163,14 @@ const wave: Scene = {
     },
     {
       title: "Feed reads check Redis first",
-      body: "Feed pages and friend lists are cached in Redis under versioned keys. A new post bumps the version, so old pages simply stop being read instead of being hunted down and deleted.",
+      body: "Feed pages and friend lists are kept in Redis. When someone posts, the cache moves to a new version, so old pages just stop being used instead of being deleted one by one.",
       focus: ["api", "redis"],
       road: 2,
       callout: "Cache hit path",
     },
     {
       title: "Misses go to Supabase Postgres",
-      body: "Uncached reads fall through to Postgres on Supabase. Partial indexes and cursor pagination (seek by time and id, not offset) keep them fast: feed latency fell from 400 ms to 60 ms.",
+      body: "Anything not in Redis comes from Postgres on Supabase. Better indexes and paging by time instead of page number brought feed loads from 400 ms to 60 ms.",
       focus: ["api", "pg", "supabase"],
       road: 3,
       callout: "400 → 60 ms",
@@ -256,8 +256,8 @@ const penguin: Scene = {
   ],
   steps: [
     {
-      title: "iMessage @mention enters via Mac relay",
-      body: "An @penguin message in an iMessage group chat hits BlueBubbles on a Mac and forwards over a Cloudflare tunnel to FastAPI.",
+      title: "A message comes in through a Mac",
+      body: "When someone writes @penguin in a group chat, a Mac running BlueBubbles picks it up and passes it to the server.",
       focus: ["chat", "relay"],
       road: 0,
       callout: "@penguin webhook",
@@ -279,8 +279,8 @@ const penguin: Scene = {
       },
     },
     {
-      title: "Keyword rules match obvious intents first",
-      body: "Zero-latency regex checks match casual, cleanup, transcribe, and design requests before calling any classifier model.",
+      title: "Simple rules catch the easy cases",
+      body: "Quick keyword checks spot casual chat, cleanup, transcription and design requests before any model runs.",
       focus: ["relay", "router"],
       road: 1,
       callout: "Regex pre-filter",
@@ -304,8 +304,8 @@ const penguin: Scene = {
       },
     },
     {
-      title: "Qwen 1.5B classifies everything else",
-      body: "If no regex matches, a lightweight Qwen2.5-1.5B classifier outputs JSON naming one of the five intents.",
+      title: "A small model sorts the rest",
+      body: "If no rule matches, a small model reads the message and picks one of five kinds of request.",
       focus: ["router"],
       road: 1,
       callout: "1.5B JSON classifier",
@@ -336,8 +336,8 @@ const penguin: Scene = {
       },
     },
     {
-      title: "Each intent maps to its own model",
-      body: "Casual runs on Qwen 1.5B (the only sub-2B path), design on Qwen 7B, transcribe on Mistral 7B, cleanup on Gemma 9B, and complex on Qwen 14B.",
+      title: "Each kind of request gets its own model",
+      body: "Casual chat goes to the smallest model. Bigger jobs go to bigger ones, up to a 14B model for the hard questions.",
       focus: ["router", "casual", "design", "transcribe", "cleanup", "complex"],
       road: 6,
       callout: "65% stay on Qwen 1.5B",
@@ -358,8 +358,8 @@ const penguin: Scene = {
       },
     },
     {
-      title: "Too-short answers escalate to 14B",
-      body: "If a worker returns fewer than 5 completion tokens, the router automatically escalates the prompt and partial reply to Qwen 14B.",
+      title: "Weak answers get a second try",
+      body: "If a model gives back almost nothing, the question moves up to the biggest model on its own.",
       focus: ["casual", "complex"],
       road: 2,
       callout: "Fallback -> Qwen 14B",
@@ -414,7 +414,7 @@ const sightline: Scene = {
   steps: [
     {
       title: "A frame every 3 s, black frames dropped early",
-      body: "The browser relays a JPEG frame from the call every ~3 seconds, and the server drops dark or corrupt frames before inference.",
+      body: "The browser sends a picture from the glasses about every 3 seconds. Dark or broken frames are thrown out before the model sees them.",
       focus: ["camera"],
       road: 0,
       callout: "Drops dark/corrupt frames",
@@ -470,7 +470,7 @@ const sightline: Scene = {
     },
     {
       title: "Repeat descriptions aren't spoken again",
-      body: "After the model answers, descriptions sharing >70% word overlap with the previous readout are skipped unless 3 skips have elapsed.",
+      body: "If a new description is mostly the same words as the last one, it isn't read out again, so the wearer only hears what changed.",
       focus: ["vision", "filter", "skipped"],
       road: 2,
       callout: ">70% overlap -> skipped",
@@ -493,7 +493,7 @@ const sightline: Scene = {
     },
     {
       title: "Hazard words jump the speech queue",
-      body: "Matches on HAZARD_WORDS (car, stairs, edge, obstacle…) bypass the 2s debounce, interrupt active audio, and clear the queue.",
+      body: "Words like car, stairs or edge skip the wait, cut off whatever is playing, and are spoken right away.",
       focus: ["filter", "queue"],
       road: 4,
       tone: "alert",
@@ -573,8 +573,8 @@ const catchScene: Scene = {
   ],
   steps: [
     {
-      title: "YOLOv8n-pose + ByteTrack track 17 keypoints",
-      body: "Every frame runs through YOLOv8n-pose with ByteTrack persistence at 30+ FPS, extracting 17 COCO body keypoints per tracked person.",
+      title: "A pose model follows each person",
+      body: "Every frame goes through a pose model that finds 17 body points per person and keeps track of who is who, at over 30 frames a second.",
       focus: ["camera", "pose"],
       road: 0,
       callout: "30+ FPS · 17 keypoints",
@@ -597,8 +597,8 @@ const catchScene: Scene = {
       },
     },
     {
-      title: "3-stage state machine confirms fall posture",
-      body: "Tracks transitions from fast downward descent (v_norm > 0.8) to horizontal torso (>70°) to sustained stillness.",
+      title: "Three checks confirm a fall",
+      body: "A fall has to look like one from start to finish: a fast drop, then a body lying flat, then no movement.",
       focus: ["s1", "s2", "s3"],
       road: 0,
       callout: "descent -> horizontal -> still",
@@ -634,8 +634,8 @@ const catchScene: Scene = {
       },
     },
     {
-      title: "Severity score 1–10 filters false positives",
-      body: "Combines velocity, torso angle, floor proximity, and pattern score while penalizing sit/stand and bending motions.",
+      title: "A score weeds out false alarms",
+      body: "Speed, body angle and how close someone is to the floor add up to a score out of 10. Sitting down or bending over scores low, so it doesn't set off an alert.",
       focus: ["s2", "s3"],
       callout: "Suppresses sitting & leaning",
       code: {
@@ -661,8 +661,8 @@ const catchScene: Scene = {
       },
     },
     {
-      title: "AWS logs event & launches Gemini medical report",
-      body: "A confirmed fall uploads the incident frame to S3, saves to DynamoDB, and dispatches Gemini Flash analysis (plus Twilio alerts in the AWS flow) in <2 s.",
+      title: "An alert goes out in under 2 seconds",
+      body: "The frame is saved to AWS, Gemini writes a short report, and Twilio calls the caregiver.",
       focus: ["aws", "call", "report"],
       road: 1,
       tone: "alert",

@@ -15,20 +15,23 @@ export function ContactTerminal() {
   const subjectId = useId();
   const bodyId = useId();
 
+  const subj = subject.trim() || "Hi Michael";
   const send = (e?: FormEvent) => {
     e?.preventDefault();
     const q = new URLSearchParams();
-    q.set("subject", subject.trim() || "Hi Michael");
+    q.set("subject", subj);
     if (body.trim()) q.set("body", body.trim());
-    window.location.href = `mailto:${profile.email}?${q.toString().replace(/\+/g, "%20")}`;
+    window.location.assign(`mailto:${profile.email}?${q.toString().replace(/\+/g, "%20")}`);
     setSent(true);
   };
+  // For visitors whose computer has no mail app set up: the same note in Gmail on the web.
+  const gmail = `https://mail.google.com/mail/?${new URLSearchParams({ view: "cm", to: profile.email, su: subj, body: body.trim() }).toString()}`;
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) send(e);
   };
 
   return (
-    <Terminal title="michael@scu: ~/contact">
+    <Terminal title="michaelt244: ~/contact">
       <form onSubmit={send} className="space-y-3">
         <Prompt>mail {profile.email}</Prompt>
         <label htmlFor={subjectId} className="flex items-baseline gap-3 font-mono text-[14px]">
@@ -57,7 +60,16 @@ export function ContactTerminal() {
         />
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#24314D] pt-3 font-mono text-[12px]" style={{ color: TERM.dim }}>
           <span aria-live="polite">
-            {sent ? "Opening your email app…" : "Enter to send · Shift+Enter for a new line"}
+            {sent ? (
+              <>
+                Opening your email app… nothing happened?{" "}
+                <a href={gmail} target="_blank" rel="noopener noreferrer" className="text-[#5CC8B8] underline underline-offset-4">
+                  Use Gmail<span className="sr-only"> (opens in new tab)</span>
+                </a>
+              </>
+            ) : (
+              "Enter to send · Shift+Enter for a new line"
+            )}
           </span>
           <button
             type="submit"

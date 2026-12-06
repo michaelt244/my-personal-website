@@ -24,7 +24,7 @@ export function Intro() {
       <h1 id="intro-name" className="sr-only">
         {profile.name}, about me
       </h1>
-      <Terminal title="michael@scu: ~">
+      <Terminal title="michaelt244: ~">
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
           <div>
             <Prompt>whoami</Prompt>
@@ -118,7 +118,6 @@ export function Stage() {
       fig.querySelector<HTMLElement>('[aria-current="step"]')?.focus({ preventScroll: true });
     });
   };
-  const hasCode = scene.steps.some((s) => s.code);
   const [full, setFull] = useState(false);
   useEffect(() => {
     const sync = () => setFull(document.fullscreenElement === figureRef.current && !!figureRef.current);
@@ -130,7 +129,7 @@ export function Stage() {
     if (document.fullscreenElement) void document.exitFullscreen();
     else void figureRef.current?.requestFullscreen?.();
   };
-  const tourLabel = `${hasCode ? "Step through the code" : "Step through how it works"} · ${scene.steps.length} steps`;
+  const tourLabel = `Walk me through it · ${scene.steps.length} steps`;
   const exitSteps = () => {
     setMode({ kind: "overview" });
     requestAnimationFrame(() => walkTriggerRef.current?.focus());
@@ -323,6 +322,10 @@ export function Stage() {
 
             {view === "diagram" && !inSteps && (
               <figcaption className="mt-3">
+                <button type="button" onClick={startTour} className={`${primaryButton} mb-3`}>
+                  {tourLabel}
+                  <ArrowRight className="size-4" aria-hidden />
+                </button>
                 <p className="max-w-[62ch] text-[15px] leading-relaxed text-ink-2">
                   {scene.summary}{" "}
                   <span className="hidden text-ink pointer-fine:inline">
@@ -410,8 +413,12 @@ export function Stage() {
                 </div>
 
                 {currentStep.code && (
-                  <div className="border border-line bg-plate">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+                  <details key={mode.step} className="group border border-line bg-plate">
+                    <summary className={`flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[14px] font-medium text-ink [&::-webkit-details-marker]:hidden ${focusRing}`}>
+                      <ArrowRight className="size-4 transition-transform group-open:rotate-90" aria-hidden />
+                      Show the code
+                    </summary>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-y border-line px-3 py-2">
                       <h4 className="font-mono text-[12px] font-medium text-ink">
                         {currentStep.code.path} · lines {currentStep.code.lines[0]}–{currentStep.code.lines[1]}
                       </h4>
@@ -429,7 +436,7 @@ export function Stage() {
                     <pre className="overflow-x-auto bg-ground p-3 font-mono text-[12px] leading-relaxed text-ink">
                       <code>{currentStep.code.text}</code>
                     </pre>
-                  </div>
+                  </details>
                 )}
               </div>
             )}

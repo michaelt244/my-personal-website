@@ -74,7 +74,7 @@ export const profile: Profile = {
   interests: ["Backend Systems", "Applied ML", "Vision Models", "Real-Time Infra"],
   about: [
     "Hi! I'm Michael, a computer science and engineering junior at Santa Clara University, with a minor in applied math.",
-    "Right now I'm at Zoox on the Scenario Authoring and Maps Validation team. Before that I interned at IBM, and I co-founded Wave, where I built the backend.",
+    "Right now I'm at Zoox on the Scenario Authoring and Maps Validation team. Before that I interned at IBM, and I co-founded Wave, where I led engineering and built the backend.",
     "I like working on backend systems, and I love vision systems, so if you're building something with either, reach out. I also love hackathons and any excuse to learn how a new system works.",
     "When I'm not coding, I'm probably hiking, fishing, playing video games, or in a pickup soccer game around campus.",
   ],
@@ -82,14 +82,14 @@ export const profile: Profile = {
 
 export const currently = {
   company: "Zoox",
-  role: "Software Engineer (Student Contract)",
+  role: "Software Engineer, Student Worker",
   focus: "Map release testing and release gating tools",
 } as const satisfies { company: string; role: string; focus: string };
 
 export const experience: Experience[] = [
   {
     company: "Zoox",
-    role: "Software Engineer (Student Contract)",
+    role: "Software Engineer, Student Worker",
     location: "Foster City, CA",
     dates: "Nov 2026 – Present",
     current: true,

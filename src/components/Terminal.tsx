@@ -37,7 +37,7 @@ export function Terminal({ title, children, className = "" }: { title: string; c
 export function Prompt({ children }: { children: ReactNode }) {
   return (
     <p className="font-mono text-[14px]">
-      <span style={{ color: TERM.prompt }}>michael@scu</span>
+      <span style={{ color: TERM.prompt }}>michaelt244</span>
       <span style={{ color: TERM.dim }}> ~ $ </span>
       {children}
     </p>
