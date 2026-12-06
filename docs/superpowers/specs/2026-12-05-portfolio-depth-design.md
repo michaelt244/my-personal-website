@@ -56,7 +56,14 @@ thinks about systems, not just builds them.
   cane, wears the Ray-Ban glasses (per the SightLine README) and falls flat; a furnished
   living room for Catch (window, door, picture, sofa, side table and lamp, rug, the
   camera's view cone). Still no models or downloaded assets.
-- Waiting on Michael: confirm the "Why it's built this way" wording; Wave's links and story;
+- Story format (Michael, 2026-12-05): each project reads like a short blog post in plain
+  words: a one-line hook, what it does, "Why we built it", "How we built it", "What I
+  learned", then the numbers and "Under the hood" for the curious. Depth is for interviews.
+  Catch's why/team/learned and Wave's why come from Michael; Dart's from its README.
+- Wave For You: the resume says a gradient-boosted model retrained weekly; no branch of the
+  wave repo has one (the code rescores wave affinity weekly). The site says "rescored every
+  week from likes, friends and joined waves", true to both. Flagged to Michael.
+- Waiting on Michael: Wave "What I learned"; Bobathon why/role; SightLine and Penguin why/learned; 6 vs 8 on the Wave team;
   `public/resume.pdf`.
 
 ## Out of scope

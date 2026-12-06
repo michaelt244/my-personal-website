@@ -289,7 +289,7 @@ export const sightlineWorld: World = {
   ],
   captions: [
     { at: 0, text: "A blind pedestrian walks toward a crossing. Every ~3 s, their Ray-Ban glasses send a frame to the SightLine server." },
-    { at: 1.9, text: "LLaVA describes the scene and mentions a car. “Car” is a hazard word, so the warning skips the speech queue." },
+    { at: 1.9, text: "The server describes the scene and mentions a car. “Car” means danger, so the warning skips ahead of everything else." },
     { at: 3.3, text: "They hear it in under 2 s and wait at the curb while the car passes." },
     { at: 7.6, text: "Once the car has passed, they cross." },
   ],
@@ -413,9 +413,9 @@ export const catchWorld: World = {
     { pts: onZ(0, 2.4, 5.4, 2.4, 5.2), fill: "none", stroke: "var(--line)" },
   ],
   captions: [
-    { at: 0, text: "A camera tracks 17 body keypoints for each person in the room, 30+ times a second." },
-    { at: 2.6, text: "A fast drop and a horizontal torso within about 0.8 s, then about a second of stillness: that confirms a fall." },
-    { at: 4.4, text: "The incident frame goes to AWS, and Gemini writes a report." },
+    { at: 0, text: "The camera follows 17 points on each person’s body, more than 30 times a second." },
+    { at: 2.6, text: "A fast drop, a body lying flat within about 0.8 s, then about a second of not moving: that’s a fall." },
+    { at: 4.4, text: "A picture of the fall goes to AWS, and Gemini writes a short report." },
     { at: 6.1, text: "Within 2 s, the caregiver’s phone rings with the report." },
   ],
   summary:

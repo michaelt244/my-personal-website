@@ -403,7 +403,28 @@ export function Stage() {
               </p>
             )}
 
-            <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-4">
+            <p className="mt-5 max-w-[60ch] text-[17px] leading-relaxed text-ink">{project.description}</p>
+
+            {project.story && (
+              <div className="mt-5 space-y-4">
+                {(
+                  [
+                    ["Why we built it", project.story.why],
+                    ["How we built it", project.story.built],
+                    ["What I learned", project.story.learned],
+                  ] as const
+                ).map(([heading, text]) =>
+                  text ? (
+                    <section key={heading}>
+                      <h4 className={`${labelText} text-ink-2`}>{heading}</h4>
+                      <p className="mt-1.5 max-w-[60ch] text-[15px] leading-relaxed text-ink-2">{text}</p>
+                    </section>
+                  ) : null,
+                )}
+              </div>
+            )}
+
+            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-4">
               {scene.readouts.map((r) => (
                 <div key={r.label} className="flex flex-col">
                   <dt className="order-last text-[13px] text-ink-2">{r.label}</dt>
@@ -412,11 +433,9 @@ export function Stage() {
               ))}
             </dl>
 
-            <p className="mt-5 max-w-[60ch] leading-relaxed text-ink-2">{project.description}</p>
-
             {project.thinking && (
               <div className="mt-6 border-t border-line pt-4">
-                <h4 className={`${labelText} text-ink-2`}>Why it&apos;s built this way</h4>
+                <h4 className={`${labelText} text-ink-2`}>Under the hood</h4>
                 <ul className="mt-2.5 space-y-2.5">
                   {project.thinking.map((n) => (
                     <li key={n.lead} className="max-w-[60ch] text-[15px] leading-relaxed text-ink-2">

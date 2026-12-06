@@ -24,7 +24,16 @@ export type Project = {
   links: Link[];
   tint: "indigo" | "amber" | "teal" | "coral" | "slate";
   media?: Media;
-  /** Design trade-offs, each backed by the code or the resume. Drafts for Michael to confirm. */
+  /** The project as a short story, in Michael's words where he gave them. */
+  story?: {
+    /** Why it exists: the problem or the people it's for. */
+    why?: string;
+    /** Who built it, where, and how, in plain words. */
+    built: string;
+    /** What Michael took away. */
+    learned?: string;
+  };
+  /** Design decisions for the curious, each backed by the code or the resume. */
   thinking?: { lead: string; text: string }[];
 };
 
@@ -94,7 +103,7 @@ export const experience: Experience[] = [
     location: "San Jose, CA",
     dates: "Oct 2025 – Sep 2026",
     summary:
-      "Rebuilt the Firebase MVP into a FastAPI, PostgreSQL, and Redis backend serving 120 daily users and 10K requests/day, cutting feed latency from 400ms to 60ms.",
+      "Rebuilt the Firebase MVP into a FastAPI, PostgreSQL, and Redis backend as the sole backend engineer, then led architecture for a 6-person team serving 120 daily users and 10K requests/day. Cut feed latency from 400ms to 60ms.",
     tags: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
     monogram: "W",
     color: "#F97316",
@@ -139,82 +148,102 @@ export const projects: Project[] = [
     id: "catch",
     title: "Catch",
     category: "AI & Vision",
-    tagline: "Real-time fall detection",
+    tagline: "A camera that calls for help when someone falls",
     description:
-      "Runs YOLOv8 pose tracking with TensorRT at 30+ FPS and under 2s alert latency, using a 3-stage state machine to filter out sitting and leaning. An AWS pipeline places Twilio voice calls and writes Gemini Flash medical reports.",
+      "Catch watches a room through an ordinary camera. When someone falls, it calls their caregiver and sends a short medical report, all within 2 seconds.",
     badge: { label: "🥇 1st · AWS × INRIX", kind: "award" },
+    story: {
+      why: "Falls are one of the most common ways older adults get hurt, and one of the biggest causes of death for them. We wanted something in the room that notices a fall and gets help on its own.",
+      built: "Three of us built it at the AWS × INRIX hackathon and took 1st place. A YOLOv8 pose model tracks 17 points on each person's body more than 30 times a second, a three-step check decides whether it's really a fall, and AWS places the phone call and writes the report.",
+      learned: "How to run a model in real time, and how tricky it is to tell a real fall from someone sitting down or leaning over. I also got to learn YOLO by playing with it a lot.",
+    },
     stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }],
     tint: "amber",
     thinking: [
-      { lead: "A fall is a sequence, not a pose.", text: "A fast descent, a horizontal torso within about 0.8 s, then about 1 s of stillness. Lying down slowly doesn't trigger it." },
-      { lead: "Score, then suppress.", text: "Severity weighs speed, angle and floor distance, then subtracts for sitting down and bending over." },
-      { lead: "Never block the camera loop.", text: "The Gemini report runs on a background thread, so detection keeps going while it's written." },
+      { lead: "It waits for the whole fall.", text: "A quick drop, then a body lying flat within about 0.8 s, then about a second of not moving. Lying down slowly doesn't set it off." },
+      { lead: "Sitting down doesn't count.", text: "Each possible fall gets a score from speed, body angle and distance to the floor, and moves that look like sitting down or bending over lower it." },
+      { lead: "The camera never waits.", text: "The Gemini report is written in the background, so the camera keeps watching while it's being written." },
     ],
   },
   {
     id: "sightline",
     title: "SightLine",
     category: "AI & Vision",
-    tagline: "Real-time vision assistant for blind users",
+    tagline: "Tells a blind person what's in front of them",
     description:
-      "Turns Meta Ray-Ban camera frames into spoken scene descriptions in under 2s, with hazard alerts jumping ahead of general questions in an async priority queue. Skipping semantically similar frames cut redundant vision API calls by 60%.",
+      "SightLine takes what a pair of Meta Ray-Ban glasses sees and says it out loud. If something dangerous shows up, like a car, the warning cuts in front of everything else.",
     badge: { label: "<2s latency", kind: "metric" },
+    story: {
+      built: "A FastAPI server gets a frame from the glasses every few seconds and has LLaVA or Gemini Flash describe it. The words reach the wearer in under 2 seconds. Skipping frames that look like the last one cut our vision calls by 60%.",
+    },
     stack: ["Python", "LLaVA", "Gemini Flash", "FastAPI"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/sightline" }],
     tint: "indigo",
     thinking: [
-      { lead: "Filter before inference.", text: "Black or corrupt frames are dropped before any model call, so they cost nothing." },
-      { lead: "Audio can't be skimmed.", text: "A description that repeats the last one (>70% word overlap) isn't spoken again." },
-      { lead: "Hazards preempt.", text: "Hazard words interrupt current speech and clear the queue; everything else waits its turn." },
+      { lead: "Bad frames never reach a model.", text: "Black or broken frames are thrown out first, so they cost nothing." },
+      { lead: "It doesn't say the same thing twice.", text: "If a description shares more than 70% of its words with the last one, it stays quiet. You can't skim audio." },
+      { lead: "Danger goes first.", text: "Words like “car” interrupt whatever is being said and clear the queue. Everything else waits its turn." },
     ],
   },
   {
     id: "wave",
     title: "Wave",
     category: "Backend & Systems",
-    tagline: "Location-based social media app",
+    tagline: "A social app for sharing real moments and meeting people through what you do",
     description:
-      "Production FastAPI, PostgreSQL, and Redis backend serving 120 daily users and 10K requests/day. A Redis cache and indexed joins cut feed latency 85%, and a weekly-retrained For You feed improved recommendation match rate by 83% over the chronological feed.",
+      "On Wave you join “waves” around things you actually do, like running or art, and post what's happening right now. A map shows what people are up to nearby and around the world. It's live on the App Store and Google Play.",
     badge: { label: "10K req/day", kind: "metric" },
+    story: {
+      why: "Apps like Instagram and Snapchat started to feel like a performance. We wanted a place where people post real, in-the-moment things and meet new people by joining waves around what they're into.",
+      built: "I'm a co-founder and was the lead software engineer. As the only backend engineer, I rebuilt our Firebase prototype into a FastAPI, Postgres and Redis backend, then led the architecture for our six-person team. It served 120 daily users and about 10K requests a day, and feed loads dropped from 400 ms to 60 ms.",
+    },
     stack: ["React Native", "Expo", "FastAPI", "Supabase Postgres", "Redis", "Docker", "Railway"],
     links: [
+      { label: "Website", href: "https://ripplestoworldtides.com" },
+      { label: "Watch the demo", href: "https://youtu.be/qKbwkUZtEBY" },
       { label: "App Store", href: "https://apps.apple.com/us/app/wave-ripples-to-world-tides/id6749574718" },
       { label: "Google Play", href: "https://play.google.com/store/apps/details?id=com.diegohsu.wave" },
     ],
     tint: "coral",
     thinking: [
-      { lead: "Cache the hot path.", text: "Most feed reads are answered by Redis, so Postgres only sees the misses, through indexed joins." },
-      { lead: "Keep slow work off the request.", text: "Resizing photos runs in a separate worker fed by a Redis queue, so posting doesn't wait on it." },
-      { lead: "Read the meter.", text: "A worker polling Redis every second would have burned ~7.8M operations a month against a 500K free tier; polling every 30 s when idle brings it to ~86K." },
-      { lead: "Judge against a baseline.", text: "The For You feed is measured against the plain chronological feed: +83% recommendation match." },
+      { lead: "Cache the busy part.", text: "Most feed requests are answered straight from Redis. Postgres only gets the misses, and indexed joins replaced a pile of one-at-a-time queries." },
+      { lead: "Uploads don't make you wait.", text: "Workers pull photo and video jobs from a Redis queue, so the app stays quick while the processing finishes." },
+      { lead: "Watch the free tier.", text: "Our media worker checked its queue every second, which would have used about 7.8M Redis operations a month on a 500K free plan. Checking every 30 seconds when idle brought it to about 86K." },
+      { lead: "Compare it to something.", text: "The For You feed is rescored every week from likes, friends and joined waves. Against a plain newest-first feed, its recommendation match rate came out 83% higher." },
     ],
   },
   {
     id: "penguin",
     title: "Penguin",
     category: "Backend & AI",
-    tagline: "An AI agent inside iMessage group chats",
+    tagline: "An assistant you can @mention in an iMessage group chat",
     description:
-      "Relays messages through BlueBubbles and AppleScript on a Mac behind a Cloudflare tunnel to handle @mention requests for Calendar, Gmail, and voice transcription. 5-intent LLM routing sends 65% of queries to the sub-2B model for sub-second latency.",
+      "Tag Penguin in a group chat and it can check a calendar, read Gmail or transcribe a voice message, right inside iMessage.",
     badge: { label: "🥇 1st · SCU Hack-a-Stack", kind: "award" },
+    story: {
+      built: "iMessage has no public API, so messages go through a Mac running BlueBubbles and AppleScript, reached through a Cloudflare tunnel. Most questions go to a small, fast model, and only the hard ones move up to bigger ones, as large as 14B. It took 1st at SCU's ACM × AI Collaborate Hack-a-Stack.",
+    },
     stack: ["Python", "FastAPI", "LLM Routing"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/penguin" }],
     tint: "teal",
     thinking: [
-      { lead: "Rules before models.", text: "A regex names the obvious intents for free, so the 1.5B classifier only runs on what's left." },
-      { lead: "Fail toward quality.", text: "An unknown label, bad JSON or a failed call routes to the 14B model, never the cheap one." },
-      { lead: "Smallest model first, with a net.", text: "A too-short answer is retried on Qwen 14B instead of being sent." },
+      { lead: "Cheap checks first.", text: "A simple pattern match catches the obvious requests, so the small classifier only sees the rest." },
+      { lead: "When unsure, use the big model.", text: "If the router gets confused or a call fails, the question goes to the 14B model, never the small one." },
+      { lead: "Small model first, with a backup.", text: "If a small model's answer comes back too short, Qwen 14B answers instead." },
     ],
   },
   {
     id: "bobathon",
     title: "IBM Bobathon",
     category: "AI & Backend",
-    tagline: "MCP knowledge base",
+    tagline: "A knowledge base that remembers answers",
     description:
-      "An MCP knowledge base that served 40% of repeat questions from cache, placing 3rd out of 158 teams at IBM's Bobathon.",
+      "An MCP knowledge base that keeps answers it has already given. 40% of repeat questions were answered straight from its cache.",
     badge: { label: "🥉 3rd / 158", kind: "award" },
+    story: {
+      built: "Built at IBM's Bobathon with Python, FastAPI, TypeScript and VS Code. We placed 3rd of 158 teams.",
+    },
     stack: ["Python", "FastAPI", "TypeScript", "VS Code", "MCP"],
     links: [],
     tint: "slate",
@@ -223,17 +252,21 @@ export const projects: Project[] = [
     id: "dart",
     title: "Dart Isolates",
     category: "Concurrency",
-    tagline: "Parallel word count, and why Java threads lose updates",
+    tagline: "Counting words on 1 core, then 8, to see how much faster it really gets",
     description:
-      "A CSEN 171 project built in a team of two: count 8M words in 43 MB of text on one core, then across 1 to 8 Dart isolates, checking every version gets the same answer. Compiled, 8 isolates ran 4.61× faster. A Java demo shows what isolates avoid: two threads sharing one counter without a lock lost up to 979,329 of 2,000,000 adds.",
+      "A program that counts every word in 43 MB of text files, first on one core and then split across 2, 4 and 8, and checks that every version gets the same answer.",
     badge: { label: "4.61× on 8 isolates", kind: "metric" },
+    story: {
+      why: "It was our CSEN 171 term project. My teammate and I built it to get comfortable with Dart isolates and concurrency.",
+      built: "With 8 cores the compiled version ran 4.61 times faster, short of 8 because every run waits for its slowest worker. We also wrote a small Java demo where two threads share one counter without a lock. It lost up to 979,329 of 2,000,000 additions, which is the mistake Dart isolates stop you from making.",
+    },
     stack: ["Dart", "Isolates", "Java"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/dart_concurrency" }],
     tint: "teal",
     thinking: [
-      { lead: "Balance by bytes, not file count.", text: "Biggest file first, always to the lightest group, so isolates finish close together." },
-      { lead: "Measure the gap, not just the speedup.", text: "The benchmark prints ideal time next to the slowest isolate: 234 ms ideal, 404 ms actual on 8." },
-      { lead: "Correct before fast.", text: "Every parallel run must match the one-core counts word for word before its time counts." },
+      { lead: "Split by size.", text: "The biggest file goes first, always to the group with the least work, so the workers finish close together." },
+      { lead: "Show the gap.", text: "Next to the speedup, it prints the ideal time and the slowest worker's time: 234 ms ideal, 404 ms actual on 8." },
+      { lead: "Right answer first.", text: "Every parallel run has to match the one-core counts word for word before its time counts." },
     ],
   },
 ];
