@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Maximize2, Minimize2 } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { githubProfile, profile, projects } from "@/data/portfolio";
 import { wrapIndex } from "@/lib/carousel";
@@ -19,50 +19,53 @@ import { Yard } from "./yard/Yard";
 
 export function Intro() {
   return (
-    <section id="top" aria-labelledby="intro-name" className="mx-auto max-w-7xl px-5 pt-10 sm:px-8 sm:pt-16">
-      <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-16">
-        <div>
-          <h1 id="intro-name" className="text-[clamp(2.25rem,4.5vw,3.25rem)] font-semibold leading-none tracking-[-0.01em]">
-            Hi, I&apos;m {profile.name.split(" ")[0]}
-          </h1>
-          <p className="mt-3 flex items-center gap-2.5 text-[15px] text-ink">
-            <LiveDot />
-            {profile.status}
-          </p>
-          <div className="mt-6 max-w-[62ch] space-y-3 text-[17px] leading-relaxed text-ink-2">
-            {profile.about.map((para) => (
-              <p key={para}>{para}</p>
-            ))}
-          </div>
-          <div className="mt-6 flex flex-wrap items-center gap-2">
-            {HAS_RESUME && (
-              <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={primaryButton}>
-                Resume<span className="sr-only"> (opens in new tab)</span>
+    <section id="top" aria-labelledby="intro-name" className="mx-auto max-w-7xl px-5 pt-10 sm:px-8 sm:pt-14">
+      <fieldset className="rounded-[4px] border border-ink/70 px-5 pb-7 pt-3 sm:px-8 sm:pb-8">
+        <legend className="px-2 font-label text-[15px] font-semibold tracking-[0.06em] text-ink">about me</legend>
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
+          <div>
+            <h1 id="intro-name" className="sr-only">
+              {profile.name}
+            </h1>
+            <p className="flex items-center gap-2.5 text-[15px] text-ink">
+              <LiveDot />
+              {profile.status}
+            </p>
+            <div className="mt-4 max-w-[64ch] space-y-3 text-[17px] leading-relaxed text-ink">
+              {profile.about.map((para) => (
+                <p key={para}>{para}</p>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              {HAS_RESUME && (
+                <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={primaryButton}>
+                  Resume<span className="sr-only"> (opens in new tab)</span>
+                </a>
+              )}
+              <a
+                href={profile.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub (opens in new tab)"
+                className={iconButton}
+              >
+                <GithubIcon />
               </a>
-            )}
-            <a
-              href={profile.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub (opens in new tab)"
-              className={iconButton}
-            >
-              <GithubIcon />
-            </a>
-            <a
-              href={profile.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="LinkedIn (opens in new tab)"
-              className={iconButton}
-            >
-              <LinkedinIcon />
-            </a>
-            <CopyEmailButton variant="icon" />
+              <a
+                href={profile.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn (opens in new tab)"
+                className={iconButton}
+              >
+                <LinkedinIcon />
+              </a>
+              <CopyEmailButton variant="icon" />
+            </div>
           </div>
+          <Desk className="mx-auto hidden w-full max-w-[340px] sm:block" />
         </div>
-        <Desk className="mx-auto hidden w-full max-w-[340px] sm:block" />
-      </div>
+      </fieldset>
     </section>
   );
 }
@@ -131,6 +134,17 @@ export function Stage() {
     });
   };
   const hasCode = scene.steps.some((s) => s.code);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const sync = () => setFull(document.fullscreenElement === figureRef.current && !!figureRef.current);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  /** The whole diagram, and its walkthrough, full screen. */
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void figureRef.current?.requestFullscreen?.();
+  };
   const tourLabel = `${hasCode ? "Step through the code" : "Step through how it works"} · ${scene.steps.length} steps`;
   const exitSteps = () => {
     setMode({ kind: "overview" });
@@ -243,24 +257,39 @@ export function Stage() {
           onKeyDown={onStepKey}
           className="grid border-t border-line lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]"
         >
-          <figure ref={figureRef} className="relative scroll-mt-20 pb-6 pt-4 sm:pt-5 lg:pr-8 lg:pt-4">
-            {views.length > 1 && (
-              <div className="absolute right-0 top-3 z-10 flex lg:right-8" role="group" aria-label="View">
-                {views.map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    aria-pressed={view === v}
-                    onClick={() => setView(v)}
-                    className={`h-8 border border-line px-3 text-[13px] first:rounded-l-[3px] last:-ml-px last:rounded-r-[3px] ${
-                      view === v ? "bg-ink text-ground" : "text-ink-2 hover:text-ink"
-                    } ${focusRing}`}
-                  >
-                    {VIEW_LABEL[v]}
-                  </button>
-                ))}
-              </div>
-            )}
+          <figure
+            ref={figureRef}
+            className="relative scroll-mt-20 pb-6 pt-4 sm:pt-5 lg:pr-8 lg:pt-4 [&:fullscreen]:overflow-y-auto [&:fullscreen]:bg-ground [&:fullscreen]:px-[6vw] [&:fullscreen]:py-10"
+          >
+            <div className="absolute right-0 top-3 z-10 flex items-center gap-2 lg:right-8 [figure:fullscreen_&]:right-[6vw] [figure:fullscreen_&]:top-6">
+              {view === "diagram" && (
+                <button
+                  type="button"
+                  onClick={toggleFull}
+                  aria-label={full ? "Exit full screen" : "Show the diagram full screen"}
+                  className={`inline-flex size-8 items-center justify-center rounded-[3px] border border-line text-ink-2 hover:text-ink ${focusRing}`}
+                >
+                  {full ? <Minimize2 className="size-4" aria-hidden /> : <Maximize2 className="size-4" aria-hidden />}
+                </button>
+              )}
+              {views.length > 1 && (
+                <div className="flex" role="group" aria-label="View">
+                  {views.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={view === v}
+                      onClick={() => setView(v)}
+                      className={`h-8 border border-line px-3 text-[13px] first:rounded-l-[3px] last:-ml-px last:rounded-r-[3px] ${
+                        view === v ? "bg-ink text-ground" : "text-ink-2 hover:text-ink"
+                      } ${focusRing}`}
+                    >
+                      {VIEW_LABEL[v]}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {view === "demo" && project.media ? (
               <div className="pt-10">
@@ -283,7 +312,12 @@ export function Stage() {
             ) : (
               <div className="relative">
                 {/* The yard uses the full column. */}
-                <div className="mx-auto" style={{ width: "min(100%, calc(64svh * 1.6))" }}>
+                <div
+                  className="mx-auto"
+                  style={{ width: full ? "min(100%, calc(78svh * 1.6))" : "min(100%, calc(64svh * 1.6))" }}
+                  onDoubleClick={toggleFull}
+                  title={full ? "Double-click to exit full screen" : "Double-click to see it full screen"}
+                >
                   <Yard
                     key={project.id}
                     scene={scene}
@@ -305,7 +339,8 @@ export function Stage() {
               <figcaption className="mt-3">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                   <p className="max-w-[58ch] text-[15px] leading-relaxed text-ink-2">
-                    {scene.summary} <span className="text-ink">Click any block to jump to its step.</span>
+                    {scene.summary}{" "}
+                    <span className="text-ink">Click any block to jump to its step, or double-click to go full screen.</span>
                   </p>
                   <button
                     ref={walkTriggerRef}

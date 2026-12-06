@@ -8,8 +8,6 @@ export type Experience = {
   dates: string;
   current?: boolean;
   summary: string;
-  /** One plain line, shown before the row is opened. */
-  line: string;
   tags: string[];
   monogram: string;
   color: string;
@@ -73,9 +71,10 @@ export const profile: Profile = {
   ],
   interests: ["Backend Systems", "Applied ML", "Vision Models", "Real-Time Infra"],
   about: [
-    "I'm a computer science and engineering junior at Santa Clara University, with a minor in applied math.",
-    "Right now I'm at Zoox, building the tools that decide which simulation tests a new map release has to run. Before that I interned at IBM, and I co-founded Wave, a social app where I built the whole backend.",
-    "I like backend systems and computer vision, and a lot of my projects started at hackathons. I'm also in ColorStack, SHPE, ACM and BroncoRacing, an MLT Career Prep Fellow and a LITSI Scholar.",
+    "Hi! I'm Michael, a computer science and engineering junior at Santa Clara University, with a minor in applied math.",
+    "Right now I'm at Zoox, working on map validation: pipelines and tooling that run regression tests automatically when the maps change. Before that I interned at IBM, and I co-founded Wave, where I built the backend.",
+    "I like working on backend systems, and I love vision systems, so if you're building something with either, reach out. I also love hackathons and any excuse to learn how a new system works.",
+    "When I'm not coding, I'm probably hiking, playing video games, or in a pickup soccer game around campus.",
   ],
 };
 
@@ -93,8 +92,7 @@ export const experience: Experience[] = [
     dates: "Nov 2026 – Present",
     current: true,
     summary:
-      "Built test selection that saves 2–3 hours of scenario simulation testing per map release by running only the sims a map update affects. Building release gating that groups failed sims by map region and failing check, saving 1 hour per release.",
-    line: "Tools that pick which simulation tests a map release needs, and gate releases on the results.",
+      "Working on fleet validation and release gating for the HD maps and simulations behind Zoox's robotaxis. I built test selection that only runs the simulations a map update actually touches, saving 2–3 hours per release, and I'm building tools that generate regression tests for new scenarios and group failed sims by map region.",
     tags: ["Python", "Test Automation", "CI/CD", "Simulation"],
     monogram: "Z",
     color: "#10B981",
@@ -105,8 +103,7 @@ export const experience: Experience[] = [
     location: "Austin, TX",
     dates: "Jun 2026 – Sep 2026",
     summary:
-      "Shipped a CI/CD observability dashboard across 20+ repos company-wide, and built a CI failure diagnosis agent that cut hallucinations by 73% versus a plain LLM.",
-    line: "A CI/CD dashboard across 20+ repos, and an agent that diagnoses failing CI runs.",
+      "Worked on AI agents for self-healing watsonx clusters. My CI failure agent matches each failure to the closest past fix and reuses it, with 73% fewer hallucinations than a plain LLM, and it can fix common failures on its own. I also built a CI/CD dashboard across 20+ repos that shows deployment status in under 10 seconds, released company-wide.",
     tags: ["Python", "ArgoCD", "CI/CD", "RAG"],
     monogram: "IB",
     color: "#3B82F6",
@@ -117,8 +114,7 @@ export const experience: Experience[] = [
     location: "San Jose, CA",
     dates: "Oct 2025 – Sep 2026",
     summary:
-      "Rebuilt the Firebase MVP into a FastAPI, PostgreSQL, and Redis backend as the sole backend engineer, then led architecture for a 6-person team serving 120 daily users and 10K requests/day. Cut feed latency from 400ms to 60ms.",
-    line: "Co-founded it and built the whole backend.",
+      "Co-founded a location-based social app and scaled its backend for production. As the only backend engineer I rebuilt the Firebase MVP into FastAPI, PostgreSQL and Redis, led architecture for a six-person team, and cut feed load times from 400 ms to 60 ms.",
     tags: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
     monogram: "W",
     color: "#F97316",
@@ -129,8 +125,7 @@ export const experience: Experience[] = [
     location: "San Jose, CA",
     dates: "Jun 2025 – Aug 2025",
     summary:
-      "Built Python ETL pipelines on Salesforce APIs that cut manual data entry by 60%, plus 23 executive analytics dashboards for board-level stakeholders.",
-    line: "Python pipelines and dashboards that replaced manual data entry.",
+      "Built Python pipelines on Salesforce APIs that cut manual data entry by 60%, about 15 hours a week, and 23 dashboards the board uses to decide where resources go across 8 programs.",
     tags: ["Python", "Salesforce"],
     monogram: "HF",
     color: "#E11D48",
@@ -139,10 +134,9 @@ export const experience: Experience[] = [
     company: "NASA Ames Research Center",
     role: "Data Science Intern",
     location: "Mountain View, CA",
-    dates: "Jun 2023 – Jul 2023",
+    dates: "Jun 2023 – Aug 2023",
     summary:
-      "Designed parametric CAD prototypes for VTOL propellers and analyzed their aerodynamics in simulation alongside NASA aeromechanics engineers.",
-    line: "CAD and simulation work on VTOL propellers.",
+      "Did machine learning research for next-generation Urban Air Mobility drones, including parametric CAD prototypes of VTOL propellers analyzed in simulation with NASA aeromechanics engineers.",
     tags: ["CAD", "Simulation"],
     monogram: "N",
     color: "#6366F1",
@@ -152,10 +146,9 @@ export const experience: Experience[] = [
     company: "Meta",
     role: "Meta Summer Academy",
     location: "Menlo Park, CA",
-    dates: "Jun 2022 – Jul 2022",
+    dates: "Jun 2022 – Aug 2022",
     summary:
-      "Prototyped a VR shooting game for Meta Quest with physics-based hand gesture interactions, object pickup, and gesture-driven shooting.",
-    line: "A VR game prototype for Meta Quest.",
+      "Built VR gameplay and physics systems: a shooting game prototype for Meta Quest with hand-gesture pickup and shooting.",
     tags: ["C#", "Unity"],
     monogram: "M",
     color: "#0EA5E9",
@@ -178,7 +171,7 @@ export const projects: Project[] = [
       learned: "How to run a model in real time, and how tricky it is to tell a real fall from someone sitting down. I also learned YOLO by playing with it a lot.",
     },
     stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
-    links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/catch" }, { label: "Devpost", href: "https://devpost.com/software/catch-sojatf" }],
     tint: "amber",
     thinking: [
       { lead: "It waits for the whole fall.", text: "A quick drop, then a body lying flat within about 0.8 s, then about a second of not moving. Lying down slowly doesn't set it off." },
@@ -198,7 +191,7 @@ export const projects: Project[] = [
       built: "A small server gets a picture from the glasses every few seconds and has a vision model describe it. It skips pictures that look like the last one, so it doesn't keep repeating itself.",
     },
     stack: ["Python", "LLaVA", "Gemini Flash", "FastAPI"],
-    links: [{ label: "GitHub", href: "https://github.com/michaelt244/sightline" }],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/sightline" }, { label: "Devpost", href: "https://devpost.com/software/sightline-3h5lw6" }],
     tint: "indigo",
     thinking: [
       { lead: "Bad frames never reach a model.", text: "Black or broken frames are thrown out first, so they cost nothing." },
@@ -220,10 +213,7 @@ export const projects: Project[] = [
     },
     stack: ["React Native", "Expo", "FastAPI", "Supabase Postgres", "Redis", "Docker", "Railway"],
     links: [
-      { label: "Website", href: "https://ripplestoworldtides.com" },
       { label: "Watch the demo", href: "https://youtu.be/qKbwkUZtEBY" },
-      { label: "App Store", href: "https://apps.apple.com/us/app/wave-ripples-to-world-tides/id6749574718" },
-      { label: "Google Play", href: "https://play.google.com/store/apps/details?id=com.diegohsu.wave" },
     ],
     tint: "coral",
     thinking: [
@@ -245,7 +235,7 @@ export const projects: Project[] = [
       built: "iMessage has no public API, so messages go through a Mac running BlueBubbles and AppleScript, reached through a Cloudflare tunnel. Most questions go to a small, fast model, and only the hard ones move up to a bigger one.",
     },
     stack: ["Python", "FastAPI", "LLM Routing"],
-    links: [{ label: "GitHub", href: "https://github.com/michaelt244/penguin" }],
+    links: [{ label: "GitHub", href: "https://github.com/michaelt244/penguin" }, { label: "Devpost", href: "https://devpost.com/software/penguin-2kp7nh" }],
     tint: "teal",
     thinking: [
       { lead: "Cheap checks first.", text: "A simple pattern match catches the obvious requests, so the small classifier only sees the rest." },

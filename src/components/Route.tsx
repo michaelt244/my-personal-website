@@ -1,8 +1,6 @@
 import { siMeta, type SimpleIcon } from "simple-icons";
 import { experience } from "@/data/portfolio";
-import { ChevronDown } from "lucide-react";
 import { boxFaces } from "@/lib/iso";
-import { focusRing } from "@/lib/styles";
 
 /**
  * Company logos in their own colours, on a small white tile that sits on the road.
@@ -73,7 +71,7 @@ export function Route() {
             Where I&apos;ve been
           </h2>
           <p className="mt-4 max-w-[34ch] text-lg leading-relaxed text-ink-2">
-            From a VR prototype at Meta in high school to release tooling at Zoox today. Open any stop for the details.
+            From a VR prototype at Meta in high school to release tooling at Zoox today.
           </p>
         </div>
 
@@ -88,42 +86,28 @@ export function Route() {
           <ol className="relative">
             {experience.map((job) => (
               <li key={job.company} className="relative grid grid-cols-[32px_minmax(0,1fr)] gap-x-5 sm:gap-x-7">
-                <div className="relative pt-4">
+                <div className="relative pt-5">
                   {LOGOS[job.company] ? <LogoTile mark={LOGOS[job.company]} /> : <Depot current={job.current} />}
                 </div>
-                <details open={job.current} className="group border-b border-line [li:last-child_&]:border-0">
-                  <summary
-                    className={`flex cursor-pointer list-none flex-col gap-1 py-4 [&::-webkit-details-marker]:hidden ${focusRing}`}
-                  >
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                      <div className="flex items-baseline gap-x-3">
-                        <h3 className="text-xl font-semibold leading-tight sm:text-2xl">{job.company}</h3>
-                        {job.current && (
-                          <span className="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-signal-ink">Now</span>
-                        )}
-                      </div>
-                      <span className="text-[14px] text-ink-2">
-                        {job.dates}
-                        {job.highSchool && <span> · High school</span>}
-                      </span>
-                    </div>
-                    <span className="text-[16px] text-ink">
-                      {job.role}
-                      <span className="text-ink-2"> · {job.location}</span>
-                    </span>
-                    <span className="flex items-start justify-between gap-4 text-[15px] leading-relaxed text-ink-2">
-                      <span className="max-w-[60ch]">{job.line}</span>
-                      <ChevronDown aria-hidden className="mt-1 size-4 shrink-0 text-ink-2 transition-transform group-open:rotate-180" />
-                    </span>
-                  </summary>
-                  <div className="pb-5">
-                    <p className="max-w-[60ch] leading-relaxed text-ink-2">{job.summary}</p>
-                    <p className="mt-2 text-[14px] text-ink-2">
-                      <span className="sr-only">Tools: </span>
-                      {job.tags.join(" · ")}
+                <div className="border-b border-line py-5 [li:last-child_&]:border-0">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                    <h3 className="flex items-baseline gap-x-3 text-xl font-semibold leading-tight sm:text-2xl">
+                      {job.company}
+                      {job.current && (
+                        <span className="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-signal-ink">Now</span>
+                      )}
+                    </h3>
+                    <p className="text-[14px] text-ink-2">
+                      {job.dates}
+                      {job.highSchool && <span> · High school</span>}
                     </p>
                   </div>
-                </details>
+                  <p className="mt-1 text-[16px] text-ink">
+                    {job.role}
+                    <span className="text-ink-2"> · {job.location}</span>
+                  </p>
+                  <p className="mt-2.5 max-w-[64ch] text-[15px] leading-relaxed text-ink-2">{job.summary}</p>
+                </div>
               </li>
             ))}
           </ol>
