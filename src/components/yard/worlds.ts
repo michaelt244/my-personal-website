@@ -148,6 +148,41 @@ export function walkerX(t: number) {
 }
 
 const SERVER_TOP: Vec3 = [1.4, 1.1, 1.3];
+/** When the glasses capture a frame (every ~3 s), and how far the view reaches. */
+export const CAPTURES = [0.5, 3.5, 6.5, 9.5];
+const SCAN_REACH = 3.4;
+const SCAN_HALF = (26 * Math.PI) / 180;
+
+/**
+ * The glasses' camera view: a cone from the lenses onto the ground ahead, and a
+ * pulse that travels out across it each time a frame is captured.
+ */
+export function scan(eye: Vec3, t: number, hot: boolean, depth: number): WorldProp {
+  const [ex, ey] = eye;
+  const fill = hot ? "var(--alert)" : "var(--signal)";
+  const ink = hot ? "var(--alert)" : "var(--signal-ink)";
+  const ground = (r: number, a: number): Vec3 => [ex + r * Math.cos(a), ey + r * Math.sin(a), 0];
+  const arc = (r: number): Vec3[] => Array.from({ length: 13 }, (_, i) => ground(r, -SCAN_HALF + (i / 12) * SCAN_HALF * 2));
+  const pulses = CAPTURES.flatMap((c): Poly[] => {
+    const k = seg(t, c, c + 1.1);
+    if (t < c || k >= 1) return [];
+    const r = 0.5 + k * (SCAN_REACH - 0.5);
+    return [
+      { pts: arc(r), fill: "none", stroke: ink, width: 2, opacity: 1 - k },
+      { pts: arc(Math.max(0.4, r - 0.35)), fill: "none", stroke: ink, width: 1, opacity: (1 - k) * 0.5 },
+    ];
+  });
+  return {
+    id: "scan",
+    depth,
+    polys: [
+      { pts: [eye, ...arc(SCAN_REACH)], fill, opacity: hot ? 0.16 : 0.12, stroke: "none" },
+      { pts: [ground(SCAN_REACH, -SCAN_HALF), eye, ground(SCAN_REACH, SCAN_HALF)], fill: "none", stroke: ink, dashed: true, opacity: 0.6 },
+      ...pulses,
+    ],
+  };
+}
+
 const CAR_X = 7.55;
 const CAR_W = 1.5;
 
@@ -224,7 +259,7 @@ export const sightlineWorld: World = {
     ...Array.from({ length: 4 }, (_, i): GroundQuad => ({ pts: [[9.3, i * 2 + 0.3], [9.3, i * 2 + 1.2]], fill: "none", stroke: "var(--road-mark)" })),
   ],
   captions: [
-    { at: 0, text: "A blind pedestrian walks toward a crossing. Every ~3 s, a frame from their camera reaches the SightLine server." },
+    { at: 0, text: "A blind pedestrian walks toward a crossing. Every ~3 s, their Ray-Ban glasses capture a frame and send it to the SightLine server." },
     { at: 1.9, text: "LLaVA describes the scene, and the description mentions a car." },
     { at: 2.5, text: "“Car” is a hazard word, so the warning skips the speech queue." },
     { at: 3.3, text: "They hear it in under 2 s and wait at the curb while the car passes." },
@@ -256,7 +291,11 @@ export const sightlineWorld: World = {
           ]),
         },
       ],
-      props: [car(CAR_X, cy, hazard ? "alert" : "plain", Math.min(seg(cy, -CAR_LEN, 0), 1 - seg(cy, 7, 8)))],
+      props: [
+        // Under the walker and the car, so the cone reads as lying on the ground ahead.
+        scan(head, t, hazard && t < 6.4, x + 4 - 1),
+        car(CAR_X, cy, hazard ? "alert" : "plain", Math.min(seg(cy, -CAR_LEN, 0), 1 - seg(cy, 7, 8))),
+      ],
       person: { at: [x, 4], angle: 0, walk: walking ? t * 9 : 0, cane: true, glasses: true },
       packets,
       bubble: t >= 3.3 && t < 6.4 ? "Car ahead. Stop." : undefined,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CURB_X, captionAt, carY, catchWorld, fallAngle, sightlineWorld, walkerX, worlds } from "./worlds";
+import { CAPTURES, CURB_X, captionAt, carY, catchWorld, fallAngle, sightlineWorld, walkerX, worlds } from "./worlds";
 
 const times = (length: number) => Array.from({ length: Math.ceil(length / 0.05) }, (_, i) => i * 0.05);
 
@@ -36,6 +36,15 @@ describe("SightLine world", () => {
     const reachesStop = times(sightlineWorld.length).find((t) => walkerX(t) >= 6.3);
     expect(firstBubble).toBeDefined();
     expect(firstBubble!).toBeLessThanOrEqual(reachesStop!);
+  });
+
+  it("sends a pulse out from the glasses on each capture, orange once a hazard is seen", () => {
+    const scanAt = (t: number) => sightlineWorld.frame(t).props!.find((p) => p.id === "scan")!;
+    for (const c of CAPTURES) {
+      expect(scanAt(c + 0.3).polys.length).toBeGreaterThan(scanAt(c - 0.2).polys.length);
+    }
+    expect(scanAt(1).polys[0].fill).toBe("var(--signal)");
+    expect(scanAt(3.9).polys[0].fill).toBe("var(--alert)");
   });
 
   it("shows the warning in the reduced-motion still", () => {
