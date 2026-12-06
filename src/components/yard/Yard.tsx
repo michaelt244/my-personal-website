@@ -1,26 +1,13 @@
 "use client";
 
-import { motion, type Variants } from "motion/react";
+import { animate, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { along, boxFaces, iso, pathData, pathLength, points } from "@/lib/iso";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import type { BlockSpec, FlowSpec, Scene, Tone } from "./scenes";
 
 const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
-
-const rise: Variants = {
-  hidden: { opacity: 0, y: 14 },
-  shown: (i: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.55, ease: EASE_OUT, delay: 0.04 + i * 0.05 },
-  }),
-};
-
-const settle: Variants = {
-  hidden: { opacity: 0 },
-  shown: (delay: number) => ({ opacity: 1, transition: { duration: 0.4, delay } }),
-};
+const RISE_MIN = 0.02;
 
 const faceFill: Record<Tone, [top: string, left: string, right: string]> = {
   plain: ["var(--block-top)", "var(--block-left)", "var(--block-right)"],
@@ -41,41 +28,71 @@ const depth = (b: BlockSpec) => b.at[0] + b.size[0] + b.at[1] + b.size[1];
 
 function viewBox(scene: Scene) {
   const [W, D] = scene.size;
-  const left = iso([0, D]).x - 24;
-  const right = iso([W, 0]).x + 24;
-  const bottom = iso([W, D]).y + 24;
-  // Leave room for labels standing on the back corner of each block.
-  const tops = scene.blocks
-    .filter((b) => b.label && (b.labelAt ?? "top") === "top")
-    .map((b) => iso([b.at[0], b.at[1], b.size[2]]).y - 46);
-  const top = Math.min(iso([0, 0]).y - 12, ...tops);
+  const left = iso([0, D]).x - 28;
+  const right = iso([W, 0]).x + 28;
+  const bottom = iso([W, D]).y + 28;
+  // Leave room for standing labels and step callouts above the tallest back blocks.
+  const tops = scene.blocks.map((b) => iso([b.at[0], b.at[1], b.size[2]]).y - 68);
+  const top = Math.min(iso([0, 0]).y - 16, ...tops);
   return { x: left, y: top, w: right - left, h: bottom - top };
 }
 
 /**
  * An isometric "yard": blocks are services, roads are connections, and the
  * small boxes travelling the roads are requests. Traffic runs on one rAF loop
- * while the yard is on screen, and holds still (as a captioned diagram) for
+ * while the yard is on screen, and pauses (showing a still diagram) for
  * reduced-motion visitors.
  */
-export function Yard({ scene, title }: { scene: Scene; title: string }) {
+export function Yard({
+  scene,
+  title,
+  activeStep = null,
+  animateRise = false,
+}: {
+  scene: Scene;
+  title: string;
+  activeStep?: number | null;
+  animateRise?: boolean;
+}) {
   const vb = useMemo(() => viewBox(scene), [scene]);
   const blocks = useMemo(() => [...scene.blocks].sort((a, b) => depth(a) - depth(b)), [scene]);
+  const step = activeStep !== null ? (scene.steps[activeStep] ?? null) : null;
+  const focusSet = useMemo(() => new Set(step?.focus ?? []), [step]);
+
+  const activeFlows: FlowSpec[] = useMemo(() => {
+    if (!step) return scene.flows;
+    if (step.road === undefined || !scene.roads[step.road]) return [];
+    return [
+      {
+        path: scene.roads[step.road],
+        count: 3,
+        speed: 1.6,
+        tone: step.tone ?? "signal",
+      },
+    ];
+  }, [scene, step]);
+
   const packets = useMemo(
     () =>
-      scene.flows.flatMap((flow) => {
+      activeFlows.flatMap((flow) => {
         const period = pathLength(flow.path) / flow.speed;
         return Array.from({ length: flow.count }, (_, k) => ({ flow, period, phase: k / flow.count }));
       }),
-    [scene],
+    [activeFlows],
   );
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const packetRefs = useRef<(SVGGElement | null)[]>([]);
+  const leftRefs = useRef<(SVGPolygonElement | null)[]>([]);
+  const rightRefs = useRef<(SVGPolygonElement | null)[]>([]);
+  const topRefs = useRef<(SVGPolygonElement | null)[]>([]);
+  const shadowRefs = useRef<(SVGPolygonElement | null)[]>([]);
   const elapsed = useRef(0);
   const reduce = usePrefersReducedMotion();
   const [onScreen, setOnScreen] = useState(false);
   const [pageVisible, setPageVisible] = useState(true);
+  const [riseFinished, setRiseFinished] = useState(false);
+  const riseReady = !animateRise || reduce || riseFinished;
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -90,10 +107,40 @@ export function Yard({ scene, title }: { scene: Scene; title: string }) {
     };
   }, []);
 
-  const playing = onScreen && pageVisible && !reduce;
+  // Signature move: when switching projects, blocks rise from ground level before traffic enters.
+  useEffect(() => {
+    if (!animateRise || reduce) return;
+
+    const controls = blocks.map((b, i) => {
+      const [x, y] = b.at;
+      const [w, d, h] = b.size;
+      return animate(RISE_MIN, 1, {
+        duration: 0.42,
+        delay: 0.02 + i * 0.045,
+        ease: EASE_OUT,
+        onUpdate(progress) {
+          const faces = boxFaces(x, y, 0, w, d, h * progress);
+          leftRefs.current[i]?.setAttribute("points", faces.left);
+          rightRefs.current[i]?.setAttribute("points", faces.right);
+          topRefs.current[i]?.setAttribute("points", faces.top);
+          shadowRefs.current[i]?.setAttribute("opacity", String(progress));
+        },
+      });
+    });
+
+    const trafficDelayMs = Math.round((0.02 + blocks.length * 0.045 + 0.25) * 1000);
+    const readyTimer = window.setTimeout(() => setRiseFinished(true), trafficDelayMs);
+
+    return () => {
+      controls.forEach((c) => c.stop());
+      window.clearTimeout(readyTimer);
+    };
+  }, [animateRise, blocks, reduce]);
+
+  const playing = onScreen && pageVisible && !reduce && riseReady;
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || packets.length === 0) return;
     let raf = 0;
     const start = performance.now() - elapsed.current;
     const tick = (now: number) => {
@@ -118,13 +165,15 @@ export function Yard({ scene, title }: { scene: Scene; title: string }) {
     top: `${((p.y - vb.y) / vb.h) * 100}%`,
   });
 
+  const initialHeightFactor = animateRise && !reduce ? RISE_MIN : 1;
+
   return (
     <div ref={wrapRef} className="relative w-full">
       <svg
         viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
         className="block h-auto w-full overflow-visible"
         role="img"
-        aria-label={`${title}: ${scene.summary}`}
+        aria-label={step ? `${title}, step ${(activeStep ?? 0) + 1}: ${step.title}` : `${title}: ${scene.summary}`}
       >
         <defs>
           <filter id="yard-shadow" x="-20%" y="-20%" width="140%" height="140%">
@@ -146,61 +195,103 @@ export function Yard({ scene, title }: { scene: Scene; title: string }) {
         </g>
 
         <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-          {scene.roads.map((r, i) => (
-            <path key={`r${i}`} d={pathData(r)} stroke="var(--road)" strokeWidth={14} />
-          ))}
-          {scene.roads.map((r, i) => (
-            <path
-              key={`c${i}`}
-              d={pathData(r)}
-              stroke="var(--road-mark)"
-              strokeWidth={1}
-              strokeDasharray="5 7"
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-        </g>
-
-        <motion.g variants={settle} custom={0.35}>
-          {packets.map((p, i) => {
-            const pos = iso(along(p.flow.path, p.phase));
-            const fill = packetFill[p.flow.tone];
+          {scene.roads.map((r, i) => {
+            const roadDimmed = Boolean(step && step.road !== i);
+            const roadActive = Boolean(step && step.road === i);
             return (
-              <g
-                key={i}
-                ref={(el) => {
-                  packetRefs.current[i] = el;
-                }}
-                transform={`translate(${pos.x} ${pos.y})`}
-              >
-                <polygon points={PACKET.left} fill={fill} />
-                <polygon points={PACKET.left} fill="#000" opacity={0.18} />
-                <polygon points={PACKET.right} fill={fill} />
-                <polygon points={PACKET.right} fill="#000" opacity={0.34} />
-                <polygon points={PACKET.top} fill={fill} />
+              <g key={`road-${i}`} opacity={roadDimmed ? 0.4 : 1}>
+                <path d={pathData(r)} stroke="var(--road)" strokeWidth={14} />
+                <path
+                  d={pathData(r)}
+                  stroke={roadActive ? (step?.tone === "alert" ? "var(--alert)" : "var(--signal-ink)") : "var(--road-mark)"}
+                  strokeWidth={roadActive ? 1.5 : 1}
+                  strokeDasharray="5 7"
+                  vectorEffect="non-scaling-stroke"
+                />
               </g>
             );
           })}
-        </motion.g>
+        </g>
+
+        {!(step && reduce) && (
+          <motion.g
+            initial={false}
+            animate={{ opacity: riseReady ? 1 : 0 }}
+            transition={{ duration: 0.25 }}
+          >
+            {packets.map((p, i) => {
+              const pos = iso(along(p.flow.path, p.phase));
+              const fill = packetFill[p.flow.tone];
+              return (
+                <g
+                  key={`${activeStep ?? "overview"}-${i}`}
+                  ref={(el) => {
+                    packetRefs.current[i] = el;
+                  }}
+                  transform={`translate(${pos.x} ${pos.y})`}
+                >
+                  <polygon points={PACKET.left} fill={fill} />
+                  <polygon points={PACKET.left} fill="#000" opacity={0.18} />
+                  <polygon points={PACKET.right} fill={fill} />
+                  <polygon points={PACKET.right} fill="#000" opacity={0.34} />
+                  <polygon points={PACKET.top} fill={fill} />
+                </g>
+              );
+            })}
+          </motion.g>
+        )}
 
         {blocks.map((b, i) => {
           const [x, y] = b.at;
           const [w, d, h] = b.size;
-          const f = boxFaces(x, y, 0, w, d, h);
-          const [top, left, right] = faceFill[b.tone ?? "plain"];
+          const f = boxFaces(x, y, 0, w, d, h * initialHeightFactor);
+          const isFocused = step ? focusSet.has(b.id) : false;
+          const effectiveTone: Tone = step
+            ? isFocused
+              ? (step.tone ?? "signal")
+              : (b.tone ?? "plain")
+            : (b.tone ?? "plain");
+          const [top, left, right] = faceFill[effectiveTone];
+          const blockOpacity = step && !isFocused ? 0.4 : 1;
+
           return (
-            <motion.g key={b.id} variants={rise} custom={i}>
+            <g key={b.id} opacity={blockOpacity}>
               <polygon
+                ref={(el) => {
+                  shadowRefs.current[i] = el;
+                }}
+                opacity={initialHeightFactor < 1 ? 0 : 1}
                 points={points([[x + 0.25, y + 0.25], [x + w + 0.25, y + 0.25], [x + w + 0.25, y + d + 0.25], [x + 0.25, y + d + 0.25]])}
                 fill="var(--shadow)"
                 filter="url(#yard-shadow)"
               />
               <g stroke="var(--edge)" strokeWidth={1} strokeLinejoin="round" vectorEffect="non-scaling-stroke">
-                <polygon points={f.left} fill={left} vectorEffect="non-scaling-stroke" />
-                <polygon points={f.right} fill={right} vectorEffect="non-scaling-stroke" />
-                <polygon points={f.top} fill={top} vectorEffect="non-scaling-stroke" />
+                <polygon
+                  ref={(el) => {
+                    leftRefs.current[i] = el;
+                  }}
+                  points={f.left}
+                  fill={left}
+                  vectorEffect="non-scaling-stroke"
+                />
+                <polygon
+                  ref={(el) => {
+                    rightRefs.current[i] = el;
+                  }}
+                  points={f.right}
+                  fill={right}
+                  vectorEffect="non-scaling-stroke"
+                />
+                <polygon
+                  ref={(el) => {
+                    topRefs.current[i] = el;
+                  }}
+                  points={f.top}
+                  fill={top}
+                  vectorEffect="non-scaling-stroke"
+                />
               </g>
-            </motion.g>
+            </g>
           );
         })}
       </svg>
@@ -212,6 +303,9 @@ export function Yard({ scene, title }: { scene: Scene; title: string }) {
           const [x, y] = b.at;
           const [w, d, h] = b.size;
           const side = b.labelAt ?? "top";
+          const isFocused = step ? focusSet.has(b.id) : true;
+          const labelOpacity = step && !isFocused ? 0.4 : 1;
+
           const text = (
             <>
               <span className="block whitespace-nowrap font-label text-[10px] font-semibold uppercase leading-none tracking-[0.12em] text-ink sm:text-[11px]">
@@ -224,12 +318,14 @@ export function Yard({ scene, title }: { scene: Scene; title: string }) {
               )}
             </>
           );
+
           if (side === "top") {
             return (
               <motion.div
                 key={b.id}
-                variants={settle}
-                custom={0.2 + i * 0.05}
+                initial={false}
+                animate={{ opacity: riseReady ? labelOpacity : 0 }}
+                transition={{ duration: 0.25, delay: animateRise && !reduce ? i * 0.02 : 0 }}
                 className="absolute -translate-x-1/2 -translate-y-full text-center"
                 style={{
                   // Centred over the block, standing on its top face's back corner.
@@ -242,13 +338,15 @@ export function Yard({ scene, title }: { scene: Scene; title: string }) {
               </motion.div>
             );
           }
+
           // Beside the block, level with the middle of its outer edge.
           const anchor = side === "right" ? iso([x + w, y, h / 2]) : iso([x, y + d, h / 2]);
           return (
             <motion.div
               key={b.id}
-              variants={settle}
-              custom={0.2 + i * 0.05}
+              initial={false}
+              animate={{ opacity: riseReady ? labelOpacity : 0 }}
+              transition={{ duration: 0.25, delay: animateRise && !reduce ? i * 0.02 : 0 }}
               className={`absolute flex -translate-y-1/2 items-center gap-1.5 ${
                 side === "right" ? "" : "-translate-x-full flex-row-reverse text-right"
               }`}
@@ -259,6 +357,22 @@ export function Yard({ scene, title }: { scene: Scene; title: string }) {
             </motion.div>
           );
         })}
+
+        {step && (
+          <div
+            className={`absolute left-0 top-1 inline-flex items-center gap-2 border px-2.5 py-1 font-label text-[11px] font-semibold uppercase tracking-[0.12em] shadow-[0_2px_8px_-2px_var(--shadow)] ${
+              step.tone === "alert"
+                ? "border-alert bg-plate text-alert"
+                : "border-signal-ink bg-plate text-signal-ink"
+            }`}
+          >
+            <span
+              className={`size-2 ${step.tone === "alert" ? "bg-alert" : "bg-signal"}`}
+              aria-hidden
+            />
+            {step.callout}
+          </div>
+        )}
       </div>
     </div>
   );

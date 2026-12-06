@@ -21,6 +21,28 @@ export type FlowSpec = {
   tone: Exclude<Tone, "plain"> | "ink";
 };
 
+export type StepCode = {
+  repo: "penguin" | "sightline" | "catch";
+  sha: string;
+  path: string;
+  lines: [start: number, end: number];
+  text: string;
+};
+
+export type StepSpec = {
+  title: string;
+  body: string;
+  /** Block ids lit up during this step. */
+  focus: string[];
+  /** Road index (into scene.roads) carrying active traffic during this step. */
+  road?: number;
+  /** Short on-scene callout naming what happens at the active block. */
+  callout: string;
+  /** Highlight tone for active blocks & step traffic; defaults to "signal" (teal). */
+  tone?: Exclude<Tone, "plain">;
+  code?: StepCode;
+};
+
 export type Scene = {
   /** Ground plate in world units. */
   size: [w: number, d: number];
@@ -30,6 +52,7 @@ export type Scene = {
   /** What the animation shows, in one sentence (alt text and reduced-motion caption). */
   summary: string;
   readouts: { value: string; label: string }[];
+  steps: StepSpec[];
 };
 
 type V2 = [number, number];
@@ -69,8 +92,9 @@ const wave: Scene = {
     { id: "pg", at: [8.8, 6.4], size: [1.8, 1.8, 1.7], label: "Postgres", sub: "indexed joins", labelAt: "right" },
   ],
   roads: [
-    w([[1.1, 4.3], [4.9, 4.3], [7.4, 4.3], [7.4, 1.2], [9.6, 1.2]]),
-    w([[7.4, 4.3], [7.4, 7.3], [9.7, 7.3]]),
+    w([[1.1, 4.3], [4.9, 4.3]]),
+    w([[4.9, 4.3], [7.4, 4.3], [7.4, 1.2], [9.6, 1.2]]),
+    w([[4.9, 4.3], [7.4, 4.3], [7.4, 7.3], [9.7, 7.3]]),
   ],
   flows: [
     { path: roundTrip([[1.1, 4.3], [4.9, 4.3], [7.4, 4.3], [7.4, 1.2], [9.6, 1.2]]), count: 7, speed: 1.7, tone: "signal" },
@@ -82,81 +106,386 @@ const wave: Scene = {
     { value: "400 → 60 ms", label: "feed latency" },
     { value: "10K", label: "requests / day" },
   ],
+  steps: [
+    {
+      title: "App requests hit FastAPI",
+      body: "The app's feed, post, and map requests reach the FastAPI backend: 120 daily users and 10K requests per day.",
+      focus: ["users", "api"],
+      road: 0,
+      callout: "10K requests / day",
+    },
+    {
+      title: "Feed reads check Redis first",
+      body: "Versioned Redis cache keys and cached friend lists serve hot feed pages in memory before touching the database.",
+      focus: ["api", "redis"],
+      road: 1,
+      callout: "Cache hit path",
+    },
+    {
+      title: "Cache misses query Postgres",
+      body: "Uncached reads fall through to PostgreSQL, where partial indexes and cursor-based pagination keep queries fast.",
+      focus: ["api", "pg"],
+      road: 2,
+      callout: "Indexed cursor seek",
+    },
+    {
+      title: "Feed latency drops 400 ms → 60 ms",
+      body: "The Redis cache and indexed joins together cut feed latency by 85%.",
+      focus: ["redis"],
+      road: 1,
+      callout: "400 → 60 ms",
+    },
+    {
+      title: "Weekly-retrained For You feed",
+      body: "Tag-based affinity scoring refreshes weekly, raising recommendation match rate by 83% over the chronological feed.",
+      focus: ["pg", "api"],
+      road: 2,
+      callout: "+83% match rate",
+    },
+  ],
 };
 
-const penguinTiers = [0.95, 2.55, 4.15, 5.75, 7.35];
-const penguinCounts = [4, 3, 2, 1, 1];
+type PenguinWorker = {
+  id: string;
+  y: number;
+  h: number;
+  label: string;
+  sub: string;
+  count: number;
+  tone: Tone;
+};
+
+const penguinWorkers: PenguinWorker[] = [
+  { id: "complex", y: 0.9, h: 1.6, label: "Complex", sub: "Qwen 14B", count: 1, tone: "plain" },
+  { id: "cleanup", y: 2.6, h: 1.25, label: "Cleanup", sub: "Gemma 9B", count: 1, tone: "plain" },
+  { id: "transcribe", y: 4.3, h: 1.05, label: "Transcribe", sub: "Mistral 7B", count: 1, tone: "plain" },
+  { id: "design", y: 6.0, h: 0.95, label: "Design", sub: "Qwen 7B", count: 1, tone: "plain" },
+  { id: "casual", y: 7.7, h: 0.55, label: "Casual", sub: "Qwen 1.5B · 65%", count: 7, tone: "signal" },
+];
 
 const penguin: Scene = {
-  size: [12, 8.4],
+  size: [13, 9.2],
   blocks: [
-    { id: "chat", at: [0.3, 3.5], size: [1.3, 1.3, 0.5], label: "Group chat", sub: "@mention" },
-    { id: "relay", at: [3, 3.4], size: [1.5, 1.5, 1], label: "Mac relay", sub: "BlueBubbles · tunnel" },
-    { id: "router", at: [5.9, 3.4], size: [1.5, 1.5, 1.3], label: "Router", sub: "picks a tier" },
-    ...penguinTiers.map((y, i): BlockSpec => {
-      // Tier 1 (smallest model) stands at the front, tier 5 at the back.
-      const tier = penguinTiers.length - i;
-      return {
-        id: `tier${tier}`,
-        at: [9.4, y - 0.6],
-        size: [1.4, 1.2, 0.4 + (tier - 1) * 0.38],
-        tone: tier <= 2 ? "signal" : "plain",
-        ...(tier === 1 ? { label: "Tiers 1–2", sub: "sub-2B models", labelAt: "right" as const } : {}),
-        ...(tier === 5 ? { label: "Tier 5", sub: "largest model" } : {}),
-      };
-    }),
+    { id: "chat", at: [0.3, 3.9], size: [1.3, 1.3, 0.5], label: "Group chat", sub: "@mention", labelAt: "left" },
+    { id: "relay", at: [2.8, 3.8], size: [1.5, 1.5, 0.9], label: "Mac relay", sub: "BlueBubbles" },
+    { id: "router", at: [5.7, 3.7], size: [1.7, 1.7, 1.3], label: "Router", sub: "keywords · 1.5B clf" },
+    ...penguinWorkers.map((worker): BlockSpec => ({
+      id: worker.id,
+      at: [9.4, worker.y - 0.55],
+      size: [1.3, 1.1, worker.h],
+      label: worker.label,
+      sub: worker.sub,
+      tone: worker.tone,
+      labelAt: "right",
+    })),
   ],
   roads: [
-    w([[0.95, 4.15], [6.65, 4.15], [8.4, 4.15]]),
-    w([[8.4, 0.95], [8.4, 7.35]]),
-    ...penguinTiers.map((y) => w([[8.4, y], [10.1, y]])),
+    w([[0.95, 4.55], [3.55, 4.55]]),
+    w([[3.55, 4.55], [6.45, 4.55]]),
+    ...penguinWorkers.map((worker) => w([[6.45, 4.55], [8.2, 4.55], [8.2, worker.y], [10.05, worker.y]])),
   ],
-  flows: penguinTiers.map((y, i) => {
-    const tier = penguinTiers.length - i;
-    return {
-      path: roundTrip(
-        ([[0.95, 4.15], [6.65, 4.15], [8.4, 4.15], [8.4, y], [10.1, y]] as V2[]).filter(
-          (p, k, arr) => k === 0 || p[0] !== arr[k - 1][0] || p[1] !== arr[k - 1][1],
-        ),
+  flows: penguinWorkers.map((worker) => ({
+    path: roundTrip(
+      ([[0.95, 4.55], [3.55, 4.55], [6.45, 4.55], [8.2, 4.55], [8.2, worker.y], [10.05, worker.y]] as V2[]).filter(
+        (p, k, arr) => k === 0 || p[0] !== arr[k - 1][0] || p[1] !== arr[k - 1][1],
       ),
-      count: penguinCounts[tier - 1],
-      speed: 1.6,
-      tone: tier <= 2 ? ("signal" as const) : ("ink" as const),
-    };
-  }),
+    ),
+    count: worker.count,
+    speed: 1.6,
+    tone: worker.tone === "signal" ? "signal" : "ink",
+  })),
   summary:
-    "A group-chat mention travels through a Mac relay to a router that sends most queries to the two smallest model tiers and escalates the rest.",
+    "An @mention in iMessage travels through a Mac BlueBubbles relay to a 5-intent router, which sends 65% of queries to the sub-2B casual model and escalates only when needed.",
   readouts: [
-    { value: "65%", label: "of queries on sub-2B models" },
-    { value: "5", label: "model tiers" },
+    { value: "65%", label: "of queries on sub-2B model" },
+    { value: "5", label: "intent-routed models" },
+  ],
+  steps: [
+    {
+      title: "iMessage @mention enters via Mac relay",
+      body: "An @penguin message in an iMessage group chat hits BlueBubbles on a Mac and forwards over a Cloudflare tunnel to FastAPI.",
+      focus: ["chat", "relay"],
+      road: 0,
+      callout: "@penguin webhook",
+      code: {
+        repo: "penguin",
+        sha: "7d690fa",
+        path: "backend/penguin.py",
+        lines: [271, 278],
+        text: [
+          'if "@penguin" not in text.lower():',
+          '    print("[penguin] skip: no @penguin mention")',
+          '    return {"ok": True}',
+          "",
+          "clean = text.strip()",
+          'for prefix in ("@penguin", "@Penguin"):',
+          '    clean = clean.replace(prefix, "")',
+          "clean = clean.strip()",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Keyword rules match obvious intents first",
+      body: "Zero-latency regex checks match casual, cleanup, transcribe, and design requests before calling any classifier model.",
+      focus: ["relay", "router"],
+      road: 1,
+      callout: "Regex pre-filter",
+      code: {
+        repo: "penguin",
+        sha: "7d690fa",
+        path: "backend/router.py",
+        lines: [122, 131],
+        text: [
+          "def _keyword_intent(message: str) -> Intent | None:",
+          "    if _CASUAL_RE.match(message):",
+          '        return "casual"',
+          "    if _CLEANUP_RE.search(message):",
+          '        return "cleanup"',
+          "    if _TRANSCRIBE_RE.search(message):",
+          '        return "transcribe"',
+          "    if _DESIGN_RE.search(message):",
+          '        return "design"',
+          "    return None",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Qwen 1.5B classifies everything else",
+      body: "If no regex matches, a lightweight Qwen2.5-1.5B classifier outputs JSON naming one of the five intents.",
+      focus: ["router"],
+      road: 1,
+      callout: "1.5B JSON classifier",
+      code: {
+        repo: "penguin",
+        sha: "7d690fa",
+        path: "backend/router.py",
+        lines: [137, 153],
+        text: [
+          "resp = await client.post(",
+          "    HF_BASE,",
+          "    headers=HF_HEADERS,",
+          "    json={",
+          "        \"model\": CLASSIFIER.model_id,",
+          "        \"messages\": [",
+          "            {\"role\": \"system\", \"content\": _CLASSIFIER_SYSTEM},",
+          "            {\"role\": \"user\", \"content\": message},",
+          "        ],",
+          "        \"max_tokens\": CLASSIFIER.max_tokens,",
+          "    },",
+          ")",
+          "data = resp.json()",
+          "raw = data[\"choices\"][0][\"message\"][\"content\"].strip()",
+          "parsed = json.loads(raw)",
+          "intent = parsed.get(\"intent\", \"complex\")",
+          "return intent if intent in _INTENT_MAP else \"complex\"",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Each intent maps to its own model",
+      body: "Casual runs on Qwen 1.5B (the only sub-2B path), design on Qwen 7B, transcribe on Mistral 7B, cleanup on Gemma 9B, and complex on Qwen 14B.",
+      focus: ["router", "casual", "design", "transcribe", "cleanup", "complex"],
+      road: 6,
+      callout: "65% stay on Qwen 1.5B",
+      code: {
+        repo: "penguin",
+        sha: "7d690fa",
+        path: "backend/router.py",
+        lines: [64, 70],
+        text: [
+          "_INTENT_MAP: dict[Intent, ModelConfig] = {",
+          '    "casual": WORKER_CASUAL,',
+          '    "design": WORKER_DESIGN,',
+          '    "transcribe": WORKER_TRANSCRIBE,',
+          '    "cleanup": WORKER_CLEANUP,',
+          '    "complex": WORKER_COMPLEX,',
+          "}",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Too-short answers escalate to 14B",
+      body: "If a worker returns fewer than 5 completion tokens, the router automatically escalates the prompt and partial reply to Qwen 14B.",
+      focus: ["casual", "complex"],
+      road: 2,
+      callout: "Fallback -> Qwen 14B",
+      code: {
+        repo: "penguin",
+        sha: "7d690fa",
+        path: "backend/router.py",
+        lines: [181, 188],
+        text: [
+          "# Fallback: escalate to complex if response too short",
+          "if completion_tokens < FALLBACK_TOKEN_THRESHOLD and worker != WORKER_COMPLEX:",
+          "    augmented = f\"{message}\\n\\n[partial answer: {response}]\"",
+          "    response, completion_tokens = await _call_model(",
+          "        WORKER_COMPLEX, _SYSTEM_PROMPTS[\"complex\"], augmented, context",
+          "    )",
+          "    worker = WORKER_COMPLEX",
+          "    intent = \"complex\"",
+        ].join("\n"),
+      },
+    },
   ],
 };
 
 const sightline: Scene = {
-  size: [12, 8],
+  size: [13, 8.6],
   blocks: [
-    { id: "camera", at: [0.3, 3], size: [1.2, 1.2, 0.5], label: "Glasses", sub: "Meta Ray-Ban" },
-    { id: "filter", at: [3.2, 2.9], size: [1.4, 1.4, 0.9], label: "Dedupe", sub: "skips similar frames" },
-    { id: "skipped", at: [3.3, 0.1], size: [1.2, 1, 0.3], label: "Skipped" },
-    { id: "queue", at: [6.2, 2.9], size: [2.2, 1.4, 0.6], label: "Priority queue", sub: "async" },
-    { id: "vision", at: [9.6, 2.7], size: [1.8, 1.8, 1.5], label: "Vision model", sub: "LLaVA · Gemini Flash" },
-    { id: "speech", at: [9.8, 6.4], size: [1.2, 1.2, 0.6], label: "Speech", sub: "to the wearer", tone: "signal", labelAt: "left" },
+    { id: "camera", at: [0.3, 3.6], size: [1.2, 1.2, 0.5], label: "Glasses", sub: "Meta Ray-Ban · ~3s", labelAt: "left" },
+    { id: "vision", at: [2.9, 3.4], size: [1.7, 1.7, 1.4], label: "Vision model", sub: "LLaVA · Gemini Flash" },
+    { id: "filter", at: [5.9, 3.5], size: [1.4, 1.4, 0.9], label: "Dedupe", sub: ">70% overlap" },
+    { id: "skipped", at: [6.0, 0.4], size: [1.2, 1.0, 0.35], label: "Skipped", sub: "repeat speech" },
+    { id: "queue", at: [8.8, 3.5], size: [1.8, 1.4, 0.7], label: "Priority queue", sub: "async TTS" },
+    { id: "speech", at: [9.1, 6.7], size: [1.3, 1.3, 0.65], label: "Speech", sub: "< 2 s to wearer", tone: "signal", labelAt: "left" },
   ],
   roads: [
-    w([[0.9, 3.6], [10.5, 3.6], [10.5, 7]]),
-    w([[3.9, 3.6], [3.9, 0.6]]),
-    w([[5.4, 3.6], [5.4, 4.9], [9, 4.9], [9, 3.6]]),
+    w([[0.9, 4.2], [3.75, 4.2]]),
+    w([[3.75, 4.2], [6.6, 4.2]]),
+    w([[6.6, 4.2], [6.6, 0.9]]),
+    w([[6.6, 4.2], [9.7, 4.2], [9.7, 7.35]]),
+    w([[6.6, 4.2], [7.9, 4.2], [7.9, 5.8], [9.7, 5.8], [9.7, 7.35]]),
   ],
   flows: [
-    { path: w([[0.9, 3.6], [3.9, 3.6], [3.9, 0.6]]), count: 3, speed: 1.5, tone: "ink" },
-    { path: w([[0.9, 3.6], [10.5, 3.6], [10.5, 7]]), count: 3, speed: 1.5, tone: "signal" },
-    { path: w([[0.9, 3.6], [5.4, 3.6], [5.4, 4.9], [9, 4.9], [9, 3.6], [10.5, 3.6], [10.5, 7]]), count: 1, speed: 3.2, tone: "alert" },
+    { path: w([[0.9, 4.2], [9.7, 4.2], [9.7, 7.35]]), count: 3, speed: 1.5, tone: "signal" },
+    { path: w([[0.9, 4.2], [6.6, 4.2], [6.6, 0.9]]), count: 2, speed: 1.4, tone: "ink" },
+    { path: w([[6.6, 4.2], [7.9, 4.2], [7.9, 5.8], [9.7, 5.8], [9.7, 7.35]]), count: 1, speed: 2.8, tone: "alert" },
   ],
   summary:
-    "Camera frames are deduplicated before the vision model sees them, and hazard alerts take a fast lane around the queue to reach speech first.",
+    "Frames from the glasses pass a black-frame check into the vision model; repeated descriptions (>70% word overlap) are skipped afterward, while hazard alerts jump the speech queue.",
   readouts: [
     { value: "< 2 s", label: "frame to speech" },
     { value: "60%", label: "fewer vision calls" },
+  ],
+  steps: [
+    {
+      title: "Frames arrive ~3 s; black frames drop early",
+      body: "The browser relays a JPEG frame from the call every ~3 seconds, and the server drops dark or corrupt frames before inference.",
+      focus: ["camera"],
+      road: 0,
+      callout: "Drops dark/corrupt frames",
+      code: {
+        repo: "sightline",
+        sha: "429387b",
+        path: "app/vision/vision.py",
+        lines: [39, 48],
+        text: [
+          "def is_black_frame(b64: str) -> bool:",
+          '    """Return True if the frame is too dark to be useful (mean brightness < 15)."""',
+          "    try:",
+          '        img = Image.open(io.BytesIO(base64.b64decode(b64))).convert("L")',
+          "        pixels = list(img.getdata())",
+          "        if not pixels:",
+          "            return True",
+          "        return (sum(pixels) / len(pixels)) < 15",
+          "    except Exception:",
+          "        return True  # treat corrupt frames as skip",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "LLaVA describes the scene; Gemini backs it up",
+      body: "Primary inference runs on LLaVA on AMD; if that fails, VisionService switches to Gemini 2.5 Flash for three cycles.",
+      focus: ["camera", "vision"],
+      road: 0,
+      callout: "LLaVA -> Gemini fallback",
+      code: {
+        repo: "sightline",
+        sha: "429387b",
+        path: "app/services/vision_service.py",
+        lines: [47, 62],
+        text: [
+          "if not use_gemini:",
+          "    try:",
+          "        description = self.amd_engine.describe(frame_b64, prompt)",
+          "        used_engine = self.amd_engine.name",
+          "    except Exception:",
+          '        logger.warning("AMD failed, falling back to Gemini", extra={"event": "amd_fallback"})',
+          "        fallback_remaining = 3",
+          "        use_gemini = True",
+          "",
+          "if use_gemini:",
+          "    if not self.gemini_engine:",
+          '        raise RuntimeError("Gemini engine unavailable: GEMINI_API_KEY not set")',
+          "    if fallback_remaining > 0:",
+          "        fallback_remaining -= 1",
+          "    description = self.gemini_engine.describe(frame_b64, prompt)",
+          "    used_engine = self.gemini_engine.name",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Repeat descriptions aren't spoken again",
+      body: "After the model answers, descriptions sharing >70% word overlap with the previous readout are skipped unless 3 skips have elapsed.",
+      focus: ["vision", "filter", "skipped"],
+      road: 2,
+      callout: ">70% overlap -> skipped",
+      code: {
+        repo: "sightline",
+        sha: "429387b",
+        path: "app/main.py",
+        lines: [112, 119],
+        text: [
+          'force_speak = state["consecutive_skips"] >= 3',
+          'if vision_service.is_similar(state["last_description"], description) and not force_speak:',
+          '    state["consecutive_skips"] += 1',
+          "    logger.info(",
+          '        "Frame skipped as similar",',
+          '        extra={"event": "vision_similar_skip", "context": {"engine": used_engine, "latency_ms": latency_ms}},',
+          "    )",
+          "    return",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Hazard words jump the speech queue",
+      body: "Matches on HAZARD_WORDS (car, stairs, edge, obstacle…) bypass the 2s debounce, interrupt active audio, and clear the queue.",
+      focus: ["filter", "queue"],
+      road: 4,
+      tone: "alert",
+      callout: "Priority hazard fast lane",
+      code: {
+        repo: "sightline",
+        sha: "429387b",
+        path: "app/main.py",
+        lines: [149, 161],
+        text: [
+          "is_hazard = any(w in description.lower() for w in HAZARD_WORDS)",
+          "now = time.time()",
+          "last_spoken_at = tts_service.last_spoken_at if tts_service else 0.0",
+          "if not is_hazard and not force_speak and (now - last_spoken_at < SPEECH_DEBOUNCE_SECS):",
+          "    logger.info(",
+          '        "Voice debounced",',
+          '        extra={"event": "voice_debounced", "context": {"seconds_since_last": round(now - last_spoken_at, 2)}},',
+          "    )",
+          "    return",
+          "",
+          'logger.info("Queued speech output", extra={"event": "voice_enqueue", "context": {"priority": is_hazard}})',
+          "if tts_service:",
+          "    tts_service.enqueue(description, priority=is_hazard)",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Speech reaches the wearer in under 2 s",
+      body: "The TTS worker plays queued descriptions immediately via ElevenLabs or macOS speech, interrupting stale output when priority is true.",
+      focus: ["queue", "speech"],
+      road: 3,
+      callout: "< 2 s frame to speech",
+      code: {
+        repo: "sightline",
+        sha: "429387b",
+        path: "app/services/tts_service.py",
+        lines: [64, 68],
+        text: [
+          "def enqueue(self, text: str, priority: bool = False) -> None:",
+          "    if priority:",
+          "        self._engine.interrupt()",
+          "        self._drain_queue()",
+          "    self._queue.put(text)",
+        ].join("\n"),
+      },
+    },
   ],
 };
 
@@ -173,7 +502,8 @@ const catchScene: Scene = {
     { id: "report", at: [9.8, 0], size: [1.2, 1, 0.5], label: "Report", sub: "Gemini Flash", tone: "signal" },
   ],
   roads: [
-    w([[0.9, 3.6], [10.4, 3.6]]),
+    w([[0.9, 3.6], [7.9, 3.6]]),
+    w([[7.9, 3.6], [10.4, 3.6]]),
     w([[10.4, 0.5], [10.4, 6.9]]),
   ],
   flows: [
@@ -187,6 +517,129 @@ const catchScene: Scene = {
     { value: "30+", label: "frames / second" },
     { value: "< 2 s", label: "fall to alert" },
   ],
+  steps: [
+    {
+      title: "YOLOv8n-pose + ByteTrack track 17 keypoints",
+      body: "Every frame runs through YOLOv8n-pose with ByteTrack persistence at 30+ FPS, extracting 17 COCO body keypoints per tracked person.",
+      focus: ["camera", "pose"],
+      road: 0,
+      callout: "30+ FPS · 17 keypoints",
+      code: {
+        repo: "catch",
+        sha: "1b4b9da",
+        path: "AWS-INRIX-Hack-Pack-2025/backend/simple_backend.py",
+        lines: [440, 448],
+        text: [
+          "# Run YOLO pose detection with tracking",
+          "if self.use_tracking:",
+          "    results = self.model.track(",
+          "        source=frame,",
+          "        persist=True,  # keep IDs across frames",
+          "        imgsz=self.imgsz,",
+          "        verbose=False,",
+          "        tracker=self.tracker_cfg,",
+          "    )",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "3-stage state machine confirms fall posture",
+      body: "Tracks transitions from fast downward descent (v_norm > 0.8) to horizontal torso (>70°) to sustained stillness.",
+      focus: ["s1", "s2", "s3"],
+      road: 0,
+      callout: "descent -> horizontal -> still",
+      code: {
+        repo: "catch",
+        sha: "1b4b9da",
+        path: "AWS-INRIX-Hack-Pack-2025/backend/simple_backend.py",
+        lines: [131, 152],
+        text: [
+          "if st[\"stage\"] == \"none\" and v_norm > 0.8:  # Fast descent detected",
+          "    st[\"stage\"] = \"descending\"",
+          "    st[\"t0\"] = self.frame_count",
+          "elif st[\"stage\"] == \"descending\":",
+          "    if torso_angle > 70:  # Horizontal-ish",
+          "        st[\"k\"] += 1",
+          "        if (",
+          "            self.frame_count - st[\"t0\"] <= self.fall_duration_frames",
+          "            and st[\"k\"] >= 2",
+          "        ):",
+          "            st[\"stage\"] = \"horizontal\"",
+          "    else:",
+          "        # Timeout - reset if too long",
+          "        if self.frame_count - st[\"t0\"] > self.fall_duration_frames:",
+          "            st[\"stage\"] = \"none\"",
+          "            st[\"k\"] = 0",
+          "elif st[\"stage\"] == \"horizontal\":",
+          "    # Wait for stillness measured via velocity < threshold",
+          "    st[\"m\"] += 1",
+          "    if st[\"m\"] >= self.still_frames_needed:",
+          "        return 2.5  # Strong pattern detected",
+          "return 0.0",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "Severity score 1–10 filters false positives",
+      body: "Combines velocity, torso angle, floor proximity, and pattern score while penalizing sit/stand and bending motions.",
+      focus: ["s2", "s3"],
+      callout: "Suppresses sitting & leaning",
+      code: {
+        repo: "catch",
+        sha: "1b4b9da",
+        path: "AWS-INRIX-Hack-Pack-2025/backend/simple_backend.py",
+        lines: [181, 193],
+        text: [
+          "# False positive suppression rules",
+          "# Sit/stand transitions: large knee bend but torso stays < 45 degrees",
+          "if torso_angle < 45 and v_norm > 0.6:",
+          "    severity -= 1.0  # Likely sitting/standing",
+          "",
+          "# Tying shoes/leaning: torso > 60 degrees but hip doesn't drop much",
+          "if torso_angle > 60 and v_norm < 0.3:",
+          "    severity -= 0.5  # Likely bending/leaning",
+          "",
+          "# Ensure severity is within bounds",
+          "severity = max(1.0, min(10.0, severity))",
+          "",
+          "return severity",
+        ].join("\n"),
+      },
+    },
+    {
+      title: "AWS logs event & launches Gemini medical report",
+      body: "A confirmed fall uploads the incident frame to S3, saves to DynamoDB, and dispatches Gemini Flash analysis (plus Twilio alerts in the AWS flow) in <2 s.",
+      focus: ["aws", "call", "report"],
+      road: 1,
+      tone: "alert",
+      callout: "S3 + DynamoDB + Gemini < 2 s",
+      code: {
+        repo: "catch",
+        sha: "1b4b9da",
+        path: "AWS-INRIX-Hack-Pack-2025/backend/simple_backend.py",
+        lines: [650, 666],
+        text: [
+          "self.save_emergency_event(",
+          "    max_severity, avg_velocity, avg_angle, video_url",
+          ")",
+          "",
+          "# Analyze with Gemini AI in background thread",
+          "if gemini_analyzer:",
+          "    self.last_emergency_data = {",
+          '        "severity": max_severity,',
+          '        "velocity": avg_velocity,',
+          '        "angle": avg_angle,',
+          '        "timestamp": datetime.now().isoformat(),',
+          "    }",
+          "    threading.Thread(",
+          "        target=self.analyze_with_gemini,",
+          "        args=(frame, max_severity, avg_velocity, avg_angle),",
+          "        daemon=True,",
+          "    ).start()",
+        ].join("\n"),
+      },
+    },
+  ],
 };
 
 const bobathon: Scene = {
@@ -198,8 +651,9 @@ const bobathon: Scene = {
     { id: "kb", at: [7.6, 4.6], size: [1.8, 1.8, 1.6], label: "Knowledge base", sub: "everything else", labelAt: "right" },
   ],
   roads: [
-    w([[0.95, 3.65], [4.4, 3.65], [6.4, 3.65], [6.4, 1.05], [8.35, 1.05]]),
-    w([[6.4, 3.65], [6.4, 5.5], [8.5, 5.5]]),
+    w([[0.95, 3.65], [4.4, 3.65]]),
+    w([[4.4, 3.65], [6.4, 3.65], [6.4, 1.05], [8.35, 1.05]]),
+    w([[4.4, 3.65], [6.4, 3.65], [6.4, 5.5], [8.5, 5.5]]),
   ],
   flows: [
     { path: roundTrip([[0.95, 3.65], [4.4, 3.65], [6.4, 3.65], [6.4, 1.05], [8.35, 1.05]]), count: 2, speed: 1.6, tone: "signal" },
@@ -210,6 +664,36 @@ const bobathon: Scene = {
   readouts: [
     { value: "40%", label: "of repeats from cache" },
     { value: "3rd / 158", label: "teams" },
+  ],
+  steps: [
+    {
+      title: "Developer asks inside VS Code",
+      body: "A developer asks a question from VS Code, which reaches the knowledge base through MCP.",
+      focus: ["ide", "mcp"],
+      road: 0,
+      callout: "IDE -> MCP query",
+    },
+    {
+      title: "MCP server checks the repeat-question cache",
+      body: "Repeat questions are answered from the cache: 40% of them never reach the full knowledge base.",
+      focus: ["mcp", "cache"],
+      road: 1,
+      callout: "40% answered from cache",
+    },
+    {
+      title: "Novel questions hit the knowledge base",
+      body: "Questions the cache can't answer go to the knowledge base, served by FastAPI.",
+      focus: ["mcp", "kb"],
+      road: 2,
+      callout: "Indexed knowledge base",
+    },
+    {
+      title: "Placed 3rd out of 158 teams",
+      body: "Built at IBM Bobathon in Python, FastAPI, and TypeScript, placing 3rd overall out of 158 competing teams.",
+      focus: ["cache", "kb"],
+      road: 1,
+      callout: "3rd / 158 teams",
+    },
   ],
 };
 

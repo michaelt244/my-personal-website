@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { githubProfile, profile, projects } from "@/data/portfolio";
 import { wrapIndex } from "@/lib/carousel";
@@ -74,19 +73,39 @@ export function Intro() {
   );
 }
 
+type StageMode = { kind: "overview" } | { kind: "steps"; step: number };
+
 export function Stage() {
   const [index, setIndex] = useState(0);
   const [view, setView] = useState<"diagram" | "demo">("diagram");
+  const [mode, setMode] = useState<StageMode>({ kind: "overview" });
+  const [hasSwitched, setHasSwitched] = useState(false);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const walkTriggerRef = useRef<HTMLButtonElement | null>(null);
+
   const project = projects[index];
   const scene = scenes[project.id];
   const award = project.badge.kind === "award" ? stripEmoji(project.badge.label) : null;
+  const inSteps = view === "diagram" && mode.kind === "steps";
+  const currentStep = inSteps ? scene.steps[mode.step] : null;
 
   const select = (i: number, focus = false) => {
     const next = wrapIndex(i, projects.length);
+    if (next !== index) setHasSwitched(true);
     setIndex(next);
     setView("diagram");
+    setMode({ kind: "overview" });
     if (focus) tabs.current[next]?.focus();
+  };
+
+  const enterSteps = () => setMode({ kind: "steps", step: 0 });
+  const exitSteps = () => {
+    setMode({ kind: "overview" });
+    requestAnimationFrame(() => walkTriggerRef.current?.focus());
+  };
+  const setStep = (s: number) => {
+    const clamped = Math.max(0, Math.min(scene.steps.length - 1, s));
+    setMode({ kind: "steps", step: clamped });
   };
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>) => {
@@ -103,6 +122,24 @@ export function Stage() {
     select(moves[e.key], true);
   };
 
+  const onStepKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!inSteps) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      exitSteps();
+      return;
+    }
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setStep(mode.step + 1);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setStep(mode.step - 1);
+    }
+  };
+
+  const progressPct = ((index + 1) / projects.length) * 100;
+
   return (
     <section id="projects" aria-labelledby="projects-title" className="mx-auto mt-6 max-w-7xl px-5 sm:mt-8 sm:px-8 lg:mt-10">
       <h2 id="projects-title" className="sr-only">
@@ -113,7 +150,7 @@ export function Stage() {
         <div
           role="tablist"
           aria-label="Projects"
-          className="order-first -mx-5 flex snap-x overflow-x-auto border-t border-line px-5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 lg:grid-cols-6"
+          className="grid grid-cols-3 border-t border-line sm:grid-cols-5"
         >
           {projects.map((p, i) => {
             const active = i === index;
@@ -131,34 +168,49 @@ export function Stage() {
                 tabIndex={active ? 0 : -1}
                 onClick={() => select(i)}
                 onKeyDown={onTabKey}
-                className={`-mt-px flex shrink-0 snap-start flex-col items-start gap-0.5 border-t-[3px] px-3 py-3 text-left transition-colors lg:px-4 ${
+                className={`-mt-px flex flex-col items-start gap-0.5 border-t-[3px] px-2.5 py-3 text-left transition-colors sm:px-3 lg:px-4 ${
                   active ? "border-signal-ink text-ink" : "border-transparent text-ink-2 hover:bg-plate hover:text-ink"
                 } ${focusRing} focus-visible:ring-inset focus-visible:ring-offset-0`}
               >
-                <span className="text-[15px] font-semibold">{p.title}</span>
-                <span className="text-[13px] text-ink-2">{p.category}</span>
+                <span className="text-[14px] font-semibold sm:text-[15px]">{p.title}</span>
+                <span className="text-[12px] text-ink-2 sm:text-[13px]">{p.category}</span>
               </button>
             );
           })}
-          <a
-            href={githubProfile.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`relative -mt-px flex shrink-0 items-center gap-1.5 border-t-[3px] border-transparent px-3 py-3 text-[15px] font-medium text-ink-2 hover:text-ink lg:justify-end lg:px-4 ${focusRing} focus-visible:ring-inset focus-visible:ring-offset-0`}
-          >
-            All repos on GitHub
-            <ArrowUpRight className="size-4" aria-hidden />
-            <span className="sr-only"> (opens in new tab)</span>
-          </a>
+        </div>
+
+        <div className="border-t border-line">
+          <div className="h-[2px] w-full bg-line" aria-hidden>
+            <div
+              className="h-full bg-signal-ink transition-[width] duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between py-2 text-[13px] text-ink-2">
+            <span className="font-label font-semibold tracking-[0.12em] text-ink">
+              {index + 1} / {projects.length}
+            </span>
+            <a
+              href={githubProfile.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`inline-flex items-center gap-1 font-medium text-ink-2 transition-colors hover:text-ink ${focusRing}`}
+            >
+              All repos on GitHub
+              <ArrowUpRight className="size-3.5" aria-hidden />
+              <span className="sr-only"> (opens in new tab)</span>
+            </a>
+          </div>
         </div>
 
         <div
           id="project-panel"
           role="tabpanel"
           aria-labelledby={`tab-${project.id}`}
+          onKeyDown={onStepKey}
           className="grid border-t border-line lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)]"
         >
-          <figure className="relative pb-6 pt-5 sm:pt-8 lg:pr-8 lg:pt-6">
+          <figure className="relative pb-6 pt-4 sm:pt-5 lg:pr-8 lg:pt-4">
             {project.media && (
               <div className="absolute right-0 top-3 z-10 flex lg:right-8" role="group" aria-label="View">
                 {(["diagram", "demo"] as const).map((v) => (
@@ -182,34 +234,144 @@ export function Stage() {
                 <DemoMedia media={project.media} />
               </div>
             ) : (
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={project.id}
-                  initial="hidden"
-                  animate="shown"
-                  exit={{ opacity: 0, transition: { duration: 0.16 } }}
-                  className="mx-auto"
+              <div className="relative">
+                {!inSteps && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => select(index - 1)}
+                      aria-label={`Previous project: ${projects[wrapIndex(index - 1, projects.length)].title}`}
+                      className={`absolute left-1 top-1/2 z-10 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:left-2 sm:size-10 ${focusRing}`}
+                    >
+                      <ArrowLeft className="size-4" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => select(index + 1)}
+                      aria-label={`Next project: ${projects[wrapIndex(index + 1, projects.length)].title}`}
+                      className={`absolute right-1 top-1/2 z-10 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-ink/25 bg-ground text-ink transition-colors hover:border-ink sm:right-2 sm:size-10 ${focusRing}`}
+                    >
+                      <ArrowRight className="size-4" aria-hidden />
+                    </button>
+                  </>
+                )}
+
+                <div
+                  className="mx-auto px-8 sm:px-12"
                   style={{ width: "min(100%, calc(58svh * 1.45))" }}
                 >
-                  <Yard scene={scene} title={project.title} />
-                </motion.div>
-              </AnimatePresence>
+                  <Yard
+                    key={project.id}
+                    scene={scene}
+                    title={project.title}
+                    activeStep={inSteps ? mode.step : null}
+                    animateRise={hasSwitched}
+                  />
+                </div>
+              </div>
             )}
 
-            <figcaption className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
-              <p className="max-w-[58ch] text-[15px] leading-relaxed text-ink-2">
-                {scene.summary}{" "}
-                <span className="text-ink-2/80">Animated illustration; the figures are real results.</span>
-              </p>
-              <dl className="flex shrink-0 gap-7">
-                {scene.readouts.map((r) => (
-                  <div key={r.label} className="flex flex-col">
-                    <dt className="order-last text-[13px] text-ink-2">{r.label}</dt>
-                    <dd className="font-label text-2xl font-semibold leading-tight text-ink">{r.value}</dd>
+            {view === "diagram" && !inSteps && (
+              <figcaption className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                <p className="max-w-[58ch] text-[15px] leading-relaxed text-ink-2">
+                  {scene.summary} Animated illustration; the figures are real results.
+                </p>
+                <button
+                  ref={walkTriggerRef}
+                  type="button"
+                  onClick={enterSteps}
+                  className={`${secondaryButton} shrink-0 self-start sm:self-auto`}
+                >
+                  Walk me through it
+                </button>
+              </figcaption>
+            )}
+
+            {inSteps && currentStep && (
+              <div className="mt-5 space-y-4">
+                <div
+                  role="group"
+                  aria-label="Walkthrough steps"
+                  className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {scene.steps.map((s, i) => {
+                      const active = i === mode.step;
+                      return (
+                        <button
+                          key={s.title}
+                          type="button"
+                          aria-label={`Step ${i + 1}: ${s.title}`}
+                          aria-current={active ? "step" : undefined}
+                          onClick={() => setStep(i)}
+                          className={`inline-flex h-8 min-w-8 items-center justify-center rounded-[3px] border px-2 font-label text-[13px] font-semibold transition-colors ${
+                            active
+                              ? "border-edge bg-signal text-[#0b1a2e]"
+                              : "border-ink/25 text-ink-2 hover:border-ink hover:text-ink"
+                          } ${focusRing}`}
+                        >
+                          {i + 1}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      disabled={mode.step === 0}
+                      onClick={() => setStep(mode.step - 1)}
+                      className={`ml-1 inline-flex h-8 items-center rounded-[3px] border border-ink/25 px-2.5 text-[13px] font-medium text-ink transition-colors hover:border-ink disabled:opacity-40 ${focusRing}`}
+                    >
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      disabled={mode.step === scene.steps.length - 1}
+                      onClick={() => setStep(mode.step + 1)}
+                      className={`inline-flex h-8 items-center rounded-[3px] border border-ink/25 px-2.5 text-[13px] font-medium text-ink transition-colors hover:border-ink disabled:opacity-40 ${focusRing}`}
+                    >
+                      Next
+                    </button>
                   </div>
-                ))}
-              </dl>
-            </figcaption>
+
+                  <button
+                    type="button"
+                    onClick={exitSteps}
+                    className={`inline-flex h-8 items-center rounded-[3px] px-2.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink ${focusRing}`}
+                  >
+                    Back to overview
+                  </button>
+                </div>
+
+                <div aria-live="polite" className="max-w-[65ch]">
+                  <p className="text-[16px] font-semibold text-ink">
+                    {mode.step + 1}. {currentStep.title}
+                  </p>
+                  <p className="mt-1 text-[15px] leading-relaxed text-ink-2">{currentStep.body}</p>
+                </div>
+
+                {currentStep.code && (
+                  <div className="border border-line bg-plate">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2">
+                      <h4 className="font-mono text-[12px] font-medium text-ink">
+                        {currentStep.code.path} · lines {currentStep.code.lines[0]}–{currentStep.code.lines[1]}
+                      </h4>
+                      <a
+                        href={`https://github.com/michaelt244/${currentStep.code.repo}/blob/${currentStep.code.sha}/${currentStep.code.path}#L${currentStep.code.lines[0]}-L${currentStep.code.lines[1]}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex items-center gap-1 text-[12px] font-medium text-signal-ink hover:underline ${focusRing}`}
+                      >
+                        View on GitHub
+                        <ArrowUpRight className="size-3.5" aria-hidden />
+                        <span className="sr-only"> (opens in new tab)</span>
+                      </a>
+                    </div>
+                    <pre className="overflow-x-auto bg-ground p-3 font-mono text-[12px] leading-relaxed text-ink">
+                      <code>{currentStep.code.text}</code>
+                    </pre>
+                  </div>
+                )}
+              </div>
+            )}
           </figure>
 
           <div className="border-t border-line py-8 lg:border-l lg:border-t-0 lg:py-10 lg:pl-8">
@@ -225,6 +387,16 @@ export function Stage() {
                 {award}
               </p>
             )}
+
+            <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-4">
+              {scene.readouts.map((r) => (
+                <div key={r.label} className="flex flex-col">
+                  <dt className="order-last text-[13px] text-ink-2">{r.label}</dt>
+                  <dd className="font-label text-2xl font-semibold leading-tight text-ink">{r.value}</dd>
+                </div>
+              ))}
+            </dl>
+
             <p className="mt-5 max-w-[60ch] leading-relaxed text-ink-2">{project.description}</p>
 
             <dl className="mt-6 border-t border-line pt-4">

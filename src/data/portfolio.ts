@@ -151,7 +151,7 @@ export const projects: Project[] = [
     category: "Backend & AI",
     tagline: "An AI agent inside iMessage group chats",
     description:
-      "Relays messages through BlueBubbles and AppleScript on a Mac behind a Cloudflare tunnel to handle @mention requests for Calendar, Gmail, and voice transcription. 5-tier LLM routing sends 65% of queries to sub-2B models for sub-second latency.",
+      "Relays messages through BlueBubbles and AppleScript on a Mac behind a Cloudflare tunnel to handle @mention requests for Calendar, Gmail, and voice transcription. 5-intent LLM routing sends 65% of queries to the sub-2B model for sub-second latency.",
     badge: { label: "🥇 1st · SCU Hack-a-Stack", kind: "award" },
     stack: ["Python", "FastAPI", "LLM Routing"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/penguin" }],

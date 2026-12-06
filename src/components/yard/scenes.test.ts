@@ -25,7 +25,9 @@ describe("scenes", () => {
     }
   });
 
-  it("sends about 65% of Penguin traffic to the two sub-2B tiers", () => {
+  it("sends about 65% of Penguin traffic to the single sub-2B casual path", () => {
+    const sub2B = scenes.penguin.blocks.filter((b) => b.tone === "signal");
+    expect(sub2B.map((b) => b.id)).toEqual(["casual"]);
     const flows = scenes.penguin.flows;
     const small = flows.filter((f) => f.tone === "signal").reduce((a, f) => a + f.count, 0);
     const share = small / flows.reduce((a, f) => a + f.count, 0);
@@ -33,9 +35,39 @@ describe("scenes", () => {
     expect(share).toBeLessThan(0.7);
   });
 
+  it("places SightLine Dedupe after Vision model", () => {
+    const byId = Object.fromEntries(scenes.sightline.blocks.map((b) => [b.id, b]));
+    expect(byId.vision.at[0]).toBeLessThan(byId.filter.at[0]);
+  });
+
   it("sends 40% of Bobathon traffic to the cache", () => {
     const [cache, kb] = scenes.bobathon.flows.map((f) => f.count);
     expect(cache / (cache + kb)).toBe(0.4);
+  });
+
+  it("validates walkthrough steps, focus ids, road indices, and public code rules", () => {
+    for (const [id, s] of Object.entries(scenes)) {
+      const blockIds = new Set(s.blocks.map((b) => b.id));
+      expect(s.steps.length, `${id} steps`).toBeGreaterThanOrEqual(4);
+      expect(s.steps.length, `${id} steps`).toBeLessThanOrEqual(5);
+
+      for (const step of s.steps) {
+        expect(step.focus.length, `${id}/${step.title}`).toBeGreaterThan(0);
+        for (const fid of step.focus) {
+          expect(blockIds.has(fid), `${id}: unknown focus '${fid}'`).toBe(true);
+        }
+        if (step.road !== undefined) {
+          expect(step.road, `${id}/${step.title}`).toBeGreaterThanOrEqual(0);
+          expect(step.road, `${id}/${step.title}`).toBeLessThan(s.roads.length);
+        }
+        if (id === "wave" || id === "bobathon") {
+          expect(step.code, `${id} must have no public code`).toBeUndefined();
+        } else {
+          expect(step.code, `${id}/${step.title} missing code`).toBeDefined();
+          expect(step.code?.text.split("\n").length).toBeGreaterThanOrEqual(4);
+        }
+      }
+    }
   });
 });
 

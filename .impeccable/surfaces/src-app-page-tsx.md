@@ -11,7 +11,7 @@ Scope: the single page (src/app/page.tsx), Experience mode. Audience: recruiters
 
 THESIS: Each project is a small isometric yard where its system visibly runs: requests, frames and alerts travel like trucks between labelled buildings. Refuses the category's bento hero over a card grid.
 
-OWN-WORLD: Cool fog ground (#EEF1F4) on a faint isometric dot lattice; navy ink (#14213D) for type, lines and block edges; white blocks with two shaded side faces; one teal signal (#5CC8B8 fill, deep teal for text) reserved for moving traffic and the active state. No cards, pills or gradients; structure comes from hairlines and the ground plane. Barlow Semi Condensed tracked caps for building labels, Barlow for text. Dark theme is the same yard at night.
+OWN-WORLD: Cool fog ground (#EEF1F4) on a faint isometric dot lattice; navy ink (#14213D) for type, lines and block edges; white blocks with two shaded side faces; one teal signal (#5CC8B8 fill, deep teal for text) reserved for moving traffic, the active state, and the block carrying the measured result; orange (#E8693F) reserved for the alert path only (Catch falls, SightLine hazards). No cards, pills or gradients; structure comes from hairlines and the ground plane. Barlow Semi Condensed tracked caps for building labels, Barlow for text; monospace appears only in walkthrough code excerpts. Dark theme is the same yard at night.
 
 STORY: In five seconds the visitor knows: Michael Tiburcio, software engineer at Zoox, backend and infra, ships measured systems. They watch Wave's backend run (feed 400ms to 60ms), flip through projects, scan the route from Meta 2022 to Zoox now, and open the resume, GitHub or email.
 
