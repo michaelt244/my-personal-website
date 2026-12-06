@@ -46,7 +46,9 @@ export const TABS: Tab[] = [
           : `${award!.place} place · ${title} · ${award!.event}`,
       ),
     photos: [
-      photo("hack-bobathon", "Michael's team presenting Bob Brain on a big screen", "Presenting Bob Brain, 3rd at the Austin Bobathon"),
+      photo("hack-bobathon-team", "The Bob Brain team holding small Bob robot figures", "Team Bob Brain, 3rd at the Austin Bobathon"),
+      photo("hack-bobathon-stage", "The Bob Brain team presenting in front of a big screen", "Pitching Bob Brain"),
+      photo("hack-catch-demo", "Demoing Catch's fall alert at a Santa Clara University podium", "Demoing Catch"),
       photo("hack-visionagents", "Michael and teammates holding up Vision Agents shirts", "With the Vision Agents team"),
     ],
   },
