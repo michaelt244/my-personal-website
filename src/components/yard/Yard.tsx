@@ -48,16 +48,23 @@ export function Yard({
   title,
   activeStep = null,
   animateRise = false,
+  onBlockClick,
 }: {
   scene: Scene;
   title: string;
   activeStep?: number | null;
   animateRise?: boolean;
+  /**
+   * Pointer shortcut: clicking a block opens the walkthrough at that block's step.
+   * Keyboard users reach the same steps through the step buttons, so the SVG stays an image.
+   */
+  onBlockClick?: (blockId: string) => void;
 }) {
   const vb = useMemo(() => viewBox(scene), [scene]);
   const blocks = useMemo(() => [...scene.blocks].sort((a, b) => depth(a) - depth(b)), [scene]);
   const step = activeStep !== null ? (scene.steps[activeStep] ?? null) : null;
   const focusSet = useMemo(() => new Set(step?.focus ?? []), [step]);
+  const clickable = useMemo(() => new Set(onBlockClick ? scene.steps.flatMap((st) => st.focus) : []), [scene, onBlockClick]);
 
   const activeFlows: FlowSpec[] = useMemo(() => {
     if (!step) return scene.flows;
@@ -271,7 +278,14 @@ export function Yard({
           const blockOpacity = step && !isFocused ? 0.4 : 1;
 
           return (
-            <g key={b.id} data-block={b.id} opacity={blockOpacity}>
+            <g
+              key={b.id}
+              data-block={b.id}
+              opacity={blockOpacity}
+              onClick={clickable.has(b.id) ? () => onBlockClick?.(b.id) : undefined}
+              className={clickable.has(b.id) ? "cursor-pointer transition-opacity hover:opacity-80" : undefined}
+            >
+              {clickable.has(b.id) && <title>{`${b.label}: show this step`}</title>}
               <polygon
                 ref={(el) => {
                   shadowRefs.current[i] = el;

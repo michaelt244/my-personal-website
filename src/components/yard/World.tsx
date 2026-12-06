@@ -38,7 +38,7 @@ function PolyShape({ p }: { p: Poly }) {
   );
 }
 
-function Prop({ prop }: { prop: WorldProp }) {
+export function Prop({ prop }: { prop: WorldProp }) {
   return (
     <g opacity={prop.opacity ?? 1} strokeLinejoin="round">
       {prop.polys.map((p, i) => (
@@ -60,7 +60,7 @@ const PART: Record<Part, { w: number; fill: string; shine?: string }> = {
 const BIAS: Record<Part, number> = { leg: -0.4, shoe: -0.39, torso: 0, arm: 0.02, cane: 0.03 };
 
 /** The jointed figure: limbs sorted near-to-far as outlined capsules, then the head. */
-function Person({ f }: { f: Figure }) {
+export function Person({ f }: { f: Figure }) {
   const mid = (pts: Vec3[]) => nearness(pts[Math.floor(pts.length / 2)]);
   const limbs = [...f.limbs].sort((a, b) => mid(a.pts) + BIAS[a.part] - (mid(b.pts) + BIAS[b.part]));
   const head = iso(f.head);

@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { githubProfile, profile, projects } from "@/data/portfolio";
 import { wrapIndex } from "@/lib/carousel";
 import { focusRing, iconButton, labelText, primaryButton, secondaryButton } from "@/lib/styles";
@@ -14,64 +14,54 @@ import { scenes } from "./yard/scenes";
 import { worlds } from "./yard/worlds";
 import { World } from "./yard/World";
 import { HAS_RESUME } from "@/lib/resume";
+import { Desk } from "./yard/Desk";
 import { Yard } from "./yard/Yard";
-
-/** Award labels arrive with a medal emoji; the page draws its own marks instead. */
-
-const [bioLead, bioRest] = (() => {
-  const cut = profile.bio.indexOf(" Previously");
-  return cut === -1 ? [profile.bio, ""] : [profile.bio.slice(0, cut), profile.bio.slice(cut + 1)];
-})();
 
 export function Intro() {
   return (
-    <section id="top" aria-labelledby="intro-name" className="mx-auto max-w-7xl px-5 pt-7 sm:px-8 sm:pt-12">
-      <div className="grid gap-x-12 gap-y-4 sm:gap-y-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-end">
-        <h1
-          id="intro-name"
-          className="text-[clamp(2.75rem,7vw,5.5rem)] font-semibold leading-[0.92] tracking-[-0.02em]"
-        >
-          Hi, I&apos;m {profile.name.split(" ")[0]}
-        </h1>
-        <div className="lg:max-w-[58ch] lg:justify-self-end">
-          <p className="text-base leading-relaxed text-ink-2 sm:text-[17px]">
-            {bioLead}
-            {/* On phones the "Previously at…" sentence waits for the experience road below. */}
-            {bioRest && <span className="hidden sm:inline"> {bioRest}</span>}
+    <section id="top" aria-labelledby="intro-name" className="mx-auto max-w-7xl px-5 pt-10 sm:px-8 sm:pt-16">
+      <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:gap-16">
+        <div>
+          <h1 id="intro-name" className="text-[clamp(2.25rem,4.5vw,3.25rem)] font-semibold leading-none tracking-[-0.01em]">
+            Hi, I&apos;m {profile.name.split(" ")[0]}
+          </h1>
+          <p className="mt-3 flex items-center gap-2.5 text-[15px] text-ink">
+            <LiveDot />
+            {profile.status}
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-5">
-            <div className="flex flex-wrap items-center gap-2">
-              {HAS_RESUME && (
-                <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={primaryButton}>
-                  Resume<span className="sr-only"> (opens in new tab)</span>
-                </a>
-              )}
-              <a
-                href={profile.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub (opens in new tab)"
-                className={iconButton}
-              >
-                <GithubIcon />
+          <div className="mt-6 max-w-[62ch] space-y-3 text-[17px] leading-relaxed text-ink-2">
+            {profile.about.map((para) => (
+              <p key={para}>{para}</p>
+            ))}
+          </div>
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            {HAS_RESUME && (
+              <a href={profile.resume} target="_blank" rel="noopener noreferrer" className={primaryButton}>
+                Resume<span className="sr-only"> (opens in new tab)</span>
               </a>
-              <a
-                href={profile.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn (opens in new tab)"
-                className={iconButton}
-              >
-                <LinkedinIcon />
-              </a>
-              <CopyEmailButton variant="icon" />
-            </div>
-            <p className="flex items-center gap-2.5 text-[15px] text-ink">
-              <LiveDot />
-              {profile.status}
-            </p>
+            )}
+            <a
+              href={profile.github}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub (opens in new tab)"
+              className={iconButton}
+            >
+              <GithubIcon />
+            </a>
+            <a
+              href={profile.linkedin}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn (opens in new tab)"
+              className={iconButton}
+            >
+              <LinkedinIcon />
+            </a>
+            <CopyEmailButton variant="icon" />
           </div>
         </div>
+        <Desk className="mx-auto hidden w-full max-w-[340px] sm:block" />
       </div>
     </section>
   );
@@ -116,6 +106,16 @@ export function Stage() {
   };
 
   const enterSteps = () => setMode({ kind: "steps", step: 0 });
+
+  // The tech stack can ask for a project by id. Re-subscribes each render so `select` is current.
+  useEffect(() => {
+    const open = (e: Event) => {
+      const i = projects.findIndex((p) => p.id === (e as CustomEvent<string>).detail);
+      if (i >= 0) select(i);
+    };
+    window.addEventListener("portfolio:open-project", open);
+    return () => window.removeEventListener("portfolio:open-project", open);
+  });
   const figureRef = useRef<HTMLElement | null>(null);
   /** From any view: open the diagram at step 1 and bring it on screen. */
   const startTour = () => {
@@ -174,7 +174,7 @@ export function Stage() {
   const progressPct = ((index + 1) / projects.length) * 100;
 
   return (
-    <section id="projects" aria-labelledby="projects-title" className="mx-auto mt-6 max-w-7xl px-5 sm:mt-8 sm:px-8 lg:mt-10">
+    <section id="projects" aria-labelledby="projects-title" className="mx-auto max-w-7xl scroll-mt-16 border-t border-line px-5 pt-20 sm:px-8 sm:pt-24">
       <h2 id="projects-title" className="mb-8 text-4xl font-semibold leading-none tracking-[-0.01em] sm:mb-10 sm:text-5xl">
         What I&apos;ve built
       </h2>
@@ -290,6 +290,12 @@ export function Stage() {
                     title={project.title}
                     activeStep={inSteps ? mode.step : null}
                     animateRise={hasSwitched}
+                    onBlockClick={(id) => {
+                      // The step where this block first matters; stay put if the current step already shows it.
+                      if (inSteps && scene.steps[mode.step].focus.includes(id)) return;
+                      const i = scene.steps.findIndex((st) => st.focus.includes(id));
+                      if (i >= 0) setMode({ kind: "steps", step: i });
+                    }}
                   />
                 </div>
               </div>
@@ -299,7 +305,7 @@ export function Stage() {
               <figcaption className="mt-3">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                   <p className="max-w-[58ch] text-[15px] leading-relaxed text-ink-2">
-                    {scene.summary}
+                    {scene.summary} <span className="text-ink">Click any block to jump to its step.</span>
                   </p>
                   <button
                     ref={walkTriggerRef}

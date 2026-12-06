@@ -8,6 +8,8 @@ export type Experience = {
   dates: string;
   current?: boolean;
   summary: string;
+  /** One plain line, shown before the row is opened. */
+  line: string;
   tags: string[];
   monogram: string;
   color: string;
@@ -48,6 +50,8 @@ export type Profile = {
   resume: "/resume.pdf";
   status: string;
   bio: string;
+  /** The intro, a few short paragraphs in Michael's voice. */
+  about: string[];
   stats: { value: string; label: string }[];
   interests: string[];
 };
@@ -68,6 +72,11 @@ export const profile: Profile = {
     { value: "SCU '28", label: "CSE + Math" },
   ],
   interests: ["Backend Systems", "Applied ML", "Vision Models", "Real-Time Infra"],
+  about: [
+    "I'm a computer science and engineering junior at Santa Clara University, with a minor in applied math.",
+    "Right now I'm at Zoox, building the tools that decide which simulation tests a new map release has to run. Before that I interned at IBM, and I co-founded Wave, a social app where I built the whole backend.",
+    "I like backend systems and computer vision, and a lot of my projects started at hackathons. I'm also in ColorStack, SHPE, ACM and BroncoRacing, an MLT Career Prep Fellow and a LITSI Scholar.",
+  ],
 };
 
 export const currently = {
@@ -85,6 +94,7 @@ export const experience: Experience[] = [
     current: true,
     summary:
       "Built test selection that saves 2–3 hours of scenario simulation testing per map release by running only the sims a map update affects. Building release gating that groups failed sims by map region and failing check, saving 1 hour per release.",
+    line: "Tools that pick which simulation tests a map release needs, and gate releases on the results.",
     tags: ["Python", "Test Automation", "CI/CD", "Simulation"],
     monogram: "Z",
     color: "#10B981",
@@ -96,6 +106,7 @@ export const experience: Experience[] = [
     dates: "Jun 2026 – Sep 2026",
     summary:
       "Shipped a CI/CD observability dashboard across 20+ repos company-wide, and built a CI failure diagnosis agent that cut hallucinations by 73% versus a plain LLM.",
+    line: "A CI/CD dashboard across 20+ repos, and an agent that diagnoses failing CI runs.",
     tags: ["Python", "ArgoCD", "CI/CD", "RAG"],
     monogram: "IB",
     color: "#3B82F6",
@@ -107,6 +118,7 @@ export const experience: Experience[] = [
     dates: "Oct 2025 – Sep 2026",
     summary:
       "Rebuilt the Firebase MVP into a FastAPI, PostgreSQL, and Redis backend as the sole backend engineer, then led architecture for a 6-person team serving 120 daily users and 10K requests/day. Cut feed latency from 400ms to 60ms.",
+    line: "Co-founded it and built the whole backend.",
     tags: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
     monogram: "W",
     color: "#F97316",
@@ -118,6 +130,7 @@ export const experience: Experience[] = [
     dates: "Jun 2025 – Aug 2025",
     summary:
       "Built Python ETL pipelines on Salesforce APIs that cut manual data entry by 60%, plus 23 executive analytics dashboards for board-level stakeholders.",
+    line: "Python pipelines and dashboards that replaced manual data entry.",
     tags: ["Python", "Salesforce"],
     monogram: "HF",
     color: "#E11D48",
@@ -129,6 +142,7 @@ export const experience: Experience[] = [
     dates: "Jun 2023 – Jul 2023",
     summary:
       "Designed parametric CAD prototypes for VTOL propellers and analyzed their aerodynamics in simulation alongside NASA aeromechanics engineers.",
+    line: "CAD and simulation work on VTOL propellers.",
     tags: ["CAD", "Simulation"],
     monogram: "N",
     color: "#6366F1",
@@ -141,6 +155,7 @@ export const experience: Experience[] = [
     dates: "Jun 2022 – Jul 2022",
     summary:
       "Prototyped a VR shooting game for Meta Quest with physics-based hand gesture interactions, object pickup, and gesture-driven shooting.",
+    line: "A VR game prototype for Meta Quest.",
     tags: ["C#", "Unity"],
     monogram: "M",
     color: "#0EA5E9",

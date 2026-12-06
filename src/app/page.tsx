@@ -1,7 +1,7 @@
 import { Footer } from "@/components/Footer";
-import { HonorsAndStack } from "@/components/HonorsAndStack";
 import { Navbar } from "@/components/Navbar";
 import { Route } from "@/components/Route";
+import { TechStack } from "@/components/TechStack";
 import { Intro, Stage } from "@/components/Stage";
 import { focusRing } from "@/lib/styles";
 
@@ -19,8 +19,8 @@ export default function Home() {
       <main id="main" tabIndex={-1} className="focus:outline-none">
         <Intro />
         <Route />
+        <TechStack />
         <Stage />
-        <HonorsAndStack />
       </main>
       <Footer />
     </>
