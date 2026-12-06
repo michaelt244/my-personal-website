@@ -47,3 +47,10 @@ next-env.d.ts
 .impeccable/review/
 .impeccable/mocks/
 .impeccable/build/
+
+# Internal planning and design notes (kept locally, not published)
+/docs/
+/PRODUCT.md
+/DESIGN.md
+/AGENTS.md
+/.impeccable/

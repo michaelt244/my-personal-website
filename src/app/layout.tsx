@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import { Providers } from "@/components/Providers";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Plex Sans for reading, Plex Mono for the terminals, labels and code.
@@ -21,6 +22,7 @@ const description =
   "Michael Tiburcio, computer science and engineering student at Santa Clara University and software engineer at Zoox. Backend and infra projects, experience and contact.";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Michael Tiburcio · Software Engineer",
   description,
   openGraph: {
