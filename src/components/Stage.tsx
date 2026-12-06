@@ -12,7 +12,7 @@ import { scenes } from "./yard/scenes";
 import { worlds } from "./yard/worlds";
 import { World } from "./yard/World";
 import { HAS_RESUME } from "@/lib/resume";
-import Image from "next/image";
+import { PhotoStack } from "./PhotoStack";
 import { Prompt, Terminal } from "./Terminal";
 import { Yard } from "./yard/Yard";
 
@@ -57,15 +57,7 @@ export function Intro() {
               </p>
             </div>
           </div>
-          <Image
-            src="/me.jpg"
-            alt="Michael on a pier at night, holding a crab"
-            width={800}
-            height={1000}
-            priority
-            sizes="(min-width: 1024px) 320px, (min-width: 640px) 280px, 70vw"
-            className="mx-auto w-full max-w-[280px] rounded-[6px] border border-[#24314D] lg:max-w-[320px]"
-          />
+          <PhotoStack className="mx-auto w-full max-w-[260px] lg:max-w-[300px]" />
         </div>
       </Terminal>
     </section>
