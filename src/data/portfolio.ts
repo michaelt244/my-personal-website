@@ -13,8 +13,8 @@ export type Experience = {
   color: string;
   /** Before college: shown as a one-line row. */
   highSchool?: boolean;
-  /** The part of the summary to set in bold: the result a skimmer should catch. */
-  highlight?: string;
+  /** The team, shown under the role. */
+  team?: string;
 };
 
 export type Project = {
@@ -98,7 +98,7 @@ export const experience: Experience[] = [
     tags: ["Python", "Test Automation", "CI/CD", "Simulation"],
     monogram: "Z",
     color: "#10B981",
-    highlight: "saving 2–3 hours per release",
+    team: "Scenario Authoring and Maps Validation",
   },
   {
     company: "IBM",
@@ -110,7 +110,6 @@ export const experience: Experience[] = [
     tags: ["Python", "ArgoCD", "CI/CD", "RAG"],
     monogram: "IB",
     color: "#3B82F6",
-    highlight: "73% fewer hallucinations",
   },
   {
     company: "Wave",
@@ -122,7 +121,6 @@ export const experience: Experience[] = [
     tags: ["FastAPI", "PostgreSQL", "Redis", "Docker"],
     monogram: "W",
     color: "#F97316",
-    highlight: "from 400 ms to 60 ms",
   },
   {
     company: "Hispanic Foundation of Silicon Valley",
@@ -134,7 +132,6 @@ export const experience: Experience[] = [
     tags: ["Python", "Salesforce"],
     monogram: "HF",
     color: "#E11D48",
-    highlight: "cut manual data entry by 60%",
   },
   {
     company: "NASA Ames Research Center",
