@@ -16,7 +16,6 @@ import { World } from "./yard/World";
 import { Yard } from "./yard/Yard";
 
 /** Award labels arrive with a medal emoji; the page draws its own marks instead. */
-const stripEmoji = (s: string) => s.replace(/^\p{Extended_Pictographic}️?\s*/u, "");
 
 const [bioLead, bioRest] = (() => {
   const cut = profile.bio.indexOf(" Previously");
@@ -79,6 +78,15 @@ type StageMode = { kind: "overview" } | { kind: "steps"; step: number };
 type View = "diagram" | "demo" | "world";
 const VIEW_LABEL: Record<View, string> = { diagram: "System", demo: "Demo", world: "In the world" };
 
+function Trophy() {
+  return (
+    <svg viewBox="0 0 16 16" className="size-[18px]" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" aria-hidden>
+      <path d="M4.5 2h7v4a3.5 3.5 0 0 1-7 0V2Z" fill="currentColor" fillOpacity={0.18} />
+      <path d="M4.5 3.5H2.5v1a2.5 2.5 0 0 0 2.3 2.5M11.5 3.5h2v1a2.5 2.5 0 0 1-2.3 2.5M8 9.5V12M5.5 14h5M6.5 12h3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export function Stage() {
   const [index, setIndex] = useState(0);
   // Projects with an "In the world" scene open on it; the system diagram is one tap away.
@@ -92,7 +100,6 @@ export function Stage() {
   const scene = scenes[project.id];
   const world = worlds[project.id];
   const views: View[] = [...(world ? (["world"] as const) : []), "diagram", ...(project.media ? (["demo"] as const) : [])];
-  const award = project.badge.kind === "award" ? stripEmoji(project.badge.label) : null;
   const inSteps = view === "diagram" && mode.kind === "steps";
   const currentStep = inSteps ? scene.steps[mode.step] : null;
 
@@ -390,19 +397,22 @@ export function Stage() {
           </figure>
 
           <div className="border-t border-line py-8 lg:border-l lg:border-t-0 lg:py-10 lg:pl-8">
-            <h3 className="text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-[2.75rem]">
+            <h3 className="flex flex-wrap items-center gap-x-4 gap-y-2 text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-[2.75rem]">
               {project.title}
+              {project.award && (
+                <span
+                  className="inline-flex items-center gap-1.5 text-[15px] font-semibold tracking-normal text-signal-ink"
+                  title={`${project.award.place} place, ${project.award.event}`}
+                >
+                  <Trophy />
+                  <span aria-hidden>{project.award.place}</span>
+                  <span className="sr-only">
+                    {project.award.place} place, {project.award.event}
+                  </span>
+                </span>
+              )}
             </h3>
             <p className="mt-3 text-lg text-ink">{project.tagline}</p>
-            {award && (
-              <p className="mt-4 flex items-center gap-2 text-[15px] font-medium text-signal-ink">
-                <svg viewBox="0 0 12 12" className="size-3" aria-hidden>
-                  <path d="M6 0.5 11.5 6 6 11.5 0.5 6Z" fill="currentColor" />
-                </svg>
-                {award}
-              </p>
-            )}
-
             <p className="mt-5 max-w-[60ch] text-[17px] leading-relaxed text-ink">{project.description}</p>
 
             {project.story && (
@@ -423,15 +433,6 @@ export function Stage() {
                 )}
               </div>
             )}
-
-            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-line pt-4">
-              {scene.readouts.map((r) => (
-                <div key={r.label} className="flex flex-col">
-                  <dt className="order-last text-[13px] text-ink-2">{r.label}</dt>
-                  <dd className="font-label text-2xl font-semibold leading-tight text-ink">{r.value}</dd>
-                </div>
-              ))}
-            </dl>
 
             {project.thinking && (
               <div className="mt-6 border-t border-line pt-4">

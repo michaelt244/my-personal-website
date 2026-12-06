@@ -63,7 +63,14 @@ thinks about systems, not just builds them.
 - Wave For You: the resume says a gradient-boosted model retrained weekly; no branch of the
   wave repo has one (the code rescores wave affinity weekly). The site says "rescored every
   week from likes, friends and joined waves", true to both. Flagged to Michael.
-- Waiting on Michael: Wave "What I learned"; Bobathon why/role; SightLine and Penguin why/learned; 6 vs 8 on the Wave team;
+- 2026-12-06 (Michael): no metric strips or metric badges (numbers live on the resume);
+  hackathon wins are a trophy beside the title; Dart is written in first person (teammate
+  not named); "More projects" removed (GitHub link covers it); NASA and Meta sit under "In
+  high school" (Meta = Meta Summer Academy); company logos in brand colour on white tiles
+  (Meta, NASA from Simple Icons; Wave from its own app icon). IBM, Zoox and HFSV have no
+  free logo yet and keep the block marker. Bobathon reframed per Michael: a VS Code
+  extension checks saved IBM Bob conversations before Bob answers.
+- Waiting on Michael: IBM/Zoox/HFSV logo files (OK to download?); SightLine and Penguin "What I learned";
   `public/resume.pdf`.
 
 ## Out of scope

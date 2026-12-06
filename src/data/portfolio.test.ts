@@ -22,9 +22,8 @@ describe("portfolio data", () => {
     for (const p of projects) for (const l of p.links) expect(l.href.startsWith("https://")).toBe(true);
   });
 
-  it("uses 120 for Wave and never leaks a phone number", () => {
+  it("never leaks a phone number", () => {
     const wave = JSON.stringify(projects.find((p) => p.id === "wave"));
-    expect(wave).toContain("120");
     expect(wave).not.toContain("150");
     expect(JSON.stringify({ experience, projects, profile })).not.toContain("650-921");
   });

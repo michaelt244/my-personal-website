@@ -48,7 +48,7 @@ export function HonorsAndStack() {
         </div>
 
         <div>
-          <h2 className="text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-5xl">Tools</h2>
+          <h2 className="text-4xl font-semibold leading-none tracking-[-0.01em] sm:text-5xl">Tech stack</h2>
           <dl className="mt-8">
             {skills.map((g) => (
               <div

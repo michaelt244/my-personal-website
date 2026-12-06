@@ -699,10 +699,10 @@ const catchScene: Scene = {
 const bobathon: Scene = {
   size: [11, 8],
   blocks: [
-    { id: "ide", at: [0.3, 3], size: [1.3, 1.3, 0.5], label: "VS Code", sub: "developer asks" },
+    { id: "ide", at: [0.3, 3], size: [1.3, 1.3, 0.5], label: "VS Code", sub: "Bob session" },
     { id: "mcp", at: [3.6, 2.9], size: [1.6, 1.6, 1.2], label: "MCP server", sub: "FastAPI" },
-    { id: "cache", at: [7.6, 0.4], size: [1.5, 1.3, 0.7], label: "Cache", sub: "repeat questions", tone: "signal" },
-    { id: "kb", at: [7.6, 4.6], size: [1.8, 1.8, 1.6], label: "Knowledge base", sub: "everything else", labelAt: "right" },
+    { id: "cache", at: [7.6, 0.4], size: [1.5, 1.3, 0.7], label: "Seen before", sub: "similarity + regex", tone: "signal" },
+    { id: "kb", at: [7.6, 4.6], size: [1.8, 1.8, 1.6], label: "Knowledge base", sub: "every Bob chat", labelAt: "right" },
   ],
   roads: [
     w([[0.95, 3.65], [4.4, 3.65]]),
@@ -714,36 +714,36 @@ const bobathon: Scene = {
     { path: roundTrip([[0.95, 3.65], [4.4, 3.65], [6.4, 3.65], [6.4, 5.5], [8.5, 5.5]]), count: 3, speed: 1.6, tone: "ink" },
   ],
   summary:
-    "Questions from VS Code reach an MCP server, which answers repeat questions from a cache and sends the rest to the knowledge base.",
+    "Before IBM Bob answers in VS Code, the extension asks an MCP server whether someone already solved the problem. If so, that past answer comes back as context. Every new conversation is saved for next time.",
   readouts: [
     { value: "40%", label: "of repeats from cache" },
     { value: "3rd / 158", label: "teams" },
   ],
   steps: [
     {
-      title: "Developer asks inside VS Code",
-      body: "A developer asks a question from VS Code, which reaches the knowledge base through MCP.",
+      title: "You ask Bob in VS Code",
+      body: "A developer asks IBM Bob a question. Before Bob answers, our extension sends it to an MCP server.",
       focus: ["ide", "mcp"],
       road: 0,
-      callout: "IDE -> MCP query",
+      callout: "VS Code → MCP",
     },
     {
-      title: "MCP server checks the repeat-question cache",
-      body: "Repeat questions are answered from the cache: 40% of them never reach the full knowledge base.",
+      title: "Has someone solved this before?",
+      body: "The server looks for a past conversation that matches, by similarity and simple patterns. If it finds one, Bob gets that answer as context. 40% of repeat questions were answered this way.",
       focus: ["mcp", "cache"],
       road: 1,
-      callout: "40% answered from cache",
+      callout: "Past answer reused",
     },
     {
-      title: "Novel questions hit the knowledge base",
-      body: "Questions the cache can't answer go to the knowledge base, served by FastAPI.",
+      title: "Every conversation is saved",
+      body: "New conversations go into the knowledge base, so the next person with the same problem gets the answer without digging through Slack.",
       focus: ["mcp", "kb"],
       road: 2,
-      callout: "Indexed knowledge base",
+      callout: "Saved for next time",
     },
     {
       title: "Placed 3rd out of 158 teams",
-      body: "Built at IBM Bobathon in Python, FastAPI, and TypeScript, placing 3rd overall out of 158 competing teams.",
+      body: "Built at IBM's Bobathon in Python, FastAPI and TypeScript. We placed 3rd out of 158 teams.",
       focus: ["cache", "kb"],
       road: 1,
       callout: "3rd / 158 teams",

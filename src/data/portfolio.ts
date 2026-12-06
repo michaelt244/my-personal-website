@@ -11,6 +11,8 @@ export type Experience = {
   tags: string[];
   monogram: string;
   color: string;
+  /** Before college: shown in a smaller list under the main stops. */
+  highSchool?: boolean;
 };
 
 export type Project = {
@@ -19,7 +21,8 @@ export type Project = {
   category: string;
   tagline: string;
   description: string;
-  badge: { label: string; kind: "award" | "metric" };
+  /** Hackathon placing, shown as a trophy beside the title. */
+  award?: { place: string; event: string };
   stack: string[];
   links: Link[];
   tint: "indigo" | "amber" | "teal" | "coral" | "slate";
@@ -129,10 +132,11 @@ export const experience: Experience[] = [
     tags: ["CAD", "Simulation"],
     monogram: "N",
     color: "#6366F1",
+    highSchool: true,
   },
   {
     company: "Meta",
-    role: "Software Engineering Intern",
+    role: "Meta Summer Academy",
     location: "Menlo Park, CA",
     dates: "Jun 2022 – Jul 2022",
     summary:
@@ -140,6 +144,7 @@ export const experience: Experience[] = [
     tags: ["C#", "Unity"],
     monogram: "M",
     color: "#0EA5E9",
+    highSchool: true,
   },
 ];
 
@@ -150,11 +155,11 @@ export const projects: Project[] = [
     category: "AI & Vision",
     tagline: "A camera that calls for help when someone falls",
     description:
-      "Catch watches a room through an ordinary camera. When someone falls, it calls their caregiver and sends a short medical report, all within 2 seconds.",
-    badge: { label: "🥇 1st · AWS × INRIX", kind: "award" },
+      "Catch watches a room through an ordinary camera. When someone falls, it calls their caregiver right away and sends a short report on what happened.",
+    award: { place: "1st", event: "AWS × INRIX Hackathon" },
     story: {
       why: "Falls are one of the most common ways older adults get hurt, and one of the biggest causes of death for them. We wanted something in the room that notices a fall and gets help on its own.",
-      built: "Three of us built it at the AWS × INRIX hackathon and took 1st place. A YOLOv8 pose model tracks 17 points on each person's body more than 30 times a second, a three-step check decides whether it's really a fall, and AWS places the phone call and writes the report.",
+      built: "Three of us built it at the AWS × INRIX hackathon. A pose model follows how each person's body moves, a three-step check makes sure it's really a fall and not someone sitting down, and AWS places the phone call and writes the report.",
       learned: "How to run a model in real time, and how tricky it is to tell a real fall from someone sitting down or leaning over. I also got to learn YOLO by playing with it a lot.",
     },
     stack: ["AWS", "YOLOv8", "TensorRT", "Python"],
@@ -173,9 +178,9 @@ export const projects: Project[] = [
     tagline: "Tells a blind person what's in front of them",
     description:
       "SightLine takes what a pair of Meta Ray-Ban glasses sees and says it out loud. If something dangerous shows up, like a car, the warning cuts in front of everything else.",
-    badge: { label: "<2s latency", kind: "metric" },
     story: {
-      built: "A FastAPI server gets a frame from the glasses every few seconds and has LLaVA or Gemini Flash describe it. The words reach the wearer in under 2 seconds. Skipping frames that look like the last one cut our vision calls by 60%.",
+      why: "A lot of people already wear Meta Ray-Bans. We wanted to use them to help blind people get around safely.",
+      built: "A small server gets a picture from the glasses every few seconds and has a vision model describe it. It skips pictures that look like the last one, so it doesn't keep repeating itself.",
     },
     stack: ["Python", "LLaVA", "Gemini Flash", "FastAPI"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/sightline" }],
@@ -193,10 +198,10 @@ export const projects: Project[] = [
     tagline: "A social app for sharing real moments and meeting people through what you do",
     description:
       "On Wave you join “waves” around things you actually do, like running or art, and post what's happening right now. A map shows what people are up to nearby and around the world. It's live on the App Store and Google Play.",
-    badge: { label: "10K req/day", kind: "metric" },
     story: {
       why: "Apps like Instagram and Snapchat started to feel like a performance. We wanted a place where people post real, in-the-moment things and meet new people by joining waves around what they're into.",
-      built: "I'm a co-founder and was the lead software engineer. As the only backend engineer, I rebuilt our Firebase prototype into a FastAPI, Postgres and Redis backend, then led the architecture for our six-person team. It served 120 daily users and about 10K requests a day, and feed loads dropped from 400 ms to 60 ms.",
+      built: "I'm a co-founder and was the lead software engineer. As the only backend engineer, I rebuilt our Firebase prototype into a real backend with FastAPI, Postgres and Redis, then led the architecture for the rest of the team.",
+      learned: "How to lead a team and design a real system, then deploy it to the cloud. I also learned how to put what our users needed first.",
     },
     stack: ["React Native", "Expo", "FastAPI", "Supabase Postgres", "Redis", "Docker", "Railway"],
     links: [
@@ -220,9 +225,10 @@ export const projects: Project[] = [
     tagline: "An assistant you can @mention in an iMessage group chat",
     description:
       "Tag Penguin in a group chat and it can check a calendar, read Gmail or transcribe a voice message, right inside iMessage.",
-    badge: { label: "🥇 1st · SCU Hack-a-Stack", kind: "award" },
+    award: { place: "1st", event: "SCU ACM × AI Collaborate Hack-a-Stack" },
     story: {
-      built: "iMessage has no public API, so messages go through a Mac running BlueBubbles and AppleScript, reached through a Cloudflare tunnel. Most questions go to a small, fast model, and only the hard ones move up to bigger ones, as large as 14B. It took 1st at SCU's ACM × AI Collaborate Hack-a-Stack.",
+      why: "Telegram and Discord have bots everywhere, but iMessage, where most of our real conversations happen, doesn't have one.",
+      built: "iMessage has no public API, so messages go through a Mac running BlueBubbles and AppleScript, reached through a Cloudflare tunnel. Most questions go to a small, fast model, and only the hard ones move up to a bigger one.",
     },
     stack: ["Python", "FastAPI", "LLM Routing"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/penguin" }],
@@ -237,12 +243,13 @@ export const projects: Project[] = [
     id: "bobathon",
     title: "IBM Bobathon",
     category: "AI & Backend",
-    tagline: "A knowledge base that remembers answers",
+    tagline: "Helps IBM's AI assistant reuse answers people already found",
     description:
-      "An MCP knowledge base that keeps answers it has already given. 40% of repeat questions were answered straight from its cache.",
-    badge: { label: "🥉 3rd / 158", kind: "award" },
+      "A VS Code extension that remembers how problems were solved before, so a repeat question gets answered without anyone digging through Slack.",
+    award: { place: "3rd", event: "IBM Bobathon, out of 158 teams" },
     story: {
-      built: "Built at IBM's Bobathon with Python, FastAPI, TypeScript and VS Code. We placed 3rd of 158 teams.",
+      why: "IBM is so big that almost any question has been asked before, like how to fix a cluster that keeps breaking or how to start or tear one down. The docs for that get lost, but people ask IBM Bob, IBM's internal AI assistant, all the time, so the answer is usually sitting in an old conversation.",
+      built: "We saved every Bob conversation into a knowledge base. Our VS Code extension checks it first, matching by similarity and simple patterns. If someone has already solved the problem, Bob gets that answer as context and can fix the issue on its own.",
     },
     stack: ["Python", "FastAPI", "TypeScript", "VS Code", "MCP"],
     links: [],
@@ -254,11 +261,10 @@ export const projects: Project[] = [
     category: "Concurrency",
     tagline: "Counting words on 1 core, then 8, to see how much faster it really gets",
     description:
-      "A program that counts every word in 43 MB of text files, first on one core and then split across 2, 4 and 8, and checks that every version gets the same answer.",
-    badge: { label: "4.61× on 8 isolates", kind: "metric" },
+      "A program that counts every word in a big pile of text files, first on one core and then split across 2, 4 and 8, and checks that every version gets the same answer.",
     story: {
-      why: "It was our CSEN 171 term project. My teammate and I built it to get comfortable with Dart isolates and concurrency.",
-      built: "With 8 cores the compiled version ran 4.61 times faster, short of 8 because every run waits for its slowest worker. We also wrote a small Java demo where two threads share one counter without a lock. It lost up to 979,329 of 2,000,000 additions, which is the mistake Dart isolates stop you from making.",
+      why: "It was my CSEN 171 term project. I built it to get comfortable with Dart isolates and concurrency.",
+      built: "With 8 cores it ran about 4.6 times faster, not 8, because every run waits for its slowest worker. I also wrote a small Java demo where two threads share one counter without a lock and lose a huge share of their updates, which is the mistake Dart isolates stop you from making.",
     },
     stack: ["Dart", "Isolates", "Java"],
     links: [{ label: "GitHub", href: "https://github.com/michaelt244/dart_concurrency" }],
@@ -272,22 +278,6 @@ export const projects: Project[] = [
 ];
 
 export const githubProfile: Link = { label: "More on GitHub", href: profile.github };
-
-/** Smaller builds: one line each, no scene. Facts from each repo's README. */
-export const moreProjects: { title: string; line: string; stack: string[]; href: string }[] = [
-  {
-    title: "NetOrchestrator",
-    line: "Hackathon cascade router that sends each A10 Networks infrastructure query to the smallest model able to answer it.",
-    stack: ["Python", "ChromaDB", "LLaMA", "Qwen", "MCP"],
-    href: "https://github.com/michaelt244/net-orchestrator",
-  },
-  {
-    title: "Kinetiq",
-    line: "Hackathon marketing app for local businesses: AI ad images and copy, shared campaign storage, and QR check-ins.",
-    stack: ["Next.js", "TypeScript", "Supabase", "Gemini", "Imagen"],
-    href: "https://github.com/michaelt244/kinetiq",
-  },
-];
 
 export const honors: Honor[] = [
   { title: "1st Place", detail: "AWS × INRIX Hackathon (38+ teams)", medal: "gold" },
