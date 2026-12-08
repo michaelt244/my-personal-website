@@ -69,7 +69,7 @@ export function Offline() {
   };
 
   return (
-    <Terminal title="michaelt244: ~/offline.md">
+    <Terminal title="michaelt244: ~/offline.md" name="offline">
       <div className="grid gap-8 sm:grid-cols-[minmax(0,1fr)_240px] sm:gap-12">
         <div>
           <Prompt>cat ~/offline.md</Prompt>

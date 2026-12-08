@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { profile } from "@/data/portfolio";
-import { Prompt, Terminal, TERM } from "./Terminal";
+import { closedLink, Prompt, Terminal, TERM } from "./Terminal";
 
 /**
  * "Send me a message" as a shell: write a note, press send (or Cmd/Ctrl+Enter), and a Gmail
@@ -42,7 +42,18 @@ export function ContactTerminal() {
   };
 
   return (
-    <Terminal title="michaelt244: ~/contact">
+    <Terminal
+      title="michaelt244: ~/contact"
+      name="contact"
+      closedNote={
+        <>
+          or email me at{" "}
+          <a href={`mailto:${profile.email}`} className={closedLink}>
+            {profile.email}
+          </a>
+        </>
+      }
+    >
       <form onSubmit={send} className="space-y-3">
         <Prompt>mail {profile.email}</Prompt>
         <label htmlFor={subjectId} className="flex items-baseline gap-3 font-mono text-[14px]">

@@ -19,7 +19,7 @@ import { worlds } from "./yard/worlds";
 import { World } from "./yard/World";
 import { HAS_RESUME } from "@/lib/resume";
 import { Offline } from "./Offline";
-import { Prompt, Terminal } from "./Terminal";
+import { closedLink, Prompt, Terminal } from "./Terminal";
 import { Yard } from "./yard/Yard";
 
 const termLink = `font-mono text-[14px] text-[#5CC8B8] underline decoration-[#5CC8B8]/40 underline-offset-4 hover:decoration-[#5CC8B8] ${focusRing}`;
@@ -34,7 +34,18 @@ export function Intro() {
       <h1 id="intro-name" className="sr-only">
         {profile.name}, about me
       </h1>
-      <Terminal title="michaelt244: ~">
+      <Terminal
+        title="michaelt244: ~"
+        name="about"
+        closedNote={
+          <>
+            whoami: <span className="text-ink">{profile.name}</span> · {profile.status} ·{" "}
+            <a href={`mailto:${profile.email}`} className={closedLink}>
+              {profile.email}
+            </a>
+          </>
+        }
+      >
         <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
           <div>
             <Prompt>whoami</Prompt>

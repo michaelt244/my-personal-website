@@ -11,7 +11,7 @@ const wide = "px-3 sm:min-w-[8.5rem] sm:px-5";
 /** The top banner: name on the left, where to find Michael on the right. */
 export function Navbar() {
   return (
-    <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-5 px-5 pb-2 pt-8 sm:px-8 sm:pt-10">
+    <header className="relative z-[70] mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-5 px-5 pb-2 pt-8 sm:px-8 sm:pt-10">
       <a
         href="#top"
         className={`font-mono text-[26px] font-bold leading-none tracking-[-0.02em] text-ink sm:text-[32px] ${focusRing}`}
