@@ -26,6 +26,8 @@ const FALL_DROP = 160;
 const SLIDE_MS = 320;
 /** Ease out cubic, the same curve the debris uses to ride along. */
 const EASE_OUT = "cubic-bezier(0.33, 1, 0.68, 1)";
+/** How long the rebuilt cubes take to dissolve into the real window. */
+const REVEAL_MS = 220;
 /** A colour sample read on hover is reused for the click this long after. */
 const SAMPLE_FRESH_MS = 5000;
 
@@ -60,7 +62,8 @@ function slideBelow(wrap: HTMLElement, change: () => void) {
   const jump = wrap.getBoundingClientRect().bottom - before;
   if (jump !== 0) {
     for (const el of pageBelow(wrap)) {
-      el.animate([{ transform: `translateY(${-jump}px)` }, { transform: "none" }], { duration: SLIDE_MS, easing: EASE_OUT });
+      // `translate` rather than `transform`, so transforms these elements already have are kept.
+      el.animate([{ translate: `0 ${-jump}px` }, { translate: "0 0" }], { duration: SLIDE_MS, easing: EASE_OUT });
     }
   }
   return { fromY: before + scrollBefore, shift: window.scrollY - scrollBefore, jump };
@@ -227,7 +230,8 @@ export function Terminal({
       setAnnouncement(reopenedMessage);
       return;
     }
-    // Lay the window out (invisible) so the cubes know where to land; the page below glides down.
+    // Lay the window out, see-through, so the cubes know where to land and the browser paints it
+    // now rather than when it appears; the page below glides down.
     slideBelow(wrap, () => setState("opening"));
     const el = windowRef.current;
     if (!el) return;
@@ -244,7 +248,8 @@ export function Terminal({
       setState("open");
       setAnnouncement(reopenedMessage);
     });
-    remove();
+    // The real window is now under the cubes: fading them out dissolves the mosaic into it.
+    await remove(REVEAL_MS);
   }
 
   const busy = state === "closing" || state === "opening";
@@ -261,7 +266,8 @@ export function Terminal({
         aria-label={`${name} window`}
         tabIndex={-1}
         hidden={state === "closed"}
-        className={`relative overflow-hidden rounded-[8px] border border-[#24314D] shadow-[0_18px_40px_-18px_rgba(14,23,41,0.55)] ${focusRing} ${state === "opening" ? "invisible" : ""}`}
+        inert={state === "opening"}
+        className={`relative overflow-hidden rounded-[8px] border border-[#24314D] shadow-[0_18px_40px_-18px_rgba(14,23,41,0.55)] ${focusRing} ${state === "opening" ? "opacity-0 [will-change:opacity]" : ""}`}
         style={{ background: TERM.bg, color: TERM.text }}
       >
         <div className="flex items-center gap-3 px-4 py-2.5" style={{ background: TERM.bar }}>

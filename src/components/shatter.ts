@@ -226,8 +226,8 @@ const DARK_LIFT = 0.4;
 type Renderer = {
   /** Puts the canvas on the page, sized to the window. */
   attach(): void;
-  /** Takes it off the page; the graphics context is kept for next time. */
-  detach(): void;
+  /** Fades it out over `ms`, then takes it off the page; the graphics context is kept for next time. */
+  detach(ms?: number): Promise<void>;
   /** Moves the canvas to the current scroll position; call once a frame before drawing. */
   sync(): View;
   draw(data: Float32Array, count: number, view: View): void;
@@ -304,10 +304,15 @@ function createRenderer(): Renderer | null {
     width = document.documentElement.clientWidth;
     view.height = Math.min(innerHeight + margin * 2, document.documentElement.scrollHeight);
     view.eyeX = width / 2;
-    Object.assign(canvas.style, { width: `${width}px`, height: `${view.height}px` });
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(view.height * dpr);
-    gl.viewport(0, 0, canvas.width, canvas.height);
+    Object.assign(canvas.style, { width: `${width}px`, height: `${view.height}px`, opacity: "" });
+    const w = Math.round(width * dpr);
+    const h = Math.round(view.height * dpr);
+    // Setting a canvas's size throws its buffer away even when unchanged: only on a real change.
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    }
   };
 
   return {
@@ -315,7 +320,9 @@ function createRenderer(): Renderer | null {
       fit();
       document.body.appendChild(canvas);
     },
-    detach() {
+    async detach(ms = 0) {
+      if (ms > 0) await canvas.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: "ease-out", fill: "forwards" }).finished;
+      canvas.getAnimations().forEach((a) => a.cancel());
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       canvas.remove();
     },
@@ -367,8 +374,8 @@ function acquire() {
   return renderer;
 }
 
-function release(renderer: Renderer) {
-  renderer.detach();
+async function release(renderer: Renderer, fade = 0) {
+  await renderer.detach(fade);
   spare.push(renderer);
 }
 
@@ -612,8 +619,7 @@ export function prepareDebris(sample: Sample, { angle, drop, fallSpeed }: { angl
           frameCubes.draw(renderer, view);
           if (alive > 0 || born.length > 0 || dust > 0) requestAnimationFrame(frame);
           else {
-            release(renderer);
-            resolve();
+            void release(renderer).then(resolve);
           }
         };
         requestAnimationFrame(frame);
@@ -629,11 +635,12 @@ type Returning = Piece & { x0: number; y0: number; z0: number; tx: number; ty: n
 /**
  * The reverse of the break: cubes rise from the bottom of the screen, tumbling, and land
  * flat in their places, bottom rows first. Resolves on the last frame with the finished
- * window still drawn; call the returned function once the real element is showing.
+ * window still drawn; once the real element is showing under it, call the returned
+ * function to fade the cubes out over `ms`.
  */
-export function assemble(sample: Sample): Promise<() => void> {
+export function assemble(sample: Sample): Promise<(ms?: number) => Promise<void>> {
   const renderer = acquire();
-  if (!renderer) return Promise.resolve(() => {});
+  if (!renderer) return Promise.resolve(async () => {});
   const { rect, pageLeft, pageTop } = sample;
   const width = document.documentElement.clientWidth;
   // The bottom of the screen when the rebuild starts, in page coordinates.
@@ -668,8 +675,10 @@ export function assemble(sample: Sample): Promise<() => void> {
   const frameCubes = cubes();
 
   return new Promise((resolve) => {
-    const t0 = performance.now();
+    // Timed from the first frame drawn, so a slow first frame can't make the cubes skip ahead.
+    let t0 = -1;
     const frame = (now: number) => {
+      if (t0 < 0) t0 = now;
       const elapsed = (now - t0) / 1000;
       const view = renderer.sync();
       // In the dark theme the lift fades out as pieces land, so the last frame matches the window.
@@ -689,7 +698,7 @@ export function assemble(sample: Sample): Promise<() => void> {
       }
       frameCubes.draw(renderer, view);
       if (elapsed < end) requestAnimationFrame(frame);
-      else resolve(() => release(renderer));
+      else resolve((ms = 0) => release(renderer, ms));
     };
     requestAnimationFrame(frame);
   });
