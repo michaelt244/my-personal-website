@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ArrowRight, ArrowUpRight, Maximize2, Minimize2 } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react";
 import { githubProfile, profile, projects } from "@/data/portfolio";
 import { wrapIndex } from "@/lib/carousel";
 import {
@@ -18,6 +18,8 @@ import { scenes } from "./yard/scenes";
 import { worlds } from "./yard/worlds";
 import { World } from "./yard/World";
 import { Offline } from "./Offline";
+import { copyText } from "@/lib/copy";
+import { Shell } from "./Shell";
 import { closedLink, Prompt, Terminal } from "./Terminal";
 import { Yard } from "./yard/Yard";
 
@@ -30,12 +32,7 @@ function CopyEmail() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(profile.email);
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
+    setState((await copyText(profile.email)) ? "copied" : "failed");
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setState("idle"), 1800);
   }
@@ -70,19 +67,22 @@ export function Intro() {
           </>
         }
       >
-        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12">
-          <div>
-            <Prompt>whoami</Prompt>
-            <p className="mt-3 flex items-center gap-2.5 font-mono text-[13px] text-[#9AA7B8]">
-              <LiveDot />
-              {profile.status}
-            </p>
-            <div className="mt-4 max-w-[64ch] space-y-3 text-[17px] leading-relaxed text-[#E6EBF2]">
-              {profile.about.map((para) => (
-                <p key={para}>{para}</p>
-              ))}
-            </div>
-            {/* The header already links LinkedIn, GitHub and the resume: the terminal only adds the email. */}
+        <Shell
+          bio={
+            <>
+              <p className="mt-3 flex items-center gap-2.5 font-mono text-[13px] text-[#9AA7B8]">
+                <LiveDot />
+                {profile.status}
+              </p>
+              <div className="mt-4 max-w-[64ch] space-y-3 font-sans text-[17px] leading-relaxed text-[#E6EBF2]">
+                {profile.about.map((para) => (
+                  <p key={para}>{para}</p>
+                ))}
+              </div>
+            </>
+          }
+          mail={
+            // The header already links LinkedIn, GitHub and the resume: the terminal only adds the email.
             <div className="mt-6 font-mono text-[14px]">
               <Prompt>
                 <span className="text-[#E6EBF2]">mail </span>
@@ -92,17 +92,19 @@ export function Intro() {
                 <CopyEmail />
               </Prompt>
             </div>
-          </div>
-          <Image
-            src="/me-headshot.jpg"
-            alt="Headshot of Michael"
-            width={640}
-            height={800}
-            priority
-            sizes="(min-width: 1024px) 300px, 260px"
-            className="mx-auto w-full max-w-[260px] -rotate-[1.5deg] rounded-[4px] border-4 border-[#E6EBF2] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.7)] lg:max-w-[300px]"
-          />
-        </div>
+          }
+          photo={
+            <Image
+              src="/me-headshot.jpg"
+              alt="Headshot of Michael"
+              width={640}
+              height={800}
+              priority
+              sizes="(min-width: 1024px) 300px, 260px"
+              className="mx-auto w-full max-w-[260px] -rotate-[1.5deg] rounded-[4px] border-4 border-[#E6EBF2] shadow-[0_10px_24px_-12px_rgba(0,0,0,0.7)] lg:max-w-[300px]"
+            />
+          }
+        />
       </Terminal>
       <div className="mt-6">
         <Offline />
@@ -173,6 +175,17 @@ export function Stage() {
     setMode({ kind: "overview" });
     if (focus) tabs.current[next]?.focus();
   };
+
+  // The about window's shell can open a project by name.
+  const openFromShell = useEffectEvent((id: string) => {
+    const i = projects.findIndex((p) => p.id === id);
+    if (i >= 0) select(i);
+  });
+  useEffect(() => {
+    const onPick = (e: Event) => openFromShell((e as CustomEvent<string>).detail);
+    window.addEventListener("portfolio:project", onPick);
+    return () => window.removeEventListener("portfolio:project", onPick);
+  }, []);
 
   const figureRef = useRef<HTMLElement | null>(null);
   const blockClick = useRef<ReturnType<typeof setTimeout> | undefined>(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { focusRing } from "@/lib/styles";
@@ -32,6 +32,13 @@ const REVEAL_MS = 220;
 const SAMPLE_FRESH_MS = 5000;
 
 type WindowState = "open" | "closing" | "closed" | "opening";
+
+/** What a window offers what runs inside it: a way to close it, and how often it was reopened. */
+type TerminalControls = { close: () => void; reopened: number };
+const TerminalContext = createContext<TerminalControls | null>(null);
+
+/** The window this is inside of, if any. */
+export const useTerminal = () => useContext(TerminalContext);
 
 /** A link in a closed window's note: page colours, since the note sits on the page. */
 export const closedLink = `text-ink underline decoration-line underline-offset-4 hover:decoration-ink ${focusRing}`;
@@ -108,6 +115,7 @@ export function Terminal({
   const lastSample = useRef<Sample | null>(null);
   const [state, setState] = useState<WindowState>("open");
   const [announcement, setAnnouncement] = useState("");
+  const [reopened, setReopened] = useState(0);
   const reduce = usePrefersReducedMotion();
 
   // Focus follows the swap: to reopen once the window is gone, to the window once it is back.
@@ -225,6 +233,7 @@ export function Terminal({
     if (!wrap || state !== "closed") return;
     moveFocus.current = true;
     const reopenedMessage = `The ${name} window is open again.`;
+    setReopened((n) => n + 1);
     if (reduce) {
       setState("open");
       setAnnouncement(reopenedMessage);
@@ -293,7 +302,9 @@ export function Terminal({
             {title}
           </span>
         </div>
-        <div className="px-5 py-5 sm:px-7 sm:py-6">{children}</div>
+        <div className="px-5 py-5 sm:px-7 sm:py-6">
+          <TerminalContext value={{ close, reopened }}>{children}</TerminalContext>
+        </div>
       </div>
       {(state === "closed" || state === "opening") && (
         // While the window rebuilds, this stays (invisible, out of the flow) so focus has somewhere to be.

@@ -18,6 +18,13 @@
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-label: var(--font-plex-mono), ui-monospace, monospace;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --animate-blink: blink 1.1s steps(1) infinite;
+
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
 }
 
 :root {
