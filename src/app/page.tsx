@@ -1,4 +1,5 @@
 import { Footer } from "@/components/Footer";
+import { Guestbook } from "@/components/guestbook/Guestbook";
 import { Navbar } from "@/components/Navbar";
 import { Route } from "@/components/Route";
 import { TechStack } from "@/components/TechStack";
@@ -21,6 +22,7 @@ export default function Home() {
         <Route />
         <Stage />
         <TechStack />
+        <Guestbook />
       </main>
       <Footer />
     </>

@@ -47,6 +47,25 @@
   --alert-right: #ad4324;
 
   --packet-ink: #14213d;
+
+  /* Guestbook park: grass, water, trees, rock and snow, lit like the blocks (top, left, right). */
+  --grass: #dcebd4;
+  --grass-line: #c5dbbd;
+  --grass-left: #b9cfb0;
+  --grass-right: #9fb895;
+  --water: #8fcbe8;
+  --water-hi: #c9e7f6;
+  --leaf-top: #8fd19a;
+  --leaf: #5aa469;
+  --leaf-side: #3f8a55;
+  --trunk: #8a5a3c;
+  --trunk-side: #6b4630;
+  --rock-top: #c7ced6;
+  --rock: #a7b0ba;
+  --rock-side: #8a94a0;
+  --snow: #f7f9fb;
+  --window: #3c5478;
+  --window-side: #2c3f5c;
 }
 
 .dark {
@@ -68,6 +87,25 @@
 
   --signal-ink: #6fd6c6;
   --packet-ink: #c9d4e6;
+
+  --grass: #17271f;
+  --grass-line: #213529;
+  --grass-left: #12201a;
+  --grass-right: #0e1914;
+  --water: #2a5d80;
+  --water-hi: #3f7aa3;
+  --leaf-top: #4f9a62;
+  --leaf: #3b7d4d;
+  --leaf-side: #2c6139;
+  --trunk: #6b4630;
+  --trunk-side: #4f3323;
+  --rock-top: #6b7685;
+  --rock: #566170;
+  --rock-side: #444d5a;
+  --snow: #c9d3df;
+  /* Offices keep their lights on after dark. */
+  --window: #f3d27a;
+  --window-side: #d9b65e;
 }
 
 @layer base {
