@@ -140,9 +140,9 @@ export function Builder({ open, onClose, onAdded }: { open: boolean; onClose: ()
         </div>
 
         <div className="mt-6 grid gap-8 md:grid-cols-[260px_minmax(0,1fr)]">
-          {/* The preview stays in view while the choices scroll past. */}
-          <div className="flex flex-col items-center gap-4 md:sticky md:top-0 md:self-start">
-            <svg viewBox={`${PREVIEW.x} ${PREVIEW.y} ${PREVIEW.w} ${PREVIEW.h}`} className="h-72 w-full max-w-[260px]" role="img" aria-label="Your figure">
+          {/* The preview stays in view while the choices scroll past: a strip pinned to the top on phones, a column beside them on wider screens. */}
+          <div className="sticky top-0 z-10 -mx-5 -mt-2 flex items-center gap-4 border-b border-line bg-ground px-5 py-2 sm:-mx-7 sm:px-7 md:mx-0 md:mt-0 md:flex-col md:self-start md:border-0 md:px-0 md:py-0">
+            <svg viewBox={`${PREVIEW.x} ${PREVIEW.y} ${PREVIEW.w} ${PREVIEW.h}`} className="h-32 w-auto shrink-0 md:h-72 md:w-full md:max-w-[260px]" role="img" aria-label="Your figure">
               <g strokeLinejoin="round">
                 <polygon points={tile.left} fill="var(--block-left)" stroke="var(--edge)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
                 <polygon points={tile.right} fill="var(--block-right)" stroke="var(--edge)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
@@ -150,7 +150,7 @@ export function Builder({ open, onClose, onAdded }: { open: boolean; onClose: ()
               </g>
               <Minifig figure={figure} />
             </svg>
-            <button type="button" onClick={() => setFigure(randomFigure())} className={`${secondaryButton} w-full max-w-[260px]`}>
+            <button type="button" onClick={() => setFigure(randomFigure())} className={`${secondaryButton} flex-1 md:w-full md:max-w-[260px] md:flex-none`}>
               Shuffle
             </button>
           </div>
@@ -247,10 +247,11 @@ export function Builder({ open, onClose, onAdded }: { open: boolean; onClose: ()
               <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden className="absolute -left-[9999px] size-px opacity-0" />
             </div>
 
-            <p id="builder-error" role="alert" className="min-h-5 text-[14px] text-[#c8443a] dark:text-[#f08a6b]">
+            <p id="builder-error" role="alert" className="min-h-5 text-[14px] text-[#a93a31] dark:text-[#f08a6b]">
               {error?.text}
             </p>
-            <div className="flex flex-wrap gap-3">
+            {/* Pinned to the bottom on phones, so joining never means scrolling back down. */}
+            <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap gap-3 border-t border-line bg-ground px-5 py-3 sm:-mx-7 sm:px-7 md:static md:mx-0 md:border-0 md:p-0">
               <button type="submit" disabled={sending} className={`${primaryButton} disabled:opacity-60`}>
                 {sending ? "Joining..." : "Join the park"}
               </button>
