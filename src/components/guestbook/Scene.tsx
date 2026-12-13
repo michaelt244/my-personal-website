@@ -41,6 +41,8 @@ export const Scene = memo(function Scene({
 }) {
   const [active, setActive] = useState<number | null>(null);
   const [focusId, setFocusId] = useState<number | null>(null);
+  // Whether a figure holds keyboard focus right now: its bubble stays up and the key hint shows.
+  const [focused, setFocused] = useState(false);
   const reduce = usePrefersReducedMotion();
   const refs = useRef(new Map<number, SVGGElement>());
   const capacity = world.spots.length;
@@ -101,6 +103,10 @@ export const Scene = memo(function Scene({
   function onKey(e: KeyboardEvent<SVGGElement>, id: number) {
     const ways: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
     let to: number | undefined;
+    if (e.key === "Escape") {
+      e.currentTarget.blur();
+      return;
+    }
     if (e.key === "Home") to = order[0];
     else if (e.key === "End") to = order[order.length - 1];
     else if (ways[e.key]) {
@@ -126,7 +132,7 @@ export const Scene = memo(function Scene({
     if (to !== undefined) refs.current.get(to)?.focus();
   }
 
-  const shownId = active ?? greeting;
+  const shownId = active ?? (focused ? focusId : null) ?? greeting;
   const shown = placed.find((p) => p.entry.id === shownId);
   const bubbleAt = shown && iso([shown.x, shown.y]);
   // Near the top edge the bubble would be cut off above the figure, so it hangs below the feet.
@@ -154,12 +160,20 @@ export const Scene = memo(function Scene({
           className={`cursor-pointer outline-none transition-opacity duration-200 ${inFront ? "opacity-30" : ""}`}
           onPointerEnter={(e) => e.pointerType === "mouse" && setActive(entry.id)}
           onPointerLeave={(e) => e.pointerType === "mouse" && setActive((a) => (a === entry.id ? null : a))}
-          onClick={() => setActive((a) => (a === entry.id ? null : entry.id))}
-          onFocus={() => {
-            setFocusId(entry.id);
+          // A click selects the figure and hands it focus, which some browsers skip for SVG.
+          onClick={(e) => {
+            e.currentTarget.focus();
             setActive(entry.id);
           }}
-          onBlur={() => setActive((a) => (a === entry.id ? null : a))}
+          onFocus={() => {
+            setFocusId(entry.id);
+            setFocused(true);
+            setActive(entry.id);
+          }}
+          onBlur={() => {
+            setFocused(false);
+            setActive((a) => (a === entry.id ? null : a));
+          }}
           onKeyDown={(e) => onKey(e, entry.id)}
         >
           <g transform={`translate(${at.x} ${at.y})`}>
@@ -198,6 +212,14 @@ export const Scene = memo(function Scene({
           />
         )}
       </svg>
+      {focused && (
+        <p
+          aria-hidden
+          className="pointer-events-none absolute bottom-2 left-2 rounded-[3px] border border-edge bg-ground/90 px-2 py-1 font-mono text-[11px] text-ink-2"
+        >
+          arrow keys walk to the next visitor · esc to step out
+        </p>
+      )}
 
       {status !== "ready" || placed.length === 0 ? (
         <p className="pointer-events-none absolute inset-x-0 top-[46%] text-center font-mono text-[13px] text-ink-2">
