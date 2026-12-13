@@ -1,6 +1,6 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, memo, useEffect, useMemo, useRef, useState } from "react";
 import type { Entry } from "@/lib/guestbook";
 import { iso } from "@/lib/iso";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
@@ -20,7 +20,7 @@ export type Status = "loading" | "ready" | "down";
  * A park with everyone's figures standing in it. Hover, tap or arrow through the figures to
  * read their messages. Used for the park on the page and for the world you can explore.
  */
-export function Scene({
+export const Scene = memo(function Scene({
   world,
   entries,
   status,
@@ -180,4 +180,4 @@ export function Scene({
       )}
     </div>
   );
-}
+});
