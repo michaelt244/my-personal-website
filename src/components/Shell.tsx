@@ -384,7 +384,6 @@ export function Shell({ bio, mail, photo }: { bio: ReactNode; mail: ReactNode; p
               <span style={{ color: TERM.prompt }}>michaelt244</span>
               <span style={{ color: TERM.dim }}> ~ $ </span>
             </span>
-            <span className="sr-only">Type a command, or slash for a list</span>
             <span className="relative flex min-w-0 flex-1">
               <input
                 ref={input}
@@ -393,6 +392,8 @@ export function Shell({ bio, mail, photo }: { bio: ReactNode; mail: ReactNode; p
                 onKeyDown={onKey}
                 maxLength={120}
                 role="combobox"
+                // A label on the input itself, not hidden text, so copying the shell never picks it up.
+                aria-label="Type a command, or slash for a list"
                 aria-expanded={menuOpen}
                 aria-controls="shell-menu"
                 aria-autocomplete="list"
