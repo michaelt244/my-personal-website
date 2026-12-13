@@ -425,9 +425,13 @@ export function Shell({ bio, mail, photo }: { bio: ReactNode; mail: ReactNode; p
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => submit(name)}
                     onMouseEnter={() => setPick(i)}
-                    className="flex cursor-pointer gap-4 rounded-[2px] px-2 py-0.5"
-                    style={i === picked ? { background: TERM.prompt, color: TERM.bg } : { color: TERM.text }}
+                    className="flex cursor-pointer gap-4 py-px"
+                    style={{ color: i === picked ? TERM.prompt : TERM.text }}
                   >
+                    {/* Like a real CLI menu: the chosen row is marked by colour and a pointer, not a filled bar. */}
+                    <span aria-hidden className="-mr-2 w-3 shrink-0">
+                      {i === picked ? "›" : ""}
+                    </span>
                     <span className="w-28 shrink-0">{name}</span>
                     <span style={i === picked ? undefined : { color: TERM.dim }}>{summary}</span>
                   </li>
