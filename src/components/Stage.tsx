@@ -17,12 +17,36 @@ import { LiveDot } from "./LiveDot";
 import { scenes } from "./yard/scenes";
 import { worlds } from "./yard/worlds";
 import { World } from "./yard/World";
-import { HAS_RESUME } from "@/lib/resume";
 import { Offline } from "./Offline";
 import { closedLink, Prompt, Terminal } from "./Terminal";
 import { Yard } from "./yard/Yard";
 
 const termLink = `font-mono text-[14px] text-[#5CC8B8] underline decoration-[#5CC8B8]/40 underline-offset-4 hover:decoration-[#5CC8B8] ${focusRing}`;
+
+/** Copies the email address, for visitors whose mail link would open an app they don't use. */
+function CopyEmail() {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setState("idle"), 1800);
+  }
+
+  return (
+    <button type="button" onClick={copy} className={`text-[#9AA7B8] hover:text-[#E6EBF2] ${focusRing}`}>
+      <span aria-live="polite">[{state === "copied" ? "copied" : state === "failed" ? "copy failed" : "copy"}]</span>
+      <span className="sr-only"> email address</span>
+    </button>
+  );
+}
 
 export function Intro() {
   return (
@@ -58,40 +82,15 @@ export function Intro() {
                 <p key={para}>{para}</p>
               ))}
             </div>
-            <div className="mt-6">
-              <Prompt>ls ./links</Prompt>
-              <p className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-                {HAS_RESUME && (
-                  <a
-                    href={profile.resume}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={termLink}
-                  >
-                    resume.pdf
-                    <span className="sr-only"> (opens in new tab)</span>
-                  </a>
-                )}
-                <a
-                  href={profile.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={termLink}
-                >
-                  github<span className="sr-only"> (opens in new tab)</span>
-                </a>
-                <a
-                  href={profile.linkedin}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={termLink}
-                >
-                  linkedin<span className="sr-only"> (opens in new tab)</span>
-                </a>
+            {/* The header already links LinkedIn, GitHub and the resume: the terminal only adds the email. */}
+            <div className="mt-6 font-mono text-[14px]">
+              <Prompt>
+                <span className="text-[#E6EBF2]">mail </span>
                 <a href={`mailto:${profile.email}`} className={termLink}>
                   {profile.email}
-                </a>
-              </p>
+                </a>{" "}
+                <CopyEmail />
+              </Prompt>
             </div>
           </div>
           <Image
