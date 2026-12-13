@@ -4,11 +4,12 @@ import postgres from "postgres";
 import { type Entry, type Field, parseFigure } from "./guestbook";
 
 /**
- * The guestbook's storage: one Postgres table. Locally that is a Docker Postgres, live it is
- * Neon (connected through Vercel, which sets DATABASE_URL). Server only.
+ * The guestbook's storage: one Postgres table. Locally that is a Docker Postgres (DATABASE_URL
+ * in .env.local); live it is Neon, connected through Vercel's integration, which names its
+ * variables with the GUESTBOOK_ prefix. Server only.
  */
 
-const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
+const url = process.env.GUESTBOOK_DATABASE_URL ?? process.env.DATABASE_URL;
 
 /** How many figures the page loads: enough to fill the explorable world. */
 export const SHOWN = 150;
