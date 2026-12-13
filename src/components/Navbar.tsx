@@ -3,6 +3,7 @@ import { HAS_RESUME } from "@/lib/resume";
 import { focusRing, primaryButton, secondaryButton } from "@/lib/styles";
 import { GithubIcon } from "./GithubIcon";
 import { LinkedinIcon } from "./LinkedinIcon";
+import { ScrambleText } from "./ScrambleText";
 import { ThemeToggle } from "./ThemeToggle";
 
 /** Banner-style buttons: wide, equal width, each on its offset shadow. */
@@ -16,7 +17,7 @@ export function Navbar() {
         href="#top"
         className={`font-mono text-[26px] font-bold leading-none tracking-[-0.02em] text-ink sm:text-[32px] ${focusRing}`}
       >
-        Michael Tiburcio
+        <ScrambleText text={profile.name} />
       </a>
       <nav aria-label="Links" className="flex flex-wrap items-center gap-2.5 sm:gap-4">
         <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" className={`${primaryButton} ${wide}`}>
