@@ -64,7 +64,6 @@ function help(): Result {
       ...SLASH.map((c): Line => [{ text: c.name.padEnd(pad), tone: "accent", run: c.name }, { text: c.summary, tone: "dim" }]),
       say(""),
       [{ text: "also ", tone: "dim" }, { text: "ls  cd  open  cat  whoami  pwd  echo  history  date" }],
-      say("a few commands aren't listed. try some.", "dim"),
     ],
   };
 }
