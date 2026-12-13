@@ -122,15 +122,25 @@ function ball(): ReactNode[] {
 
 /* Pets and a robotaxi. */
 
+/** A small orange critter: a wide body, arms out to each side, four legs at the corners. */
 function claudePet(): ReactNode[] {
   const body = "#d97757";
-  const legs = [0.7, 0.8, 0.96, 1.04].map((lx, i) => box(`clawdLeg${i}`, [lx, lx + 0.05], [i % 2 ? 0.28 : 0.5, i % 2 ? 0.34 : 0.56], [0, 0.07], tint(body, -0.25)));
+  const dark = tint(body, -0.25);
+  const leg = (x: number, y: number, i: number) => box(`clawdLeg${i}`, [x, x + 0.06], [y, y + 0.06], [0, 0.12], dark);
+  const eye = (x: number) => face(`clawdEye${x}`, [[x, 0.562, 0.24], [x + 0.045, 0.562, 0.24], [x + 0.045, 0.562, 0.35], [x, 0.562, 0.35]], DARK, { stroke: "none" });
+  const shadow = iso([0.88, 0.46, 0]);
   return [
-    ...legs,
-    box("clawdBody", [0.66, 1.1], [0.25, 0.6], [0.07, 0.36], body),
-    box("clawdArm", [1.1, 1.15], [0.37, 0.48], [0.17, 0.25], body),
-    face("clawdEyeL", [[0.79, 0.602, 0.2], [0.82, 0.602, 0.2], [0.82, 0.602, 0.29], [0.79, 0.602, 0.29]], DARK, { stroke: "none" }),
-    face("clawdEyeR", [[0.94, 0.602, 0.2], [0.97, 0.602, 0.2], [0.97, 0.602, 0.29], [0.94, 0.602, 0.29]], DARK, { stroke: "none" }),
+    <ellipse key="clawdShadow" cx={shadow.x} cy={shadow.y} rx={17} ry={7} fill={DARK} opacity={0.14} />,
+    // The far legs and arm first, then the body, then what stands in front of it.
+    leg(0.64, 0.34, 0),
+    leg(1.08, 0.34, 1),
+    box("clawdArmL", [0.5, 0.6], [0.41, 0.5], [0.22, 0.31], body),
+    box("clawdBody", [0.6, 1.16], [0.34, 0.56], [0.12, 0.44], body),
+    leg(0.64, 0.5, 2),
+    leg(1.08, 0.5, 3),
+    box("clawdArmR", [1.16, 1.26], [0.41, 0.5], [0.22, 0.31], body),
+    eye(0.76),
+    eye(0.95),
   ];
 }
 

@@ -200,8 +200,13 @@ export function cleanText(text: string) {
     .trim();
 }
 
-/** The guestbook is for saying hi, not for advertising: no links of any kind. */
-const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|xyz|ru|co|gg|me|app|dev|ly|link|site|shop)\b)/i;
+/**
+ * The guestbook is for saying hi, not for advertising. Messages are plain text, never links,
+ * but anything that reads as one is still turned away: an address with http or www, a domain
+ * followed by a path, or a domain on an ending spammers favour. Bare names engineers use for
+ * their tools (socket.io, vercel.app, github.io) are fine.
+ */
+const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.[a-z]{2,}\/\S|\b[a-z0-9-]+\.(ru|cn|shop|site|link|ly|top|click|xyz|biz|info|online|store|buzz|win|loan)\b)/i;
 
 export type Field = "name" | "message" | "figure";
 export type Parsed =

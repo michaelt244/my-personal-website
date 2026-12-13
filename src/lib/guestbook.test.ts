@@ -27,10 +27,15 @@ describe("parseEntry", () => {
     expect(parseEntry({ ...ok, name: 42 })).toMatchObject({ ok: false, field: "name" });
   });
   it("turns away links", () => {
-    for (const message of ["see https://x.co", "go to www.spam.net", "cheap.shop deals"]) {
+    for (const message of ["see https://x.co", "go to www.spam.net", "cheap.shop deals", "visit mysite.com/promo", "free-stuff.ru now"]) {
       expect(parseEntry({ ...ok, message })).toMatchObject({ ok: false, field: "message" });
     }
     expect(parseEntry({ ...ok, message: "I love node.js and next.js" })).toMatchObject({ ok: true });
+  });
+  it("lets engineers name their tools", () => {
+    for (const message of ["socket.io is great", "deployed on vercel.app", "my blog is on github.io", "built with deno.dev"]) {
+      expect(parseEntry({ ...ok, message })).toMatchObject({ ok: true });
+    }
   });
   it("rejects a figure with unknown parts", () => {
     expect(parseEntry({ ...ok, figure: { hair: "x" } })).toMatchObject({ ok: false, field: "figure" });

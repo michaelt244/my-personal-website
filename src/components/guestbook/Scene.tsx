@@ -66,7 +66,19 @@ export const Scene = memo(function Scene({
     [layout, world, capacity],
   );
   const scenery = useMemo(() => scenerySprites(world), [world]);
-  const order = useMemo(() => placed.map((p) => p.entry.id), [placed]);
+  // Where each figure stands on screen, and the order they read in: top to bottom, left to right.
+  const screen = useMemo(() => new Map(placed.map((p) => [p.entry.id, iso([p.x, p.y])])), [placed]);
+  const order = useMemo(
+    () =>
+      placed
+        .map((p) => p.entry.id)
+        .sort((a, b) => {
+          const pa = screen.get(a)!;
+          const pb = screen.get(b)!;
+          return Math.abs(pa.y - pb.y) > 20 ? pa.y - pb.y : pa.x - pb.x;
+        }),
+    [placed, screen],
+  );
   const tabStop = focusId !== null && order.includes(focusId) ? focusId : order[0];
 
   // A new figure drops in.
@@ -85,13 +97,33 @@ export const Scene = memo(function Scene({
     }
   }, [added, reduce]);
 
+  /** Arrow keys move to the nearest figure that way on screen; Home and End to the first and last. */
   function onKey(e: KeyboardEvent<SVGGElement>, id: number) {
-    const i = order.indexOf(id);
-    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    const to = e.key === "Home" ? 0 : e.key === "End" ? order.length - 1 : step ? (i + step + order.length) % order.length : -1;
-    if (to < 0) return;
+    const ways: Record<string, [number, number]> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+    let to: number | undefined;
+    if (e.key === "Home") to = order[0];
+    else if (e.key === "End") to = order[order.length - 1];
+    else if (ways[e.key]) {
+      const [wx, wy] = ways[e.key];
+      const from = screen.get(id)!;
+      let best = Infinity;
+      for (const [other, p] of screen) {
+        const dx = p.x - from.x;
+        const dy = p.y - from.y;
+        const along = dx * wx + dy * wy;
+        if (other === id || along <= 4) continue;
+        // Straight ahead beats off to the side.
+        const score = along + 2 * Math.abs(dx * wy - dy * wx);
+        if (score < best) {
+          best = score;
+          to = other;
+        }
+      }
+      // Nothing further that way: stay put, but still keep the page from scrolling.
+      to ??= id;
+    } else return;
     e.preventDefault();
-    refs.current.get(order[to])?.focus();
+    if (to !== undefined) refs.current.get(to)?.focus();
   }
 
   const shownId = active ?? greeting;
@@ -152,6 +184,19 @@ export const Scene = memo(function Scene({
       <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="block h-auto w-full" role="list" aria-label={label}>
         <Ground world={world} />
         {sprites.map((s) => (s.key.startsWith("figure") ? s.node : <g key={s.key} aria-hidden>{s.node}</g>))}
+        {/* A marker over the selected figure, drawn above everything so nothing can hide it. */}
+        {bubbleAt && (
+          <path
+            aria-hidden
+            className="pointer-events-none"
+            d={`M${bubbleAt.x - 5} ${bubbleAt.y + FIGURE_TOP * SCALE - 22} h10 l-5 7 z`}
+            fill="var(--ink)"
+            stroke="var(--edge)"
+            strokeWidth={1.2}
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        )}
       </svg>
 
       {status !== "ready" || placed.length === 0 ? (
@@ -168,7 +213,7 @@ export const Scene = memo(function Scene({
           className={`pointer-events-none absolute z-10 w-max max-w-[min(240px,70vw)] -translate-x-1/2 ${below ? "" : "-translate-y-full"} rounded-[3px] border border-ink bg-ground px-3 py-2 shadow-[3px_3px_0_var(--ink)]`}
           style={{
             left: `${Math.min(92, Math.max(8, ((bubbleAt.x - view.x) / view.w) * 100))}%`,
-            top: below ? `calc(${((bubbleAt.y - view.y) / view.h) * 100}% + 10px)` : `calc(${headTop * 100}% - 4px)`,
+            top: below ? `calc(${((bubbleAt.y - view.y) / view.h) * 100}% + 10px)` : `calc(${headTop * 100}% - 26px)`,
           }}
         >
           <p className="font-mono text-[12px] font-semibold text-ink">

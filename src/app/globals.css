@@ -88,10 +88,10 @@
   --signal-ink: #6fd6c6;
   --packet-ink: #c9d4e6;
 
-  --grass: #17271f;
-  --grass-line: #213529;
-  --grass-left: #12201a;
-  --grass-right: #0e1914;
+  --grass: #1f3629;
+  --grass-line: #2b4636;
+  --grass-left: #182b20;
+  --grass-right: #132219;
   --water: #2a5d80;
   --water-hi: #3f7aa3;
   --leaf-top: #4f9a62;
@@ -102,7 +102,7 @@
   --rock-top: #6b7685;
   --rock: #566170;
   --rock-side: #444d5a;
-  --snow: #c9d3df;
+  --snow: #9fb0c4;
   /* Offices keep their lights on after dark. */
   --window: #f3d27a;
   --window-side: #d9b65e;
