@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import type { Figure } from "@/lib/guestbook";
+import { type Figure, SKIN_TONES } from "@/lib/guestbook";
 import { iso, TILE } from "@/lib/iso";
-import { cylinder, DARK, edge, path, RX, shades, tint } from "./draw";
+import { cylinder, DARK, edge, lightness, path, RX, shades, tint } from "./draw";
 
 /**
  * The head, face and hair. The head is a cylinder facing +y; angles go round it from the
@@ -46,12 +46,18 @@ export function faceShapes(f: Figure): ReactNode[] {
   const at = (deg: number, z: number) => onHead(deg + FACE_TURN, z);
   const sw = (from: number, to: number, z: (t: number) => number, n?: number) => sweep(from + FACE_TURN, to + FACE_TURN, z, n);
   const girl = f.body === "girl";
-  const mouth = girl ? "#9c4a5a" : DARK;
+  // On the deepest skin tones dark features disappear, so the eyes get whites and the mouth
+  // and brows turn light.
+  const skin = SKIN_TONES[f.skin];
+  const deep = lightness(skin) < 0.4;
+  const mouth = girl ? (deep ? "#f0a9b5" : "#9c4a5a") : deep ? "#f4e4da" : DARK;
+  const browColor = deep ? tint(skin, 0.5) : tint(DARK, 0.15);
   const eyeZ = 1.775;
   const eye = (deg: number) => {
     const p = at(deg, eyeZ);
     return (
       <g key={`eye${deg}`}>
+        {deep && <ellipse cx={p.x} cy={p.y} rx={2.1} ry={2.4} fill="#f7f3ee" />}
         <ellipse cx={p.x} cy={p.y} rx={1.35} ry={1.75} fill={DARK} />
         <circle cx={p.x - 0.4} cy={p.y - 0.6} r={0.45} fill="#ffffff" />
       </g>
@@ -74,7 +80,7 @@ export function faceShapes(f: Figure): ReactNode[] {
       key={`brow${deg}`}
       d={path(sw(deg - 7, deg + 7, (t) => 1.85 + lift + 0.008 * Math.sin(Math.PI * t), 3))}
       fill="none"
-      stroke={tint(DARK, 0.15)}
+      stroke={browColor}
       strokeWidth={girl ? 0.7 : 1}
       strokeLinecap="round"
     />
@@ -100,9 +106,9 @@ export function faceShapes(f: Figure): ReactNode[] {
     case "glasses": {
       const lens = (deg: number) => {
         const p = at(deg, eyeZ);
-        return <ellipse key={`lens${deg}`} cx={p.x} cy={p.y} rx={3.3} ry={3} fill="#cfe6f5" fillOpacity={0.35} stroke={DARK} strokeWidth={0.9} />;
+        return <ellipse key={`lens${deg}`} cx={p.x} cy={p.y} rx={3.3} ry={3} fill="#cfe6f5" fillOpacity={deep ? 0.5 : 0.35} stroke={deep ? "#e9edf2" : DARK} strokeWidth={0.9} />;
       };
-      const bridge = <path key="bridge" d={path(sw(-9, 9, () => eyeZ + 0.01, 2))} stroke={DARK} strokeWidth={0.9} fill="none" />;
+      const bridge = <path key="bridge" d={path(sw(-9, 9, () => eyeZ + 0.01, 2))} stroke={deep ? "#e9edf2" : DARK} strokeWidth={0.9} fill="none" />;
       return [...brows(0.012), ...eyes, lens(-22), lens(22), bridge, ...cheeks, smile];
     }
     case "cool": {
@@ -112,7 +118,7 @@ export function faceShapes(f: Figure): ReactNode[] {
       const glint = sw(-30, -20, (t) => 1.83 - 0.04 * t, 2);
       return [
         ...brows(0.01),
-        <path key="shades" d={path(shape, true)} fill={DARK} />,
+        <path key="shades" d={path(shape, true)} fill={DARK} stroke={deep ? "#c9d2de" : "none"} strokeWidth={0.6} />,
         <path key="glint" d={path(glint)} stroke="#ffffff" strokeOpacity={0.7} strokeWidth={0.8} />,
         ...cheeks,
         smile,
@@ -127,7 +133,7 @@ export function faceShapes(f: Figure): ReactNode[] {
         ...brows(),
         eye(-22),
         ...(girl ? [lashes(-22)] : []),
-        <path key="wink" d={path(sw(13, 31, (t) => 1.785 + 0.02 * Math.sin(Math.PI * t), 4))} fill="none" stroke={DARK} strokeWidth={1.3} strokeLinecap="round" />,
+        <path key="wink" d={path(sw(13, 31, (t) => 1.785 + 0.02 * Math.sin(Math.PI * t), 4))} fill="none" stroke={deep ? "#f4e4da" : DARK} strokeWidth={1.3} strokeLinecap="round" />,
         ...cheeks,
         smile,
       ];
