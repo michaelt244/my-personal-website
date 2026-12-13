@@ -88,21 +88,28 @@ export async function addEntry(value: { name: string; message: string; figure: E
   await ready(sql);
 
   const hash = visitor(ip);
-  const [mine] = await sql<{ minute: number; day: number }[]>`
-    select
-      count(*) filter (where created_at > now() - interval '1 minute')::int as minute,
-      count(*)::int as day
-    from guestbook where ip_hash = ${hash} and created_at > now() - interval '1 day'`;
-  if (mine.minute >= PER_MINUTE) return { ok: false, status: 429, error: "You just posted. Give it a minute." };
-  if (mine.day >= PER_DAY) return { ok: false, status: 429, error: "That's plenty for today. Come back tomorrow." };
-  const [all] = await sql<{ hour: number }[]>`
-    select count(*)::int as hour from guestbook where created_at > now() - interval '1 hour'`;
-  if (all.hour >= PER_HOUR_TOTAL) return { ok: false, status: 429, error: "The park is packed right now. Try again later." };
-
-  const [row] = await sql<Row[]>`
-    insert into guestbook (name, message, figure, ip_hash)
-    values (${value.name}, ${value.message}, ${sql.json(value.figure)}, ${hash})
-    returning id, name, message, figure, created_at`;
+  // The limit checks and the insert run as one transaction under a lock, so a burst of posts
+  // sent at the same moment can't all pass the checks before any of them is counted.
+  const result = await sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtext('guestbook-post'))`;
+    const [mine] = await tx<{ minute: number; day: number }[]>`
+      select
+        count(*) filter (where created_at > now() - interval '1 minute')::int as minute,
+        count(*)::int as day
+      from guestbook where ip_hash = ${hash} and created_at > now() - interval '1 day'`;
+    if (mine.minute >= PER_MINUTE) return { ok: false, status: 429, error: "You just posted. Give it a minute." } as const;
+    if (mine.day >= PER_DAY) return { ok: false, status: 429, error: "That's plenty for today. Come back tomorrow." } as const;
+    const [all] = await tx<{ hour: number }[]>`
+      select count(*)::int as hour from guestbook where created_at > now() - interval '1 hour'`;
+    if (all.hour >= PER_HOUR_TOTAL) return { ok: false, status: 429, error: "The park is packed right now. Try again later." } as const;
+    const [row] = await tx<Row[]>`
+      insert into guestbook (name, message, figure, ip_hash)
+      values (${value.name}, ${value.message}, ${sql.json(value.figure)}, ${hash})
+      returning id, name, message, figure, created_at`;
+    return { ok: true, row } as const;
+  });
+  if (!result.ok) return result;
+  const row = result.row;
   const entry = toEntry(row);
   return entry ? { ok: true, entry } : { ok: false, status: 500, error: "Something went wrong. Try again." };
 }
