@@ -65,7 +65,7 @@ export function ContactTerminal() {
             onKeyDown={onSubjectKey}
             enterKeyHint="next"
             placeholder="Hi Michael"
-            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-[#8A97AD] focus-visible:underline focus-visible:decoration-[#5CC8B8] focus-visible:underline-offset-4"
+            className="min-w-0 flex-1 bg-transparent outline-none [caret-shape:block] placeholder:text-[#8A97AD]"
             style={{ color: TERM.text, caretColor: TERM.prompt }}
           />
         </label>
@@ -80,27 +80,42 @@ export function ContactTerminal() {
           onKeyDown={onBodyKey}
           rows={4}
           placeholder="Type your message here…"
-          className="block w-full resize-none bg-transparent font-mono text-[14px] leading-relaxed outline-none placeholder:text-[#8A97AD] focus-visible:ring-1 focus-visible:ring-[#5CC8B8]/40"
+          className="block w-full resize-none bg-transparent font-mono text-[14px] leading-relaxed outline-none [caret-shape:block] placeholder:text-[#8A97AD]"
           style={{ color: TERM.text, caretColor: TERM.prompt }}
         />
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#24314D] pt-3 font-mono text-[12px]" style={{ color: TERM.dim }}>
-          <span aria-live="polite">
-            {sent ? (
-              "Opening Gmail in a new tab… didn't open?"
-            ) : (
-              <span className="hidden pointer-fine:inline">Cmd/Ctrl+Enter to send ·</span>
-            )}{" "}
-            <a href={mailto} className="text-[#5CC8B8] underline underline-offset-4">
-              {sent ? "Use your mail app" : "or use your mail app"}
-            </a>
+        {/* What `mail` prints once a message is finished, then where it went. */}
+        {sent && (
+          <div aria-live="polite" className="font-mono text-[13px] leading-relaxed">
+            <p style={{ color: TERM.dim }}>EOT</p>
+            <p>
+              Opening a Gmail draft in a new tab. Didn&apos;t open?{" "}
+              <a href={mailto} className="text-[#5CC8B8] underline decoration-[#5CC8B8]/40 underline-offset-4 hover:decoration-[#5CC8B8]">
+                Use your mail app
+              </a>
+            </p>
+          </div>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 pt-1 font-mono text-[12.5px]" style={{ color: TERM.dim }}>
+          <span>
+            <span className="hidden pointer-fine:inline">⌘/ctrl ↵ sends</span>
+            {/* Once sent, the line above already offers the mail app. */}
+            {!sent && (
+              <>
+                <span className="hidden pointer-fine:inline"> · </span>
+                <a href={mailto} className="underline decoration-[#9AA7B8]/40 underline-offset-4 hover:text-[#E6EBF2] hover:decoration-current">
+                  or use your mail app
+                </a>
+              </>
+            )}
           </span>
+          {/* Terminal text rather than a filled button: bright when there is something to send. */}
           <button
             type="submit"
             disabled={!ready}
-            className="rounded-[4px] px-3 py-1.5 font-semibold text-[#0E1729] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5CC8B8]"
-            style={{ background: TERM.prompt }}
+            className="font-mono text-[13px] enabled:hover:underline enabled:hover:underline-offset-4 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5CC8B8]"
+            style={{ color: ready ? TERM.prompt : TERM.dim }}
           >
-            send in Gmail ↵
+            [ send in gmail ↵ ]
           </button>
         </div>
       </form>
