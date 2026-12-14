@@ -8,7 +8,8 @@ import type { Entry } from "@/lib/guestbook";
 
 export type Tree = { kind: "pine" | "oak"; x: number; y: number; size: number };
 export type Rock = { x: number; y: number; size: number };
-export type Pond = { x: number; y: number; rx: number; ry: number };
+/** A pond; with `dock`, a fishing dock runs out into it from the near shore. */
+export type Pond = { x: number; y: number; rx: number; ry: number; dock?: boolean };
 /** A stepped hill or mountain; each level is inset by `step` (default 0.5) on every side. */
 export type Hill = { x: number; y: number; w: number; d: number; levels: number; step?: number };
 /** An office block on the edge of the park. */
@@ -62,6 +63,8 @@ export type World = {
   /** Open lawn where nobody stands, so what lies behind it stays in view. */
   lawns?: Area[];
   houses?: House[];
+  /** A soccer pitch marked on the grass, its length along x, with a goal at each end. */
+  pitch?: Area;
 };
 
 /** A small fast seeded random number generator (mulberry32). */
@@ -89,10 +92,12 @@ function blocked(w: Omit<World, "spots" | "flowers">, x: number, y: number) {
 }
 
 /** The ground the backdrop's station and street, and the houses, take up inside the park. */
-function occupied(w: Pick<World, "D" | "backdrop" | "houses">) {
+function occupied(w: Pick<World, "D" | "backdrop" | "houses" | "pitch">) {
   const b = w.backdrop;
   return [
     ...(w.houses ?? []),
+    // The pitch and a strip round it, where the goals stand and the ball runs out.
+    ...(w.pitch ? [{ x: w.pitch.x - 0.5, y: w.pitch.y - 0.3, w: w.pitch.w + 1, d: w.pitch.d + 0.6 }] : []),
     ...(b?.station ? [{ x: b.station.x, y: 0, w: b.station.w, d: b.station.d }] : []),
     ...(b?.street ? [{ x: b.street.x, y: 0, w: b.street.w, d: w.D }] : []),
   ];
@@ -232,7 +237,7 @@ export const OPEN_WORLD: World = (() => {
     { x: 29.8, y: 9.9, w: 2.4, d: 2, floors: 5, color: "#e9edf2" },
   ];
   const ponds: Pond[] = [
-    { x: 9, y: 19, rx: 2.6, ry: 1.6 },
+    { x: 9, y: 19, rx: 2.6, ry: 1.6, dock: true },
     { x: 27.5, y: 17, rx: 2.2, ry: 1.5 },
     { x: 13.5, y: 8.4, rx: 1.6, ry: 1.1 },
   ];
@@ -248,7 +253,9 @@ export const OPEN_WORLD: World = (() => {
     { x: 26.6, y: 21.4, w: 2, d: 1.7, wall: "#f3e3c3", roof: "#5b6b4a" },
     { x: 26.7, y: 24.1, w: 1.9, d: 1.7, wall: "#cfe0e8", roof: "#8a4b3c" },
   ];
-  const taken = occupied({ D, backdrop, houses });
+  // A pitch on the open lawn west of the square, for a pickup game.
+  const pitch: Area = { x: 1.2, y: 8.6, w: 6.2, d: 4 };
+  const taken = occupied({ D, backdrop, houses, pitch });
   const clear = (x: number, y: number, room: number) =>
     // Houses keep a garden's width clear around them, so trees never crowd a front door.
     !houses.some((h) => x > h.x - room - 0.8 && x < h.x + h.w + room + 0.8 && y > h.y - room - 0.8 && y < h.y + h.d + room + 0.8) &&
@@ -289,7 +296,7 @@ export const OPEN_WORLD: World = (() => {
     rocks.push({ x, y, size: 0.18 + random() * 0.16 });
     i++;
   }
-  return { ...finish({ W, D, hills, buildings, ponds, trees, rocks, backdrop, houses }, center, random, 160, 10), backdrop, houses };
+  return { ...finish({ W, D, hills, buildings, ponds, trees, rocks, backdrop, houses, pitch }, center, random, 160, 10), backdrop, houses, pitch };
 })();
 
 /**

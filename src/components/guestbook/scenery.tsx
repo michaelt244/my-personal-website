@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { iso, points, type Vec3 } from "@/lib/iso";
 import { box, edge } from "./draw";
-import { type Building, type Hill, type House, type Pond, RAIL_DEPTH, type Rock, type Tree, type World } from "./world";
+import { type Area, type Building, type Hill, type House, type Pond, RAIL_DEPTH, type Rock, type Tree, type World } from "./world";
 
 /** The park's ground and the things standing on it, coloured by the theme's CSS variables. */
 
@@ -53,9 +53,11 @@ export function Ground({ world }: { world: World }) {
         const p = iso([f.x, f.y]);
         return <circle key={`flower${i}`} cx={p.x} cy={p.y} r={1.3} fill={f.color} stroke="var(--edge)" strokeWidth={0.5} vectorEffect="non-scaling-stroke" />;
       })}
+      {world.pitch && <Pitch pitch={world.pitch} />}
       {world.ponds.map((p, i) => (
         <PondShape key={`pond${i}`} pond={p} />
       ))}
+      {world.ponds.map((p, i) => p.dock && <Dock key={`dock${i}`} pond={p} />)}
       {world.backdrop?.street && <Street street={world.backdrop.street} D={world.D} />}
     </g>
   );
@@ -84,6 +86,82 @@ function PondShape({ pond: p }: { pond: Pond }) {
       <polyline points={points(around(p.x + p.rx * 0.1, p.y + p.ry * 0.35, p.rx * 0.3, p.ry * 0.15, 0, 10).slice(0, 5))} fill="none" stroke="var(--water-hi)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
       <ellipse cx={pad.x} cy={pad.y} rx={5} ry={2.8} fill="var(--leaf)" stroke="var(--edge)" strokeWidth={0.7} vectorEffect="non-scaling-stroke" />
       <circle cx={pad.x + 1.5} cy={pad.y - 0.8} r={1.2} fill="#e889b5" />
+    </g>
+  );
+}
+
+const plank = { top: "#c9a173", front: "#a37a4f", side: "#86613d" };
+const post = { top: "#6b4b2e", front: "#5a3e26", side: "#47311e" };
+
+/**
+ * A fishing dock out from a pond's near shore: planks on posts, a rowboat tied alongside, a
+ * bucket, and a rod leaning out over the end with its line down to a float.
+ */
+function Dock({ pond: p }: { pond: Pond }) {
+  const x0 = p.x + p.rx * 0.18;
+  const x1 = x0 + 0.6;
+  const y0 = p.y + p.ry * 0.15;
+  const y1 = p.y + p.ry + 0.5;
+  const deck = 0.16;
+  const tip = iso([x0 + 0.4, p.y - p.ry * 0.25, 1.15]);
+  const float = iso([x0 + 0.1, p.y - p.ry * 0.55, 0]);
+  return (
+    <g>
+      {[y0, (y0 + y1) / 2].flatMap((y) => [x0 + 0.04, x1 - 0.14].map((x) => box(`post${x}${y}`, [x, x + 0.1], [y, y + 0.1], [-0.05, deck], "#000000", post)))}
+      {box("deck", [x0, x1], [y0, y1], [deck - 0.06, deck], "#000000", plank)}
+      {[0.25, 0.5, 0.75].map((u) => (
+        <polyline key={`board${u}`} points={points([[x0, y0 + (y1 - y0) * u, deck], [x1, y0 + (y1 - y0) * u, deck]])} fill="none" stroke="#86613d" strokeWidth={0.8} />
+      ))}
+      {/* The rowboat, tied off the dock's side, and its seat. */}
+      {box("boat", [x0 - 0.75, x0 - 0.15], [y0 + 0.15, y0 + 1.25], [0, 0.18], "#000000", { top: "#e9edf2", front: "#2c6e66", side: "#1f5049" })}
+      {box("boatSeat", [x0 - 0.7, x0 - 0.2], [y0 + 0.6, y0 + 0.75], [0.18, 0.2], "#000000", plank)}
+      {box("bucket", [x1 - 0.24, x1 - 0.08], [y1 - 0.45, y1 - 0.29], [deck, deck + 0.18], "#9aa7b8")}
+      <polyline points={points([[x0 + 0.35, y0 + 0.35, deck], [x0 + 0.4, p.y - p.ry * 0.25, 1.15]])} fill="none" stroke="#3a3f47" strokeWidth={1.4} strokeLinecap="round" />
+      <path d={`M${tip.x} ${tip.y} Q${(tip.x + float.x) / 2 - 4} ${(tip.y + float.y) / 2 + 6} ${float.x} ${float.y}`} fill="none" stroke="var(--ink-2)" strokeWidth={0.6} opacity={0.8} />
+      <circle cx={float.x} cy={float.y - 1} r={1.8} fill="#e8693f" stroke="var(--edge)" strokeWidth={0.5} vectorEffect="non-scaling-stroke" />
+    </g>
+  );
+}
+
+/** A soccer pitch on the grass: mown stripes, the white lines, and the ball on the centre spot. */
+function Pitch({ pitch: f }: { pitch: Area }) {
+  const x1 = f.x + f.w;
+  const y1 = f.y + f.d;
+  const midX = f.x + f.w / 2;
+  const midY = f.y + f.d / 2;
+  const white = { fill: "none", stroke: "#f7f9fb", strokeWidth: 1.4, strokeLinejoin: "round" } as const;
+  const stripes = Array.from({ length: 8 }, (_, i) => f.x + (f.w / 8) * i).filter((_, i) => i % 2 === 0);
+  const box18 = (x: number, dir: 1 | -1) => points([[x, midY - 1.1], [x + dir * 1.1, midY - 1.1], [x + dir * 1.1, midY + 1.1], [x, midY + 1.1]]);
+  const ball = iso([midX, midY]);
+  return (
+    <g>
+      <polygon points={points([[f.x, f.y], [x1, f.y], [x1, y1], [f.x, y1]])} fill="var(--leaf)" opacity={0.35} stroke="none" />
+      {stripes.map((x) => (
+        <polygon key={`stripe${x}`} points={points([[x, f.y], [x + f.w / 8, f.y], [x + f.w / 8, y1], [x, y1]])} fill="var(--leaf)" opacity={0.2} stroke="none" />
+      ))}
+      <polygon points={points([[f.x, f.y], [x1, f.y], [x1, y1], [f.x, y1]])} {...white} />
+      <polyline points={points([[midX, f.y], [midX, y1]])} {...white} />
+      <polygon points={points(around(midX, midY, 0.75, 0.75))} {...white} />
+      <polyline points={box18(f.x, 1)} {...white} />
+      <polyline points={box18(x1, -1)} {...white} />
+      <circle cx={ball.x} cy={ball.y - 2} r={2.4} fill="#ffffff" stroke="var(--edge)" strokeWidth={0.7} vectorEffect="non-scaling-stroke" />
+    </g>
+  );
+}
+
+/** A goal on a pitch's end line: two posts, a crossbar and a net slanting back. */
+function goal(f: Area, end: "near" | "far", key: string): ReactNode {
+  const x = end === "far" ? f.x : f.x + f.w;
+  const back = end === "far" ? x - 0.45 : x + 0.45;
+  const midY = f.y + f.d / 2;
+  const [y0, y1] = [midY - 0.55, midY + 0.55];
+  const H = 0.62;
+  const frame = { stroke: "#f7f9fb", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", fill: "none" } as const;
+  return (
+    <g key={key}>
+      <polygon points={points([[x, y0, H], [x, y1, H], [back, y1, 0], [back, y0, 0]])} fill="#f7f9fb" opacity={0.28} stroke="var(--edge)" strokeWidth={0.5} vectorEffect="non-scaling-stroke" />
+      <polygon points={points([[x, y1, 0], [x, y1, H], [back, y1, 0]])} fill="#f7f9fb" opacity={0.22} stroke="none" />
+      <polyline points={points([[x, y0, 0], [x, y0, H], [x, y1, H], [x, y1, 0]])} {...frame} />
     </g>
   );
 }
@@ -259,6 +337,12 @@ export function scenerySprites(world: World): Sprite[] {
     ...world.trees.map((t, i) => ({ key: `tree${i}`, depth: t.x + t.y, node: tree(t, `tree${i}`) })),
     ...world.rocks.map((r, i) => ({ key: `rock${i}`, depth: r.x + r.y, node: stone(r, `rock${i}`) })),
     ...(world.houses ?? []).map((h, i) => ({ key: `house${i}`, depth: h.x + h.w / 2 + h.y + h.d / 2, node: house(h, `house${i}`) })),
+    ...(world.pitch
+      ? (["far", "near"] as const).map((end) => {
+          const f = world.pitch!;
+          return { key: `goal${end}`, depth: (end === "far" ? f.x : f.x + f.w) + f.y + f.d / 2, node: goal(f, end, `goal${end}`) };
+        })
+      : []),
     ...(world.backdrop?.station ? [{ key: "station", depth: world.backdrop.station.x + world.backdrop.station.w / 2 + world.backdrop.station.d / 2, node: stationHouse(world.backdrop.station, "station") }] : []),
   ];
 }
