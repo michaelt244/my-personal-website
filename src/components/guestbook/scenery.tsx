@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { boxFaces, iso, points, type Vec3 } from "@/lib/iso";
+import { iso, points, type Vec3 } from "@/lib/iso";
 import { box, edge } from "./draw";
-import { type Building, type Hill, type Pond, RAIL_DEPTH, type Rock, type Tree, type World } from "./world";
+import { type Building, type Hill, type House, type Pond, RAIL_DEPTH, type Rock, type Tree, type World } from "./world";
 
 /** The park's ground and the things standing on it, coloured by the theme's CSS variables. */
 
@@ -13,29 +13,38 @@ const line = { stroke: "var(--grass-line)", strokeWidth: 1, vectorEffect: "non-s
 const around = (cx: number, cy: number, rx: number, ry: number, z = 0, n = 28): Vec3[] =>
   Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * Math.PI * 2) * rx, cy + Math.sin((i / n) * Math.PI * 2) * ry, z]);
 
-/** The land behind the park, if it has a backdrop: the railway's strip and the ground beyond it. */
-function backdropPlates(world: World) {
-  const b = world.backdrop;
-  if (!b) return [];
-  return [boxFaces(0, -RAIL_DEPTH - b.land.d, -0.4, b.land.w, b.land.d, 0.4), boxFaces(0, -RAIL_DEPTH, -0.4, world.W, RAIL_DEPTH, 0.4)];
+/**
+ * The land as one piece: the park, and behind it the railway's strip and the ground the
+ * mountains stand on, which may stop short of the park's full width. Drawn as a single outline
+ * so no seam runs between the park and the track.
+ */
+function land(world: World) {
+  const { W, D, backdrop: b } = world;
+  const back = b ? -RAIL_DEPTH - b.land.d : 0;
+  const notch = b && b.land.w < W;
+  const outline: Vec3[] = notch ? [[0, back], [b.land.w, back], [b.land.w, -RAIL_DEPTH], [W, -RAIL_DEPTH], [W, D], [0, D]] : [[0, back], [W, back], [W, D], [0, D]];
+  const side = (x: number, y0: number, y1: number) => points([[x, y0, 0], [x, y1, 0], [x, y1, -0.4], [x, y0, -0.4]]);
+  return {
+    top: points(outline),
+    front: points([[0, D, 0], [W, D, 0], [W, D, -0.4], [0, D, -0.4]]),
+    right: [side(W, notch ? -RAIL_DEPTH : back, D), ...(notch ? [side(b.land.w, back, -RAIL_DEPTH)] : [])],
+    /** Where the grid starts: under the track too, so the park runs on into the railway's strip. */
+    from: b ? -RAIL_DEPTH : 0,
+  };
 }
 
 /** The grass plate, its faint grid, flowers and ponds: everything flat, drawn first. */
 export function Ground({ world }: { world: World }) {
-  const plate = boxFaces(0, 0, -0.4, world.W, world.D, 0.4);
+  const ground = land(world);
   return (
     <g aria-hidden strokeLinejoin="round">
-      {backdropPlates(world).map((p, i) => (
-        <g key={`backPlate${i}`}>
-          <polygon points={p.right} fill="var(--grass-right)" {...edge} />
-          <polygon points={p.top} fill="var(--grass)" {...edge} />
-        </g>
+      <polygon points={ground.front} fill="var(--grass-left)" {...edge} />
+      {ground.right.map((p, i) => (
+        <polygon key={`side${i}`} points={p} fill="var(--grass-right)" {...edge} />
       ))}
-      <polygon points={plate.left} fill="var(--grass-left)" {...edge} />
-      <polygon points={plate.right} fill="var(--grass-right)" {...edge} />
-      <polygon points={plate.top} fill="var(--grass)" {...edge} />
+      <polygon points={ground.top} fill="var(--grass)" {...edge} />
       {Array.from({ length: Math.ceil(world.W) - 1 }, (_, i) => (
-        <polyline key={`gx${i}`} points={points([[i + 1, 0], [i + 1, world.D]])} fill="none" {...line} />
+        <polyline key={`gx${i}`} points={points([[i + 1, ground.from], [i + 1, world.D]])} fill="none" {...line} />
       ))}
       {Array.from({ length: Math.ceil(world.D) - 1 }, (_, i) => (
         <polyline key={`gy${i}`} points={points([[0, i + 1], [world.W, i + 1]])} fill="none" {...line} />
@@ -174,31 +183,66 @@ function office(b: Building, key: string): ReactNode {
 }
 
 /**
- * The station building behind the platform: brick with tall windows, a door to the park, a
- * clock over it, and a pitched roof drawn as two stepped slabs.
+ * The station building at the end of the platform: low and light, with tall windows, a door to
+ * the park, a clock over it, and a teal roof that matches the platform's canopy.
  */
 function stationHouse(s: { x: number; w: number; d: number }, key: string): ReactNode {
   const x1 = s.x + s.w;
   const y1 = s.d;
-  const H = 1.6;
-  const brick = "#b8664a";
+  const H = 1.05;
   const glass = "var(--window)";
-  const windows: ReactNode[] = [];
-  for (let u = s.x + 0.45; u < x1 - 0.5; u += 0.75) {
-    if (Math.abs(u + 0.15 - (s.x + s.w / 2)) < 0.5) continue;
-    windows.push(<polygon key={`${key}w${u}`} points={points([[u, y1, 0.35], [u + 0.32, y1, 0.35], [u + 0.32, y1, 1.15], [u, y1, 1.15]])} fill={glass} {...edge} />);
-  }
   const door = s.x + s.w / 2;
-  const clock = iso([door, y1, 1.38]);
+  const windows: ReactNode[] = [];
+  for (const u of [s.x + 0.35, door + 0.5]) {
+    windows.push(<polygon key={`${key}w${u}`} points={points([[u, y1, 0.3], [u + 0.45, y1, 0.3], [u + 0.45, y1, 0.85], [u, y1, 0.85]])} fill={glass} {...edge} />);
+  }
+  const clock = iso([door, y1, 1.24]);
   return (
     <g key={key}>
-      {box(`${key}body`, [s.x, x1], [0.1, y1], [0, H], brick)}
+      {box(`${key}body`, [s.x, x1], [0.1, y1], [0, H], "#e9edf2")}
+      {box(`${key}plinth`, [s.x - 0.02, x1 + 0.02], [0.08, y1 + 0.02], [0, 0.14], "#9aa7b8")}
       {windows}
-      <polygon points={points([[door - 0.28, y1, 0], [door + 0.28, y1, 0], [door + 0.28, y1, 1.1], [door - 0.28, y1, 1.1]])} fill={glass} {...edge} />
-      <ellipse cx={clock.x} cy={clock.y} rx={7} ry={8} fill="#f3f5f8" {...edge} />
-      <path d={`M${clock.x} ${clock.y} v-5 M${clock.x} ${clock.y} l4 2`} stroke="#1b1f2a" strokeWidth={1.2} strokeLinecap="round" fill="none" />
-      {box(`${key}eave`, [s.x - 0.12, x1 + 0.12], [0, y1 + 0.14], [H, H + 0.14], "#3a4a5c")}
-      {box(`${key}roof`, [s.x + 0.2, x1 - 0.2], [0.25, y1 - 0.2], [H + 0.14, H + 0.5], "#3a4a5c")}
+      <polygon points={points([[door - 0.25, y1, 0], [door + 0.25, y1, 0], [door + 0.25, y1, 0.9], [door - 0.25, y1, 0.9]])} fill={glass} {...edge} />
+      {box(`${key}roof`, [s.x - 0.15, x1 + 0.15], [-0.05, y1 + 0.15], [H, H + 0.12], "#2c6e66")}
+      {box(`${key}gable`, [door - 0.45, door + 0.45], [y1 - 0.12, y1 + 0.02], [H + 0.12, H + 0.45], "#e9edf2")}
+      <ellipse cx={clock.x} cy={clock.y} rx={6} ry={7} fill="#f3f5f8" {...edge} />
+      <path d={`M${clock.x} ${clock.y} v-4 M${clock.x} ${clock.y} l3.5 1.8`} stroke="#1b1f2a" strokeWidth={1.1} strokeLinecap="round" fill="none" />
+    </g>
+  );
+}
+
+/**
+ * A house: walls, windows, a front door facing the street (+x), a pitched roof running along
+ * x with its gable over the door, a chimney, and a strip of garden by the door.
+ */
+function house(h: House, key: string): ReactNode {
+  const x1 = h.x + h.w;
+  const y1 = h.y + h.d;
+  const eave = 1.05;
+  const ridge = eave + h.d * 0.36;
+  const mid = h.y + h.d / 2;
+  const glass = "var(--window)";
+  const o = 0.1;
+  return (
+    <g key={key}>
+      {box(`${key}walls`, [h.x, x1], [h.y, y1], [0, eave], h.wall)}
+      {/* Windows on the side facing the viewer, a door and a window on the street end. */}
+      {[0.3, 1.1].map((u) => (
+        <polygon key={`${key}w${u}`} points={points([[h.x + u, y1, 0.42], [h.x + u + 0.42, y1, 0.42], [h.x + u + 0.42, y1, 0.8], [h.x + u, y1, 0.8]])} fill={glass} {...edge} />
+      ))}
+      <polygon points={points([[x1, mid + 0.1, 0], [x1, mid + 0.5, 0], [x1, mid + 0.5, 0.75], [x1, mid + 0.1, 0.75]])} fill={h.roof} {...edge} />
+      <polygon points={points([[x1, h.y + 0.25, 0.42], [x1, mid - 0.1, 0.42], [x1, mid - 0.1, 0.8], [x1, h.y + 0.25, 0.8]])} fill={glass} {...edge} />
+      {/* The roof: the far slope, the near slope, then the gable end over the door. */}
+      <polygon points={points([[h.x - o, h.y - o, eave], [x1 + o, h.y - o, eave], [x1 + o, mid, ridge], [h.x - o, mid, ridge]])} fill={h.roof} {...edge} />
+      {box(`${key}chimney`, [h.x + 0.35, h.x + 0.6], [h.y + 0.25, h.y + 0.5], [eave + 0.1, ridge + 0.3], "#9a5b45")}
+      <polygon points={points([[h.x - o, mid, ridge], [x1 + o, mid, ridge], [x1 + o, y1 + o, eave], [h.x - o, y1 + o, eave]])} fill={h.roof} filter="brightness(1.15)" {...edge} />
+      <polygon points={points([[x1, h.y, eave], [x1, y1, eave], [x1, mid, ridge]])} fill={h.wall} {...edge} />
+      {/* A little garden by the door: a hedge and a few flowers. */}
+      {box(`${key}hedge`, [x1 + 0.12, x1 + 0.32], [h.y + 0.1, mid - 0.05], [0, 0.28], "#000000", leaf)}
+      {[0.2, 0.45, 0.7].map((u, i) => {
+        const p = iso([x1 + 0.22, mid + 0.65 + u * 0.4]);
+        return <circle key={`${key}f${u}`} cx={p.x} cy={p.y} r={1.6} fill={["#e889b5", "#e8b13f", "#ffffff"][i]} stroke="var(--edge)" strokeWidth={0.5} vectorEffect="non-scaling-stroke" />;
+      })}
     </g>
   );
 }
@@ -214,6 +258,7 @@ export function scenerySprites(world: World): Sprite[] {
     ...world.buildings.map((b, i) => ({ key: `office${i}`, depth: b.x + b.w / 2 + b.y + b.d / 2, node: office(b, `office${i}`) })),
     ...world.trees.map((t, i) => ({ key: `tree${i}`, depth: t.x + t.y, node: tree(t, `tree${i}`) })),
     ...world.rocks.map((r, i) => ({ key: `rock${i}`, depth: r.x + r.y, node: stone(r, `rock${i}`) })),
+    ...(world.houses ?? []).map((h, i) => ({ key: `house${i}`, depth: h.x + h.w / 2 + h.y + h.d / 2, node: house(h, `house${i}`) })),
     ...(world.backdrop?.station ? [{ key: "station", depth: world.backdrop.station.x + world.backdrop.station.w / 2 + world.backdrop.station.d / 2, node: stationHouse(world.backdrop.station, "station") }] : []),
   ];
 }

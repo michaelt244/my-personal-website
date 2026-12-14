@@ -4,7 +4,6 @@ import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef } fro
 import { boxFaces, iso, TILE, type Vec3 } from "@/lib/iso";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { box, edge, face, stroke } from "./draw";
-import { hill } from "./scenery";
 import { type Backdrop, type Hill, RAIL_DEPTH, type World } from "./world";
 
 /**
@@ -119,6 +118,12 @@ function train(): ReactNode {
   );
 }
 
+/**
+ * How far inside a tunnel a vehicle waits, nose to mouth. In this view anything less than
+ * about one unit in still shows through the mouth, so it waits well back.
+ */
+const WAIT_DEPTH = 1.5;
+
 /** Where the train's group goes to put its tail at x. */
 const trainAt = (x: number) => `translate(${x * STEP_X}px, ${x * STEP_Y}px)`;
 
@@ -136,8 +141,8 @@ function Train({ backdrop, W }: { backdrop: Backdrop; W: number }) {
   const loop = useMemo(
     () => ({
       frames: [
-        { transform: trainAt(backdrop.tunnel - LENGTH - 0.2), offset: 0 },
-        { transform: trainAt(backdrop.tunnel - LENGTH - 0.2), offset: 1 - RUN_MS / PERIOD_MS },
+        { transform: trainAt(backdrop.tunnel - LENGTH - WAIT_DEPTH), offset: 0 },
+        { transform: trainAt(backdrop.tunnel - LENGTH - WAIT_DEPTH), offset: 1 - RUN_MS / PERIOD_MS },
         { transform: trainAt(W + 0.2), offset: 1 },
       ],
       // The first run comes a couple of seconds after the page opens.
@@ -147,8 +152,8 @@ function Train({ backdrop, W }: { backdrop: Backdrop; W: number }) {
   );
   useLoop(ref, loop, reduce);
 
-  // Only the open stretch of track shows the train: between the tunnel and the edge of the land.
-  const open = boxFaces(backdrop.tunnel, -RAIL_DEPTH, 0, W - backdrop.tunnel, RAIL_DEPTH, RAIL_TOP + HEIGHT + 0.2);
+  // Nothing of the train shows off the land; inside the tunnel, the portal drawn over it hides it.
+  const open = boxFaces(0, -RAIL_DEPTH, 0, W, RAIL_DEPTH, RAIL_TOP + HEIGHT + 0.2);
   return (
     <g clipPath={`url(#${clip})`}>
       <clipPath id={clip}>
@@ -156,7 +161,8 @@ function Train({ backdrop, W }: { backdrop: Backdrop; W: number }) {
         <polygon points={open.left} />
         <polygon points={open.right} />
       </clipPath>
-      <g ref={ref} style={reduce ? { transform: trainAt(parked) } : undefined}>
+      {/* Until the loop starts it waits in the tunnel, so the first paint never flashes it on the track. */}
+      <g ref={ref} style={{ transform: reduce ? trainAt(parked) : trainAt(backdrop.tunnel - LENGTH - WAIT_DEPTH) }}>
         {train()}
       </g>
     </g>
@@ -179,22 +185,63 @@ function track(W: number): ReactNode {
   );
 }
 
-/** The tunnel the train comes out of: a rock face over the track with a dark arch in it. */
-function portal(b: Backdrop): ReactNode {
-  const x = b.tunnel;
-  const arch: Vec3[] = [
-    [x, TRACK + 0.5, 0],
-    ...Array.from({ length: 9 }, (_, i): Vec3 => {
+/** Points around a tunnel mouth: an arch on a wall, given a mapping from (across, up) to the world. */
+function archPoints(at: (u: number, z: number) => Vec3, half: number, spring: number): Vec3[] {
+  return [
+    at(half, 0),
+    ...Array.from({ length: 9 }, (_, i) => {
       const a = (i / 8) * Math.PI;
-      return [x, TRACK + 0.5 * Math.cos(a), 0.78 + 0.32 * Math.sin(a)];
+      return at(half * Math.cos(a), spring + half * 0.7 * Math.sin(a));
     }),
-    [x, TRACK - 0.5, 0],
+    at(-half, 0),
   ];
+}
+
+const dark = { stroke: "var(--edge)", strokeWidth: 1, vectorEffect: "non-scaling-stroke" } as const;
+const wallFaces = { top: "var(--leaf)", front: "var(--rock-side)", side: "color-mix(in srgb, var(--rock-side) 78%, black)" };
+
+/**
+ * A foothill over the track: a rock wall tall enough for a tunnel, topped with forest and a
+ * few stepped tiers in the far mountains' style, so a tunnel reads as cut into the range.
+ * With `mouth`, the wall's +x face has the arch cut out of it, so whatever is drawn before
+ * the hill shows through the opening and nothing else of it does.
+ */
+function foothill(key: string, [x0, x1]: [number, number], wall: number, levels: number, mouth?: Vec3[]): ReactNode {
+  const y0 = -RAIL_DEPTH;
+  const end = `M${pts([[x1, y0, 0], [x1, 0, 0], [x1, 0, wall], [x1, y0, wall]]).replace(/ /g, " L")} Z`;
+  const hole = mouth ? ` M${pts(mouth).replace(/ /g, " L")} Z` : "";
+  return (
+    <g key={key}>
+      <g {...edge}>
+        <polygon points={pts([[x0, 0, 0], [x1, 0, 0], [x1, 0, wall], [x0, 0, wall]])} fill={wallFaces.front} />
+        <path d={end + hole} fillRule="evenodd" fill={wallFaces.side} />
+        <polygon points={pts([[x0, y0, wall], [x1, y0, wall], [x1, 0, wall], [x0, 0, wall]])} fill={wallFaces.top} />
+      </g>
+      {mountain({ x: x0 + 0.1, y: y0 + 0.1, w: x1 - x0 - 0.2, d: RAIL_DEPTH - 0.3, levels, step: 0.18 }, `${key}peak`, wall)}
+    </g>
+  );
+}
+
+/** The train tunnel's mouth, on the portal's face along the track. */
+const trainMouth = (b: Backdrop) => archPoints((u, z) => [b.tunnel, TRACK + u, z], 0.5, 0.78);
+
+/** The dark inside of the train tunnel, drawn before the track and the train so both show through the mouth. */
+function tunnelInside(b: Backdrop): ReactNode {
+  return face("tunnelInside", trainMouth(b), "#141922", { stroke: "none" });
+}
+
+/** The portal the train comes out of, drawn over the train so only what is out of the tunnel shows. */
+function portal(b: Backdrop): ReactNode {
+  return foothill("portal", [0, b.tunnel], 1.4, 3, trainMouth(b));
+}
+
+/** The hill at the far end of the track, which the train runs into and, in a world with a street, the bus comes out of. */
+function farHill(b: Backdrop, W: number): ReactNode {
+  const street = b.street;
   return (
     <g>
-      {box("portal", [0, x], [-RAIL_DEPTH, 0], [0, 1.4], "#000000", gravel)}
-      {box("portalTop", [0.15, x - 0.25], [-RAIL_DEPTH + 0.15, -0.2], [1.4, 1.9], "#000000", { top: "var(--grass)", front: "var(--rock)", side: "var(--rock-side)" })}
-      {face("arch", arch, "#141922", { stroke: "var(--edge)", strokeWidth: 1, vectorEffect: "non-scaling-stroke" })}
+      {foothill("farHill", [b.exit, W], street ? 1.6 : 1.3, 3)}
+      {street && face("roadArch", archPoints((u, z) => [street.x + street.w / 2 + u, 0, z], street.w / 2 - 0.05, 0.95), "#141922", dark)}
     </g>
   );
 }
@@ -224,7 +271,7 @@ const RISE = 0.6;
  * the top steps. The sides are rock throughout and a shade darker than the park's, so the
  * range sits back.
  */
-function mountain(m: Hill, key: string): ReactNode {
+function mountain(m: Hill, key: string, z0 = 0): ReactNode {
   const step = m.step ?? 0.3;
   const levels = Array.from({ length: m.levels }, (_, i) => i).filter((i) => Math.min(m.w, m.d) - i * step * 2 >= 0.5);
   const n = levels.length;
@@ -239,7 +286,7 @@ function mountain(m: Hill, key: string): ReactNode {
           `${key}${i}`,
           [m.x + i * step * (1 + skew), m.x + m.w - i * step * (1 - skew)],
           [m.y + i * step * (1 - skew), m.y + m.d - i * step * (1 + skew)],
-          [i * RISE, (i + 1) * RISE],
+          [z0 + i * RISE, z0 + (i + 1) * RISE],
           "#000000",
           { top, front: i === n - 1 ? "var(--snow)" : "var(--rock-side)", side: "color-mix(in srgb, var(--rock-side) 78%, black)" },
         );
@@ -248,7 +295,10 @@ function mountain(m: Hill, key: string): ReactNode {
   );
 }
 
-/** Everything behind the park, back to front: mountains, the tunnel, track, train, platform and the far hill. */
+/**
+ * Everything behind the park, back to front: mountains, the inside of the tunnel, track,
+ * train, the portal over them, the platform and the far hill.
+ */
 export function BackdropLayer({ world }: { world: World }) {
   const b = world.backdrop;
   if (!b) return null;
@@ -256,33 +306,12 @@ export function BackdropLayer({ world }: { world: World }) {
   return (
     <g aria-hidden>
       {mountains.map((m, i) => mountain(m, `mountain${i}`))}
-      {portal(b)}
+      {tunnelInside(b)}
       {track(world.W)}
       <Train backdrop={b} W={world.W} />
+      {portal(b)}
       {platform(b)}
-      {b.street ? farMound(b, world.W) : hill({ x: b.exit, y: -RAIL_DEPTH, w: world.W - b.exit, d: RAIL_DEPTH, levels: 3, step: 0.22 }, "farHill")}
-    </g>
-  );
-}
-
-/** The hill at the far end of the track, tall enough for the street to come out of it too. */
-function farMound(b: Backdrop, W: number): ReactNode {
-  const street = b.street!;
-  const cx = street.x + street.w / 2;
-  const half = street.w / 2 - 0.05;
-  const arch: Vec3[] = [
-    [cx - half, 0, 0],
-    ...Array.from({ length: 9 }, (_, i): Vec3 => {
-      const a = (i / 8) * Math.PI;
-      return [cx - half * Math.cos(a), 0, 0.95 + 0.35 * Math.sin(a)];
-    }),
-    [cx + half, 0, 0],
-  ];
-  return (
-    <g>
-      {box("farMound", [b.exit, W], [-RAIL_DEPTH, 0], [0, 1.6], "#000000", gravel)}
-      {box("farMoundTop", [b.exit + 0.25, W - 0.15], [-RAIL_DEPTH + 0.15, -0.2], [1.6, 2.1], "#000000", { top: "var(--grass)", front: "var(--rock)", side: "var(--rock-side)" })}
-      {face("roadArch", arch, "#141922", { stroke: "var(--edge)", strokeWidth: 1, vectorEffect: "non-scaling-stroke" })}
+      {farHill(b, world.W)}
     </g>
   );
 }
@@ -353,7 +382,7 @@ function Bus({ street, D }: { street: NonNullable<Backdrop["street"]>; D: number
   const clip = `street${useId().replace(/:/g, "")}`;
   const stopped = street.stop - BUS_LENGTH / 2;
   const loop = useMemo(() => {
-    const hidden = busAt(-BUS_LENGTH - 0.2);
+    const hidden = busAt(-BUS_LENGTH - WAIT_DEPTH);
     const gone = busAt(D + 0.2);
     return {
       frames: [
@@ -378,7 +407,7 @@ function Bus({ street, D }: { street: NonNullable<Backdrop["street"]>; D: number
         <polygon points={open.left} />
         <polygon points={open.right} />
       </clipPath>
-      <g ref={ref} style={reduce ? { transform: busAt(stopped) } : undefined}>
+      <g ref={ref} style={{ transform: busAt(reduce ? stopped : -BUS_LENGTH - WAIT_DEPTH) }}>
         {bus(x1 - 0.66, x1)}
       </g>
     </g>
