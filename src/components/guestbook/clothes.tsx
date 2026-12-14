@@ -214,6 +214,10 @@ export function torso(f: Figure, shirt: string, skin: string): ReactNode[] {
       out.push(face("zipPull", [front(0.47, 0.86), front(0.53, 0.86), front(0.53, 0.8), front(0.47, 0.8)], zip, { stroke: "none" }));
       out.push(stroke("pocketZipL", [front(0.2, 0.44), front(0.22, 0.14)], zip, 0.8));
       out.push(stroke("pocketZipR", [front(0.8, 0.44), front(0.78, 0.14)], zip, 0.8));
+      // A small tonal mark on the left chest: two peaks, no brand.
+      const mark = tint(yoke, lightness(yoke) > 0.5 ? -0.35 : 0.4);
+      out.push(face("markA", [front(0.64, 0.7), front(0.78, 0.7), front(0.71, 0.82)], mark, { stroke: "none" }));
+      out.push(face("markB", [front(0.72, 0.7), front(0.84, 0.7), front(0.78, 0.78)], tint(mark, -0.12), { stroke: "none" }));
       break;
     }
   }
