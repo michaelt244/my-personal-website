@@ -8,6 +8,9 @@ import { Explorer } from "./Explorer";
 import { Scene, type Status } from "./Scene";
 import { PARK } from "./world";
 
+/** The park on the page shows the newest few, spread out with room to breathe; the world to explore shows everyone. */
+const IN_PARK = 12;
+
 /** What this browser keeps: the ids of the figures it posted, so they show "(you)", and their edit keys. */
 const MINE_KEY = "guestbook-mine";
 const KEYS_KEY = "guestbook-keys";
@@ -130,7 +133,17 @@ export function Guestbook() {
             {notice}
           </p>
         </div>
-        <Scene world={PARK} entries={entries} status={status} mine={mine} added={added} greeting={greeting} label="Visitors standing in the park" />
+        <div>
+          <Scene world={PARK} entries={entries} status={status} mine={mine} added={added} greeting={greeting} max={IN_PARK} label={`The newest ${IN_PARK} visitors, standing in the park`} />
+          {entries.length > IN_PARK && (
+            <p className="mt-3 text-center font-mono text-[12px] text-ink-2">
+              the newest {IN_PARK} of {entries.length} ·{" "}
+              <button type="button" onClick={() => setExploring(true)} className="-my-1.5 py-1.5 text-signal-ink underline underline-offset-2 hover:no-underline">
+                see everyone
+              </button>
+            </p>
+          )}
+        </div>
       </div>
       {/* Keyed by what it is doing, so editing starts from the figure as it stands and a new one from scratch. */}
       <Builder

@@ -29,6 +29,7 @@ export const Scene = memo(function Scene({
   added,
   greeting,
   label,
+  max = Infinity,
 }: {
   world: World;
   entries: Entry[];
@@ -39,6 +40,8 @@ export const Scene = memo(function Scene({
   /** A figure whose message shows without being pointed at. */
   greeting: number | null;
   label: string;
+  /** At most this many figures, the newest, however many spots the world has. */
+  max?: number;
 }) {
   const [active, setActive] = useState<number | null>(null);
   const [focusId, setFocusId] = useState<number | null>(null);
@@ -46,7 +49,7 @@ export const Scene = memo(function Scene({
   const [focused, setFocused] = useState(false);
   const reduce = usePrefersReducedMotion();
   const refs = useRef(new Map<number, SVGGElement>());
-  const capacity = world.spots.length;
+  const capacity = Math.min(world.spots.length, max);
 
   const view = useMemo(() => {
     const left = iso([0, world.D]).x - 24;
