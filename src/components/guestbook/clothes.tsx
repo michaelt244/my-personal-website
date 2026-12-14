@@ -82,6 +82,16 @@ function pts(vs: Vec3[]) {
   return vs.map((v) => `${iso(v).x},${iso(v).y}`).join(" ");
 }
 
+/**
+ * A shell jacket's second colour, for its shoulders and sleeves: the chosen colour pulled
+ * darker and toward olive grey, so any colour gets the two tone look of a technical shell.
+ */
+export function yokeOf(color: string) {
+  const grey = [0x5b, 0x60, 0x55];
+  const c = [1, 3, 5].map((i, k) => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.45 + grey[k] * 0.55));
+  return `#${c.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** The torso and the print on it. */
 export function torso(f: Figure, shirt: string, skin: string): ReactNode[] {
   const { waist: wb, shoulder: wt } = frame(f.body);
@@ -190,13 +200,32 @@ export function torso(f: Figure, shirt: string, skin: string): ReactNode[] {
       out.push(stroke("pocketR", [front(0.86, 0.3), front(0.7, 0.38)], tint(shirt, -0.3), 0.9));
       break;
     }
+    case "shell": {
+      // Two tone: the second colour across the shoulders, a dark drawcord hem, a stand up
+      // collar, a full length zip and two vertical hand pocket zips.
+      const yoke = yokeOf(shirt);
+      const zip = tint(yoke, -0.35);
+      out.push(band("yoke", front, 0.6, 1, yoke));
+      out.push(band("yokeSide", side, 0.6, 1, tint(yoke, -0.2)));
+      out.push(band("shellHem", front, 0, 0.06, tint(shirt, -0.3)));
+      out.push(band("shellHemSide", side, 0, 0.06, tint(shirt, -0.45)));
+      out.push(face("collar", [front(0.3, 1), front(0.7, 1), front(0.68, 0.9), front(0.32, 0.9)], tint(yoke, -0.12)));
+      out.push(stroke("shellZip", [front(0.5, 0.97), front(0.5, 0.04)], zip, 1));
+      out.push(face("zipPull", [front(0.47, 0.86), front(0.53, 0.86), front(0.53, 0.8), front(0.47, 0.8)], zip, { stroke: "none" }));
+      out.push(stroke("pocketZipL", [front(0.2, 0.44), front(0.22, 0.14)], zip, 0.8));
+      out.push(stroke("pocketZipR", [front(0.8, 0.44), front(0.78, 0.14)], zip, 0.8));
+      break;
+    }
   }
   return out;
 }
 
 /** The hood bunched behind the neck, drawn after the torso and before the head. */
 export function hood(f: Figure, shirt: string): ReactNode[] {
-  return f.top === "hoodie" ? [box("hood", [-0.23, 0.23], [-0.28, -0.06], [1.44, 1.64], tint(shirt, -0.08))] : [];
+  if (f.top === "hoodie") return [box("hood", [-0.23, 0.23], [-0.28, -0.06], [1.44, 1.64], tint(shirt, -0.08))];
+  // A shell's hood is cut bigger, to go over a helmet, in the shoulder colour.
+  if (f.top === "shell") return [box("hood", [-0.25, 0.25], [-0.3, -0.05], [1.44, 1.68], yokeOf(shirt))];
+  return [];
 }
 
 /** One arm and its hand. Tees show the forearm; jerseys carry a stripe on the sleeve. */
@@ -206,6 +235,10 @@ export function arm(f: Figure, side: "left" | "right", shirt: string, skin: stri
   const hand = box(`${k}hand`, [x[0] + 0.02, x[1] - 0.02], [-0.08, 0.1], [0.76, 0.9], skin);
   if (f.top === "tank") return [box(`${k}skin`, [x[0] + 0.015, x[1] - 0.015], [-0.1, 0.1], [0.9, 1.44], skin), hand];
   if (f.top === "tee") return [box(`${k}skin`, [x[0] + 0.015, x[1] - 0.015], [-0.1, 0.1], [0.9, 1.22], skin), box(k, x, [-0.11, 0.11], [1.22, 1.44], shirt), hand];
+  // A shell's sleeves are in its shoulder colour, with dark cuffs.
+  if (f.top === "shell") {
+    return [box(k, x, [-0.11, 0.11], [0.9, 1.44], yokeOf(shirt)), box(`${k}cuff`, [x[0] - 0.003, x[1] + 0.003], [-0.113, 0.113], [0.9, 0.97], "#3a3f47"), hand];
+  }
   const out = [box(k, x, [-0.11, 0.11], [0.9, 1.44], shirt)];
   if (f.top === "jersey") out.push(box(`${k}band`, [x[0] - 0.002, x[1] + 0.002], [-0.112, 0.112], [1.28, 1.33], contrast(shirt)));
   if (f.top === "hoodie" || f.top === "jacket" || f.top === "sweater") out.push(box(`${k}cuff`, [x[0] - 0.003, x[1] + 0.003], [-0.113, 0.113], [0.9, 0.97], tint(shirt, -0.18)));

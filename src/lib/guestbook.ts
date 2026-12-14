@@ -10,7 +10,7 @@ export const MESSAGE_MAX = 120;
 export const BODIES = ["boy", "girl"] as const;
 export const HAIR_STYLES = ["short", "buzz", "curly", "spiky", "long", "ponytail", "bun", "bald"] as const;
 export const FACES = ["smile", "grin", "glasses", "cool", "surprised", "wink"] as const;
-export const TOPS = ["tee", "tank", "hoodie", "sweater", "buttonup", "flannel", "stripes", "jersey", "jacket"] as const;
+export const TOPS = ["tee", "tank", "hoodie", "sweater", "buttonup", "flannel", "stripes", "jersey", "jacket", "shell"] as const;
 export const BOTTOMS = ["pants", "jeans", "cargo", "joggers", "shorts", "skirt"] as const;
 /** Things to hold, or to have standing beside you. Brand nods are drawn without logos. */
 export const ITEMS = ["none", "macbook", "windows", "gpu", "coffee", "rod", "ball", "headphones", "claude", "openai", "bob", "zoox"] as const;
@@ -46,6 +46,7 @@ export const CLOTHES = {
   grey: "#9aa7b8",
   red: "#c8443a",
   green: "#3f8f5a",
+  moss: "#a3a33c",
   purple: "#7a5cc8",
   pink: "#e889b5",
   denim: "#4a6fa5",
@@ -105,6 +106,7 @@ export const LABELS: Record<Body | HairStyle | Face | Top | Bottom | Item, strin
   stripes: "Stripes",
   jersey: "Jersey",
   jacket: "Jacket",
+  shell: "Shell jacket",
   pants: "Pants",
   jeans: "Jeans",
   cargo: "Cargo",
