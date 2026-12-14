@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FIGURE, MESSAGE_MAX, NAME_MAX, parseEntry, parseFigure, randomFigure } from "./guestbook";
+import { DEFAULT_FIGURE, isKey, MESSAGE_MAX, NAME_MAX, parseEntry, parseFigure, parseOwner, randomFigure, readOwned } from "./guestbook";
 
 describe("parseFigure", () => {
   it("accepts every random figure and rejects unknown parts", () => {
@@ -39,5 +39,23 @@ describe("parseEntry", () => {
   });
   it("rejects a figure with unknown parts", () => {
     expect(parseEntry({ ...ok, figure: { hair: "x" } })).toMatchObject({ ok: false, field: "figure" });
+  });
+});
+
+describe("ownership", () => {
+  const key = "a".repeat(32);
+  it("recognises an edit key and a figure id", () => {
+    expect(isKey(key)).toBe(true);
+    expect(isKey("short")).toBe(false);
+    expect(isKey(42)).toBe(false);
+    expect(parseOwner({ id: 7, key })).toEqual({ id: 7, key });
+    expect(parseOwner({ id: -1, key })).toBeNull();
+    expect(parseOwner({ id: "7", key })).toBeNull();
+    expect(parseOwner({ id: 7, key: "nope" })).toBeNull();
+  });
+  it("reads what this browser kept, ignoring anything malformed", () => {
+    expect(readOwned(JSON.stringify({ 7: key, 8: "bad", x: key }), JSON.stringify([3, "4"]))).toEqual({ keys: { 7: key }, ids: [3, 7] });
+    expect(readOwned("not json", null)).toEqual({ keys: {}, ids: [] });
+    expect(readOwned(null, null)).toEqual({ keys: {}, ids: [] });
   });
 });

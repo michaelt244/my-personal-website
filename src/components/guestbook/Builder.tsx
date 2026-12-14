@@ -22,7 +22,7 @@ import {
   TOPS,
 } from "@/lib/guestbook";
 import { boxFaces } from "@/lib/iso";
-import { focusRing, primaryButton, secondaryButton } from "@/lib/styles";
+import { dangerButton, focusRing, primaryButton, secondaryButton } from "@/lib/styles";
 import { FIGURE_TOP, Minifig } from "./Minifig";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -63,15 +63,27 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 const tile = boxFaces(-0.7, -0.7, -0.25, 2.25, 1.6, 0.25);
 const PREVIEW = { x: -50, y: FIGURE_TOP - 14, w: 108, h: -FIGURE_TOP + 66 };
 
+type Props = {
+  open: boolean;
+  /** A figure this browser owns, to change or remove instead of posting a new one. */
+  editing: { entry: Entry; key: string } | null;
+  onClose: () => void;
+  onPosted: (entry: Entry, key: string) => void;
+  onSaved: (entry: Entry) => void;
+  onRemoved: (id: number) => void;
+};
+
 /**
  * The figure builder in a modal dialog: pick each part, write a name and a message, and
- * post. Checked here first with the same rules the server uses, so most mistakes never leave.
+ * post, or change or remove a figure posted from this browser. Checked here first with the
+ * same rules the server uses, so most mistakes never leave.
  */
-export function Builder({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded: (entry: Entry) => void }) {
+export function Builder({ open, editing, onClose, onPosted, onSaved, onRemoved }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [figure, setFigure] = useState<Figure>(DEFAULT_FIGURE);
-  const [name, setName] = useState("");
-  const [message, setMessage] = useState("");
+  const [figure, setFigure] = useState<Figure>(editing?.entry.figure ?? DEFAULT_FIGURE);
+  const [name, setName] = useState(editing?.entry.name ?? "");
+  const [message, setMessage] = useState(editing?.entry.message ?? "");
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<{ field?: Field; text: string } | null>(null);
   const [sending, setSending] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -101,9 +113,9 @@ export function Builder({ open, onClose, onAdded }: { open: boolean; onClose: ()
     setError(null);
     try {
       const response = await fetch("/api/guestbook", {
-        method: "POST",
+        method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...parsed.value, website }),
+        body: JSON.stringify({ ...parsed.value, website, ...(editing && { id: editing.entry.id, key: editing.key }) }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -112,8 +124,30 @@ export function Builder({ open, onClose, onAdded }: { open: boolean; onClose: ()
         if (body.field === "message") messageRef.current?.focus();
         return;
       }
+      if (editing) return onSaved(body.entry);
       setMessage("");
-      onAdded(body.entry);
+      onPosted(body.entry, body.key);
+    } catch {
+      setError({ text: "Couldn't reach the park. Check your connection and try again." });
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function remove() {
+    if (!editing || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/guestbook", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: editing.entry.id, key: editing.key }),
+      });
+      if (response.ok) return onRemoved(editing.entry.id);
+      const body = await response.json().catch(() => ({}));
+      setError({ text: body.error ?? "Something went wrong. Try again." });
+      setConfirming(false);
     } catch {
       setError({ text: "Couldn't reach the park. Check your connection and try again." });
     } finally {
@@ -132,7 +166,7 @@ export function Builder({ open, onClose, onAdded }: { open: boolean; onClose: ()
       <form onSubmit={submit} className="p-5 sm:p-7">
         <div className="flex items-start justify-between gap-4">
           <h3 id="builder-title" className="text-2xl font-semibold leading-tight">
-            Build your figure
+            {editing ? "Edit your figure" : "Build your figure"}
           </h3>
           <button type="button" onClick={onClose} aria-label="Close" className={`grid size-9 place-items-center rounded-[3px] border border-ink text-lg leading-none ${focusRing}`}>
             ×
@@ -253,11 +287,31 @@ export function Builder({ open, onClose, onAdded }: { open: boolean; onClose: ()
             {/* Pinned to the bottom on phones, so joining never means scrolling back down. */}
             <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap gap-3 border-t border-line bg-ground px-5 py-3 sm:-mx-7 sm:px-7 md:static md:mx-0 md:border-0 md:p-0">
               <button type="submit" disabled={sending} className={`${primaryButton} disabled:opacity-60`}>
-                {sending ? "Joining..." : "Join the park"}
+                {editing ? (sending ? "Saving..." : "Save changes") : sending ? "Joining..." : "Join the park"}
               </button>
               <button type="button" onClick={onClose} className={secondaryButton}>
                 Cancel
               </button>
+              {/* Removing asks once more, since it can't be undone. */}
+              {editing && (
+                <div className="flex flex-wrap items-center gap-3 sm:ml-auto">
+                  {confirming ? (
+                    <>
+                      <span className="text-[14px] text-ink-2">Remove it for good?</span>
+                      <button type="button" onClick={remove} disabled={sending} className={`${dangerButton} disabled:opacity-60`}>
+                        {sending ? "Removing..." : "Yes, remove"}
+                      </button>
+                      <button type="button" onClick={() => setConfirming(false)} className={secondaryButton}>
+                        Keep it
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => setConfirming(true)} className={dangerButton}>
+                      Remove mine
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

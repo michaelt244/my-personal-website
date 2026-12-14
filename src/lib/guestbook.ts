@@ -227,3 +227,44 @@ export function parseEntry(input: { name?: unknown; message?: unknown; figure?: 
   if (!figure) return { ok: false, field: "figure", error: "That figure has a part we don't know." };
   return { ok: true, value: { name, message, figure } };
 }
+
+/**
+ * Owning a figure. Posting hands the browser a secret edit key (the server keeps only its
+ * hash); showing it again is what lets that browser change or remove the figure later.
+ */
+const KEY = /^[A-Za-z0-9_-]{32}$/;
+export const isKey = (key: unknown): key is string => typeof key === "string" && KEY.test(key);
+
+export type Owner = { id: number; key: string };
+export function parseOwner(input: { id?: unknown; key?: unknown }): Owner | null {
+  const { id, key } = input;
+  return typeof id === "number" && Number.isSafeInteger(id) && id > 0 && isKey(key) ? { id, key } : null;
+}
+
+/**
+ * What this browser kept: edit keys by figure id, and the ids of every figure it posted,
+ * including ones from before keys existed (`legacy`), which can be marked "(you)" but not edited.
+ */
+export function readOwned(stored: string | null, legacy: string | null): { keys: Record<number, string>; ids: number[] } {
+  const keys: Record<number, string> = {};
+  const ids = new Set<number>();
+  try {
+    const raw = JSON.parse(stored ?? "{}");
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
+      for (const [id, key] of Object.entries(raw)) {
+        const owner = parseOwner({ id: Number(id), key });
+        if (owner) keys[owner.id] = owner.key;
+      }
+    }
+  } catch {
+    // Nothing usable stored: this browser owns nothing it can edit.
+  }
+  try {
+    const raw = JSON.parse(legacy ?? "[]");
+    if (Array.isArray(raw)) for (const id of raw) if (Number.isSafeInteger(id) && id > 0) ids.add(id);
+  } catch {
+    // As above.
+  }
+  for (const id of Object.keys(keys)) ids.add(Number(id));
+  return { keys, ids: [...ids].sort((a, b) => a - b) };
+}

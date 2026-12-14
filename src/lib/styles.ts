@@ -13,6 +13,9 @@ export const primaryButton = `${control} bg-signal px-4 text-[#0b1a2e] hover:bg-
 /** Outlined button for secondary actions. */
 export const secondaryButton = `${control} bg-ground px-4 text-ink hover:bg-road`;
 
+/** A secondary button for something that can't be undone, in the error colour. */
+export const dangerButton = `${control} bg-ground px-4 text-[#a93a31] hover:bg-road dark:text-[#f08a6b]`;
+
 /** Square 40px icon button. */
 export const iconButton = `${control} w-10 bg-ground text-ink hover:bg-road`;
 

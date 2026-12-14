@@ -1,22 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Entry } from "@/lib/guestbook";
+import { type Entry, readOwned } from "@/lib/guestbook";
 import { primaryButton, secondaryButton } from "@/lib/styles";
 import { Builder } from "./Builder";
 import { Explorer } from "./Explorer";
 import { Scene, type Status } from "./Scene";
 import { PARK } from "./world";
 
-/** Ids of the figures this browser posted, so they can be marked "(you)". */
+/** What this browser keeps: the ids of the figures it posted, so they show "(you)", and their edit keys. */
 const MINE_KEY = "guestbook-mine";
+const KEYS_KEY = "guestbook-keys";
 
-function readMine() {
+function readStored() {
   try {
-    const ids = JSON.parse(localStorage.getItem(MINE_KEY) ?? "[]");
-    return new Set<number>(Array.isArray(ids) ? ids.filter((id) => typeof id === "number") : []);
+    return readOwned(localStorage.getItem(KEYS_KEY), localStorage.getItem(MINE_KEY));
   } catch {
-    return new Set<number>();
+    return { keys: {}, ids: [] };
+  }
+}
+
+function store(keys: Record<number, string>, ids: Set<number>) {
+  try {
+    localStorage.setItem(KEYS_KEY, JSON.stringify(keys));
+    localStorage.setItem(MINE_KEY, JSON.stringify([...ids].slice(-20)));
+  } catch {
+    // Private browsing can refuse storage; the figure just can't be edited after a reload.
   }
 }
 
@@ -25,7 +34,9 @@ export function Guestbook() {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [mine, setMine] = useState<Set<number>>(() => new Set());
-  const [building, setBuilding] = useState(false);
+  const [keys, setKeys] = useState<Record<number, string>>({});
+  const [building, setBuilding] = useState<"new" | "edit" | null>(null);
+  const [notice, setNotice] = useState("");
   const [exploring, setExploring] = useState(false);
   const [added, setAdded] = useState<number | null>(null);
   // A new figure says its message for a few seconds after it lands.
@@ -39,7 +50,9 @@ export function Guestbook() {
     fetch("/api/guestbook", { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : Promise.reject(response.status)))
       .then((body: { entries: Entry[] }) => {
-        setMine(readMine());
+        const owned = readStored();
+        setKeys(owned.keys);
+        setMine(new Set(owned.ids));
         setEntries(body.entries);
         setStatus("ready");
       })
@@ -49,22 +62,45 @@ export function Guestbook() {
     return () => controller.abort();
   }, []);
 
-  function onAdded(entry: Entry) {
-    setEntries((list) => [entry, ...list.filter((e) => e.id !== entry.id)]);
-    setMine((ids) => {
-      const next = new Set(ids).add(entry.id);
-      try {
-        localStorage.setItem(MINE_KEY, JSON.stringify([...next].slice(-20)));
-      } catch {
-        // Private browsing can refuse storage; the "(you)" mark just won't survive a reload.
-      }
-      return next;
-    });
-    setBuilding(false);
+  /** The newest figure this browser can still change, if any. */
+  const editable = entries.find((e) => keys[e.id]);
+
+  function greet(entry: Entry) {
+    setBuilding(null);
     setAdded(entry.id);
     setGreeting(entry.id);
     window.clearTimeout(greetingTimer.current);
     greetingTimer.current = window.setTimeout(() => setGreeting(null), 4500);
+  }
+
+  function onPosted(entry: Entry, key: string) {
+    const nextKeys = { ...keys, [entry.id]: key };
+    const nextMine = new Set(mine).add(entry.id);
+    setKeys(nextKeys);
+    setMine(nextMine);
+    store(nextKeys, nextMine);
+    setEntries((list) => [entry, ...list.filter((e) => e.id !== entry.id)]);
+    setNotice("");
+    greet(entry);
+  }
+
+  function onSaved(entry: Entry) {
+    setEntries((list) => list.map((e) => (e.id === entry.id ? entry : e)));
+    setNotice("");
+    greet(entry);
+  }
+
+  function onRemoved(id: number) {
+    const nextKeys = { ...keys };
+    delete nextKeys[id];
+    const nextMine = new Set(mine);
+    nextMine.delete(id);
+    setKeys(nextKeys);
+    setMine(nextMine);
+    store(nextKeys, nextMine);
+    setEntries((list) => list.filter((e) => e.id !== id));
+    setBuilding(null);
+    setNotice("Your figure left the park.");
   }
 
   return (
@@ -78,17 +114,34 @@ export function Guestbook() {
             Build a little figure, leave a message, and stand in the park with everyone who stopped by.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" onClick={() => setBuilding(true)} disabled={status === "down"} className={`${primaryButton} disabled:opacity-60`}>
+            <button type="button" onClick={() => setBuilding("new")} disabled={status === "down"} className={`${primaryButton} disabled:opacity-60`}>
               Build yours
             </button>
+            {editable && (
+              <button type="button" onClick={() => setBuilding("edit")} className={secondaryButton}>
+                Edit yours
+              </button>
+            )}
             <button type="button" onClick={() => setExploring(true)} disabled={status !== "ready"} className={`${secondaryButton} disabled:opacity-60`}>
               Explore the world
             </button>
           </div>
+          <p role="status" className="mt-4 min-h-6 text-[15px] text-ink-2">
+            {notice}
+          </p>
         </div>
         <Scene world={PARK} entries={entries} status={status} mine={mine} added={added} greeting={greeting} label="Visitors standing in the park" />
       </div>
-      <Builder open={building} onClose={() => setBuilding(false)} onAdded={onAdded} />
+      {/* Keyed by what it is doing, so editing starts from the figure as it stands and a new one from scratch. */}
+      <Builder
+        key={building === "edit" && editable ? `edit-${editable.id}` : "new"}
+        open={building !== null}
+        editing={building === "edit" && editable ? { entry: editable, key: keys[editable.id] } : null}
+        onClose={() => setBuilding(null)}
+        onPosted={onPosted}
+        onSaved={onSaved}
+        onRemoved={onRemoved}
+      />
       <Explorer open={exploring} onClose={() => setExploring(false)} entries={entries} status={status} mine={mine} />
     </section>
   );
