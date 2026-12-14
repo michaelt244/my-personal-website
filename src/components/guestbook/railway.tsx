@@ -1,13 +1,16 @@
 "use client";
 
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useMemo, useRef } from "react";
 import { boxFaces, iso, TILE, type Vec3 } from "@/lib/iso";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { box, edge, face, stroke } from "./draw";
 import { hill } from "./scenery";
 import { type Backdrop, type Hill, RAIL_DEPTH, type World } from "./world";
 
-/** The railway behind the park and the mountains beyond it, drawn before anything in the park. */
+/**
+ * Getting around the guestbook worlds: the railway behind the park and the mountains beyond
+ * it, drawn before anything in the park, and the street with its bus, drawn after.
+ */
 
 /** The middle of the track, and the rails either side of it. */
 const TRACK = -0.95;
@@ -39,6 +42,26 @@ const STEP_Y = 0.5 * TILE;
 /** A run takes this long, then the track is quiet until the next one. */
 const RUN_MS = 4200;
 const PERIOD_MS = 18000;
+
+/**
+ * Runs a vehicle's loop on `ref`, paused while its scene is off screen (or its dialog closed),
+ * and not at all with reduced motion, when the vehicle waits where its `style` parks it.
+ */
+type Loop = { frames: Keyframe[]; options: KeyframeAnimationOptions };
+
+function useLoop(ref: RefObject<SVGGElement | null>, loop: Loop, reduce: boolean) {
+  useEffect(() => {
+    const g = ref.current;
+    if (!g || reduce) return;
+    const run = g.animate(loop.frames, { ...loop.options, iterations: Infinity });
+    const seen = new IntersectionObserver(([e]) => (e.isIntersecting ? run.play() : run.pause()));
+    seen.observe(g.ownerSVGElement ?? g);
+    return () => {
+      seen.disconnect();
+      run.cancel();
+    };
+  }, [ref, loop, reduce]);
+}
 
 /** A car's body: white, a band of windows and a stripe along the side that faces the viewer. */
 function car(key: string, x0: number, x1: number): ReactNode {
@@ -96,6 +119,9 @@ function train(): ReactNode {
   );
 }
 
+/** Where the train's group goes to put its tail at x. */
+const trainAt = (x: number) => `translate(${x * STEP_X}px, ${x * STEP_Y}px)`;
+
 /**
  * The train comes out of the tunnel, crosses behind the park and runs into the far hill,
  * then the line is quiet for a while. With reduced motion it waits at the platform instead.
@@ -107,26 +133,19 @@ function Train({ backdrop, W }: { backdrop: Backdrop; W: number }) {
   const clip = `rail${useId().replace(/:/g, "")}`;
   const parked = backdrop.platform.x + backdrop.platform.w / 2 - LENGTH / 2;
 
-  useEffect(() => {
-    const g = ref.current;
-    if (!g || reduce) return;
-    const at = (x: number) => `translate(${x * STEP_X}px, ${x * STEP_Y}px)`;
-    const run = g.animate(
-      [
-        { transform: at(backdrop.tunnel - LENGTH - 0.2), offset: 0 },
-        { transform: at(backdrop.tunnel - LENGTH - 0.2), offset: 1 - RUN_MS / PERIOD_MS },
-        { transform: at(W + 0.2), offset: 1 },
+  const loop = useMemo(
+    () => ({
+      frames: [
+        { transform: trainAt(backdrop.tunnel - LENGTH - 0.2), offset: 0 },
+        { transform: trainAt(backdrop.tunnel - LENGTH - 0.2), offset: 1 - RUN_MS / PERIOD_MS },
+        { transform: trainAt(W + 0.2), offset: 1 },
       ],
-      { duration: PERIOD_MS, iterations: Infinity, delay: -PERIOD_MS + RUN_MS + 2500 },
-    );
-    // Nobody sees the train while the park is scrolled away, so it waits until it is back.
-    const seen = new IntersectionObserver(([e]) => (e.isIntersecting ? run.play() : run.pause()));
-    seen.observe(g.ownerSVGElement ?? g);
-    return () => {
-      seen.disconnect();
-      run.cancel();
-    };
-  }, [backdrop, W, reduce]);
+      // The first run comes a couple of seconds after the page opens.
+      options: { duration: PERIOD_MS, delay: -PERIOD_MS + RUN_MS + 2500 },
+    }),
+    [backdrop.tunnel, W],
+  );
+  useLoop(ref, loop, reduce);
 
   // Only the open stretch of track shows the train: between the tunnel and the edge of the land.
   const open = boxFaces(backdrop.tunnel, -RAIL_DEPTH, 0, W - backdrop.tunnel, RAIL_DEPTH, RAIL_TOP + HEIGHT + 0.2);
@@ -137,7 +156,7 @@ function Train({ backdrop, W }: { backdrop: Backdrop; W: number }) {
         <polygon points={open.left} />
         <polygon points={open.right} />
       </clipPath>
-      <g ref={ref} style={reduce ? { transform: `translate(${parked * STEP_X}px, ${parked * STEP_Y}px)` } : undefined}>
+      <g ref={ref} style={reduce ? { transform: trainAt(parked) } : undefined}>
         {train()}
       </g>
     </g>
@@ -241,7 +260,139 @@ export function BackdropLayer({ world }: { world: World }) {
       {track(world.W)}
       <Train backdrop={b} W={world.W} />
       {platform(b)}
-      {hill({ x: b.exit, y: -RAIL_DEPTH, w: world.W - b.exit, d: RAIL_DEPTH, levels: 3, step: 0.22 }, "farHill")}
+      {b.street ? farMound(b, world.W) : hill({ x: b.exit, y: -RAIL_DEPTH, w: world.W - b.exit, d: RAIL_DEPTH, levels: 3, step: 0.22 }, "farHill")}
+    </g>
+  );
+}
+
+/** The hill at the far end of the track, tall enough for the street to come out of it too. */
+function farMound(b: Backdrop, W: number): ReactNode {
+  const street = b.street!;
+  const cx = street.x + street.w / 2;
+  const half = street.w / 2 - 0.05;
+  const arch: Vec3[] = [
+    [cx - half, 0, 0],
+    ...Array.from({ length: 9 }, (_, i): Vec3 => {
+      const a = (i / 8) * Math.PI;
+      return [cx - half * Math.cos(a), 0, 0.95 + 0.35 * Math.sin(a)];
+    }),
+    [cx + half, 0, 0],
+  ];
+  return (
+    <g>
+      {box("farMound", [b.exit, W], [-RAIL_DEPTH, 0], [0, 1.6], "#000000", gravel)}
+      {box("farMoundTop", [b.exit + 0.25, W - 0.15], [-RAIL_DEPTH + 0.15, -0.2], [1.6, 2.1], "#000000", { top: "var(--grass)", front: "var(--rock)", side: "var(--rock-side)" })}
+      {face("roadArch", arch, "#141922", { stroke: "var(--edge)", strokeWidth: 1, vectorEffect: "non-scaling-stroke" })}
+    </g>
+  );
+}
+
+/** The bus: long along y, its front at y = BUS_LENGTH, coloured like a city bus. */
+const BUS_LENGTH = 2.6;
+const BUS_BODY = "#d9573b";
+/** Screen step per world unit along y, which runs down and to the left. */
+const STEP_Y_X = -Math.cos(Math.PI / 6) * TILE;
+const STEP_Y_Y = 0.5 * TILE;
+const BUS_PERIOD_MS = 26000;
+
+/** Where the bus's group goes to put its back at y. */
+const busAt = (y: number) => `translate(${y * STEP_Y_X}px, ${y * STEP_Y_Y}px)`;
+
+function bus(x0: number, x1: number): ReactNode {
+  const L = BUS_LENGTH;
+  const z0 = 0.16;
+  const z1 = 1.05;
+  const windows: ReactNode[] = [];
+  for (let y = 0.35; y < L - 0.8; y += 0.42) {
+    windows.push(face(`busWindow${y}`, [[x1, y, 0.62], [x1, y + 0.34, 0.62], [x1, y + 0.34, 0.9], [x1, y, 0.9]], GLASS, { stroke: "none" }));
+  }
+  const wheel = (y: number) => face(`busWheel${y}`, [[x1 + 0.005, y - 0.2, 0.02], [x1 + 0.005, y + 0.2, 0.02], [x1 + 0.005, y + 0.2, 0.3], [x1 + 0.005, y - 0.2, 0.3]], "#1b1f2a", { stroke: "none" });
+  return (
+    <g>
+      {box("busBody", [x0, x1], [0, L], [z0, z1], BUS_BODY)}
+      {box("busRoof", [x0 + 0.08, x1 - 0.08], [0.25, L - 0.35], [z1, z1 + 0.07], "#f3f5f8")}
+      {windows}
+      {face("busDoor", [[x1, L - 0.68, z0 + 0.04], [x1, L - 0.3, z0 + 0.04], [x1, L - 0.3, 0.9], [x1, L - 0.68, 0.9]], GLASS, { stroke: "none" })}
+      {face("busStripe", [[x1, 0, 0.42], [x1, L - 0.7, 0.42], [x1, L - 0.7, 0.48], [x1, 0, 0.48]], "#f3f5f8", { stroke: "none" })}
+      {face("busScreen", [[x0 + 0.06, L, 0.5], [x1 - 0.06, L, 0.5], [x1 - 0.06, L, 0.95], [x0 + 0.06, L, 0.95]], GLASS, { stroke: "none" })}
+      {face("busLampL", [[x0 + 0.08, L, 0.26], [x0 + 0.2, L, 0.26], [x0 + 0.2, L, 0.33], [x0 + 0.08, L, 0.33]], "#f6e7a6", { stroke: "none" })}
+      {face("busLampR", [[x1 - 0.2, L, 0.26], [x1 - 0.08, L, 0.26], [x1 - 0.08, L, 0.33], [x1 - 0.2, L, 0.33]], "#f6e7a6", { stroke: "none" })}
+      {wheel(0.55)}
+      {wheel(L - 1.05)}
+    </g>
+  );
+}
+
+/** A bus shelter beside the street: a glass back, a roof, a bench and a stop sign on a pole. */
+function shelter(street: NonNullable<Backdrop["street"]>): ReactNode {
+  const x0 = street.x + street.w + 0.15;
+  const x1 = x0 + 0.85;
+  const y0 = street.stop - 0.75;
+  const y1 = street.stop + 0.75;
+  return (
+    <g>
+      {box("shelterBase", [x0, x1], [y0, y1], [0, 0.06], "#000000", concrete)}
+      {box("shelterBack", [x1 - 0.06, x1], [y0, y1], [0.06, 1.2], "#000000", { top: "#c9d2de", front: "#b9d6e8", side: "#9cc3db" })}
+      {box("shelterBench", [x1 - 0.42, x1 - 0.08], [y0 + 0.25, y1 - 0.25], [0.3, 0.38], "#000000", { top: "var(--trunk)", front: "var(--trunk)", side: "var(--trunk-side)" })}
+      {box("shelterPost", [x0 + 0.04, x0 + 0.1], [y1 - 0.1, y1 - 0.04], [0.06, 1.2], "#3a3f47")}
+      {box("shelterRoof", [x0 - 0.05, x1 + 0.05], [y0 - 0.05, y1 + 0.05], [1.2, 1.28], STRIPE)}
+      {box("stopPole", [x0 + 0.05, x0 + 0.1], [y0 - 0.45, y0 - 0.4], [0, 1.5], "#3a3f47")}
+      {box("stopSign", [x0 + 0.02, x0 + 0.13], [y0 - 0.62, y0 - 0.23], [1.22, 1.6], "#e8b13f")}
+    </g>
+  );
+}
+
+/**
+ * The bus comes out of the far hill, pulls in at the stop, waits, and drives off the front of
+ * the park. Drawn after everything in the park: nothing stands to the right of the street, so
+ * nothing there should ever cover it. With reduced motion it waits at the stop.
+ */
+function Bus({ street, D }: { street: NonNullable<Backdrop["street"]>; D: number }) {
+  const ref = useRef<SVGGElement>(null);
+  const reduce = usePrefersReducedMotion();
+  const clip = `street${useId().replace(/:/g, "")}`;
+  const stopped = street.stop - BUS_LENGTH / 2;
+  const loop = useMemo(() => {
+    const hidden = busAt(-BUS_LENGTH - 0.2);
+    const gone = busAt(D + 0.2);
+    return {
+      frames: [
+        { transform: hidden, offset: 0 },
+        { transform: hidden, offset: 0.3, easing: "ease-out" },
+        { transform: busAt(stopped), offset: 0.48 },
+        { transform: busAt(stopped), offset: 0.62, easing: "ease-in" },
+        { transform: gone, offset: 0.84 },
+        { transform: gone, offset: 1 },
+      ],
+      options: { duration: BUS_PERIOD_MS, delay: -BUS_PERIOD_MS * 0.26 },
+    };
+  }, [stopped, D]);
+  useLoop(ref, loop, reduce);
+  const open = boxFaces(street.x, 0, 0, street.w, D, 1.4);
+  // The bus keeps to the lane nearer the stop.
+  const x1 = street.x + street.w - 0.1;
+  return (
+    <g clipPath={`url(#${clip})`}>
+      <clipPath id={clip}>
+        <polygon points={open.top} />
+        <polygon points={open.left} />
+        <polygon points={open.right} />
+      </clipPath>
+      <g ref={ref} style={reduce ? { transform: busAt(stopped) } : undefined}>
+        {bus(x1 - 0.66, x1)}
+      </g>
+    </g>
+  );
+}
+
+/** The street's bus and its stop, drawn after the park. */
+export function StreetLayer({ world }: { world: World }) {
+  const street = world.backdrop?.street;
+  if (!street) return null;
+  return (
+    <g aria-hidden>
+      <Bus street={street} D={world.D} />
+      {shelter(street)}
     </g>
   );
 }

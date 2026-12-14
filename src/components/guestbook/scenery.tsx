@@ -47,6 +47,20 @@ export function Ground({ world }: { world: World }) {
       {world.ponds.map((p, i) => (
         <PondShape key={`pond${i}`} pond={p} />
       ))}
+      {world.backdrop?.street && <Street street={world.backdrop.street} D={world.D} />}
+    </g>
+  );
+}
+
+/** The street's surface: asphalt with kerbs and a dashed line down the middle. */
+function Street({ street: { x, w }, D }: { street: { x: number; w: number }; D: number }) {
+  const mid = x + w / 2;
+  return (
+    <g>
+      <polygon points={points([[x, 0], [x + w, 0], [x + w, D], [x, D]])} fill="#4a5260" {...edge} />
+      <polyline points={points([[x + 0.06, 0], [x + 0.06, D]])} fill="none" stroke="#c9d2de" strokeWidth={1.2} />
+      <polyline points={points([[x + w - 0.06, 0], [x + w - 0.06, D]])} fill="none" stroke="#c9d2de" strokeWidth={1.2} />
+      <polyline points={points([[mid, 0.3], [mid, D]])} fill="none" stroke="#e8b13f" strokeWidth={1.4} strokeDasharray="8 7" />
     </g>
   );
 }
@@ -159,6 +173,36 @@ function office(b: Building, key: string): ReactNode {
   );
 }
 
+/**
+ * The station building behind the platform: brick with tall windows, a door to the park, a
+ * clock over it, and a pitched roof drawn as two stepped slabs.
+ */
+function stationHouse(s: { x: number; w: number; d: number }, key: string): ReactNode {
+  const x1 = s.x + s.w;
+  const y1 = s.d;
+  const H = 1.6;
+  const brick = "#b8664a";
+  const glass = "var(--window)";
+  const windows: ReactNode[] = [];
+  for (let u = s.x + 0.45; u < x1 - 0.5; u += 0.75) {
+    if (Math.abs(u + 0.15 - (s.x + s.w / 2)) < 0.5) continue;
+    windows.push(<polygon key={`${key}w${u}`} points={points([[u, y1, 0.35], [u + 0.32, y1, 0.35], [u + 0.32, y1, 1.15], [u, y1, 1.15]])} fill={glass} {...edge} />);
+  }
+  const door = s.x + s.w / 2;
+  const clock = iso([door, y1, 1.38]);
+  return (
+    <g key={key}>
+      {box(`${key}body`, [s.x, x1], [0.1, y1], [0, H], brick)}
+      {windows}
+      <polygon points={points([[door - 0.28, y1, 0], [door + 0.28, y1, 0], [door + 0.28, y1, 1.1], [door - 0.28, y1, 1.1]])} fill={glass} {...edge} />
+      <ellipse cx={clock.x} cy={clock.y} rx={7} ry={8} fill="#f3f5f8" {...edge} />
+      <path d={`M${clock.x} ${clock.y} v-5 M${clock.x} ${clock.y} l4 2`} stroke="#1b1f2a" strokeWidth={1.2} strokeLinecap="round" fill="none" />
+      {box(`${key}eave`, [s.x - 0.12, x1 + 0.12], [0, y1 + 0.14], [H, H + 0.14], "#3a4a5c")}
+      {box(`${key}roof`, [s.x + 0.2, x1 - 0.2], [0.25, y1 - 0.2], [H + 0.14, H + 0.5], "#3a4a5c")}
+    </g>
+  );
+}
+
 function stone(r: Rock, key: string): ReactNode {
   return box(key, [r.x - r.size / 2, r.x + r.size / 2], [r.y - r.size / 2, r.y + r.size / 2], [0, r.size * 0.6], "#000000", rock);
 }
@@ -170,6 +214,7 @@ export function scenerySprites(world: World): Sprite[] {
     ...world.buildings.map((b, i) => ({ key: `office${i}`, depth: b.x + b.w / 2 + b.y + b.d / 2, node: office(b, `office${i}`) })),
     ...world.trees.map((t, i) => ({ key: `tree${i}`, depth: t.x + t.y, node: tree(t, `tree${i}`) })),
     ...world.rocks.map((r, i) => ({ key: `rock${i}`, depth: r.x + r.y, node: stone(r, `rock${i}`) })),
+    ...(world.backdrop?.station ? [{ key: "station", depth: world.backdrop.station.x + world.backdrop.station.w / 2 + world.backdrop.station.d / 2, node: stationHouse(world.backdrop.station, "station") }] : []),
   ];
 }
 

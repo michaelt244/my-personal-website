@@ -5,7 +5,7 @@ import type { Entry } from "@/lib/guestbook";
 import { iso } from "@/lib/iso";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { FIGURE_TOP, Minifig } from "./Minifig";
-import { BackdropLayer } from "./railway";
+import { BackdropLayer, StreetLayer } from "./railway";
 import { Ground, type Sprite, sceneryRight, sceneryTop, scenerySprites } from "./scenery";
 import { assignSpots, type World } from "./world";
 
@@ -203,6 +203,7 @@ export const Scene = memo(function Scene({
         <Ground world={world} />
         <BackdropLayer world={world} />
         {sprites.map((s) => (s.key.startsWith("figure") ? s.node : <g key={s.key} aria-hidden>{s.node}</g>))}
+        <StreetLayer world={world} />
         {/* A marker over the selected figure, drawn above everything so nothing can hide it. */}
         {bubbleAt && (
           <path

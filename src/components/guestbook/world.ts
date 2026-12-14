@@ -15,6 +15,8 @@ export type Hill = { x: number; y: number; w: number; d: number; levels: number;
 export type Building = { x: number; y: number; w: number; d: number; floors: number; color: string };
 export type Flower = { x: number; y: number; color: string };
 export type Spot = { x: number; y: number };
+/** A patch of ground, from its back corner. */
+export type Area = { x: number; y: number; w: number; d: number };
 
 /** How deep the railway's strip of land is, behind the park's back edge (y = 0). */
 export const RAIL_DEPTH = 1.7;
@@ -32,6 +34,14 @@ export type Backdrop = {
   exit: number;
   /** A platform beside the track, from `x`, `w` long. */
   platform: { x: number; w: number };
+  /** A station building just inside the park, behind the platform: from `x`, `w` long, `d` deep. */
+  station?: { x: number; w: number; d: number };
+  /**
+   * A street the whole depth of the park, from `x`, `w` wide, coming out of a tunnel in the
+   * far hill, with a bus stop at `stop` along it. Keep it right of everything else, so the
+   * bus can be drawn after the park and never pass behind something it should hide.
+   */
+  street?: { x: number; w: number; stop: number };
 };
 
 export type World = {
@@ -47,6 +57,8 @@ export type World = {
   /** Places figures can stand, in the order they fill up. */
   spots: Spot[];
   backdrop?: Backdrop;
+  /** Open lawn where nobody stands, so what lies behind it stays in view. */
+  lawns?: Area[];
 };
 
 /** A small fast seeded random number generator (mulberry32). */
@@ -70,10 +82,26 @@ function blocked(w: Omit<World, "spots" | "flowers">, x: number, y: number) {
   if (w.rocks.some((r) => Math.hypot(r.x - x, r.y - y) < r.size + 0.6)) return true;
   if (w.ponds.some((p) => ((x - p.x) / (p.rx + 0.7)) ** 2 + ((y - p.y) / (p.ry + 0.7)) ** 2 < 1)) return true;
   const inside = (b: { x: number; y: number; w: number; d: number }) => x > b.x - 0.7 && x < b.x + b.w + 0.7 && y > b.y - 0.7 && y < b.y + b.d + 0.7;
-  return w.hills.some(inside) || w.buildings.some(inside);
+  return w.hills.some(inside) || w.buildings.some(inside) || occupied(w).some(inside) || (w.lawns ?? []).some((l) => x > l.x && x < l.x + l.w && y > l.y && y < l.y + l.d);
 }
 
-function finish(base: Omit<World, "spots" | "flowers">, center: Spot, random: () => number, flowerCount: number): World {
+/** The ground the backdrop's station and street take up inside the park. */
+function occupied(w: Pick<World, "D" | "backdrop">) {
+  const b = w.backdrop;
+  return [
+    ...(b?.station ? [{ x: b.station.x, y: 0, w: b.station.w, d: b.station.d }] : []),
+    ...(b?.street ? [{ x: b.street.x, y: 0, w: b.street.w, d: w.D }] : []),
+  ];
+}
+
+/**
+ * How spots fill: `spread` scatters the first few across the whole park (a small park looks
+ * lived in with a handful); `gather` fills from the middle outward (a big world keeps its
+ * visitors together instead of leaving one in each far corner).
+ */
+type Fill = "spread" | "gather";
+
+function finish(base: Omit<World, "spots" | "flowers">, center: Spot, random: () => number, flowerCount: number, fill: Fill = "spread"): World {
   const spots: Spot[] = [];
   // A loose grid, wide along x so the gear beside each figure has room.
   for (let r = 0, y = 1; y < base.D - 0.6; r++, y += 1.6) {
@@ -81,13 +109,13 @@ function finish(base: Omit<World, "spots" | "flowers">, center: Spot, random: ()
       if (!blocked(base, x, y)) spots.push({ x, y });
     }
   }
-  const order = spreadOut(spots, center);
+  const order = fill === "spread" ? spreadOut(spots, center) : [...spots].sort((a, b) => Math.hypot(a.x - center.x, (a.y - center.y) * 1.4) - Math.hypot(b.x - center.x, (b.y - center.y) * 1.4));
   const flowers: Flower[] = [];
   for (let tries = 0; flowers.length < flowerCount && tries < flowerCount * 20; tries++) {
     const x = 0.3 + random() * (base.W - 0.6);
     const y = 0.3 + random() * (base.D - 0.6);
     const inPond = base.ponds.some((p) => ((x - p.x) / p.rx) ** 2 + ((y - p.y) / p.ry) ** 2 < 1.1);
-    const onHill = [...base.hills, ...base.buildings].some((h) => x > h.x - 0.1 && x < h.x + h.w + 0.1 && y > h.y - 0.1 && y < h.y + h.d + 0.1);
+    const onHill = [...base.hills, ...base.buildings, ...occupied(base)].some((h) => x > h.x - 0.1 && x < h.x + h.w + 0.1 && y > h.y - 0.1 && y < h.y + h.d + 0.1);
     if (!inPond && !onHill) flowers.push({ x, y, color: FLOWER_COLORS[Math.floor(random() * FLOWER_COLORS.length)] });
   }
   return { ...base, spots: order, flowers };
@@ -117,14 +145,16 @@ function spreadOut(spots: Spot[], center: Spot) {
   return order;
 }
 
-/** The park on the page: a hill at the back, a pond on the left, trees round the edge, and a railway behind with mountains beyond. */
+/** The park on the page: a pond on the left, trees round the edge, and a railway behind with mountains beyond. */
 export const PARK: World = {
   ...finish(
   {
     W: 18,
     D: 10,
-    hills: [{ x: 0.3, y: 0.3, w: 4, d: 3.4, levels: 4 }],
+    hills: [],
     buildings: [],
+    // The back corner stays open lawn, so the tunnel the train comes out of is never hidden.
+    lawns: [{ x: 0, y: 0, w: 4.6, d: 3.6 }],
     ponds: [{ x: 2.6, y: 7.9, rx: 1.9, ry: 1.25 }],
     trees: [
       { kind: "pine", x: 6.2, y: 0.8, size: 1 },
@@ -159,23 +189,35 @@ export const PARK: World = {
   },
 };
 
-/** The world to explore: bigger, with a few hills and ponds and woods scattered round. */
+/**
+ * The world to explore: bigger, with ponds and woods scattered round, offices on a street
+ * with a bus stop, and a railway and station along the back with mountains beyond.
+ */
 export const OPEN_WORLD: World = (() => {
   const random = seeded(2026);
   const W = 36;
   const D = 27;
-  const center = { x: W / 2, y: D / 2 + 1.5 };
-  const hills: Hill[] = [
-    // A mountain range along the back, tallest in the middle.
-    { x: 0.4, y: 0.4, w: 4.6, d: 4, levels: 5, step: 0.4 },
-    { x: 5, y: 0.3, w: 4.4, d: 4.4, levels: 6, step: 0.35 },
-    { x: 9.4, y: 0.2, w: 5.2, d: 5, levels: 8, step: 0.3 },
-    { x: 14.6, y: 0.4, w: 4, d: 4, levels: 6, step: 0.32 },
-    { x: 18.6, y: 0.3, w: 4.8, d: 4.6, levels: 7, step: 0.32 },
-    { x: 23.4, y: 0.5, w: 3.6, d: 3.4, levels: 4, step: 0.4 },
-    { x: 1, y: 17.5, w: 3.4, d: 3, levels: 3 },
-  ];
-  // A few offices on the east side of the park.
+  const center = { x: W / 2 - 1, y: D / 2 };
+  const backdrop: Backdrop = {
+    land: { w: 31, d: 5.2 },
+    // A range along the back, tallest in the middle.
+    mountains: [
+      { x: 0.2, y: -RAIL_DEPTH - 4.6, w: 4.4, d: 4.2, levels: 7, step: 0.27 },
+      { x: 4.4, y: -RAIL_DEPTH - 5, w: 4.8, d: 4.6, levels: 9, step: 0.22 },
+      { x: 9, y: -RAIL_DEPTH - 5.1, w: 5.6, d: 4.9, levels: 11, step: 0.2 },
+      { x: 14.4, y: -RAIL_DEPTH - 4.8, w: 4.4, d: 4.4, levels: 8, step: 0.24 },
+      { x: 18.6, y: -RAIL_DEPTH - 5, w: 5, d: 4.7, levels: 10, step: 0.21 },
+      { x: 23.4, y: -RAIL_DEPTH - 4.4, w: 4, d: 4, levels: 7, step: 0.26 },
+      { x: 27.2, y: -RAIL_DEPTH - 3.6, w: 3.4, d: 3.2, levels: 5, step: 0.3 },
+    ],
+    tunnel: 2.2,
+    exit: 32.2,
+    platform: { x: 12.6, w: 7.4 },
+    station: { x: 13.6, w: 5.4, d: 1.7 },
+    street: { x: 32.8, w: 1.5, stop: 14.6 },
+  };
+  const hills: Hill[] = [{ x: 1, y: 17.5, w: 3.4, d: 3, levels: 3 }];
+  // A few offices along the street on the east side.
   const buildings: Building[] = [
     { x: 26.4, y: 6.8, w: 2.4, d: 2.2, floors: 7, color: "#9fb4cc" },
     { x: 29.4, y: 6.4, w: 2.8, d: 2.6, floors: 11, color: "#c9d2de" },
@@ -184,23 +226,26 @@ export const OPEN_WORLD: World = (() => {
   ];
   const ponds: Pond[] = [
     { x: 9, y: 19, rx: 2.6, ry: 1.6 },
-    { x: 27.5, y: 15, rx: 2.2, ry: 1.5 },
+    { x: 27.5, y: 17, rx: 2.2, ry: 1.5 },
     { x: 13.5, y: 8.4, rx: 1.6, ry: 1.1 },
   ];
   const trees: Tree[] = [];
   const rocks: Rock[] = [];
+  const taken = occupied({ D, backdrop });
   const clear = (x: number, y: number, room: number) =>
-    ![...hills, ...buildings].some((h) => x > h.x - room && x < h.x + h.w + room && y > h.y - room && y < h.y + h.d + room) &&
+    ![...hills, ...buildings, ...taken].some((h) => x > h.x - room && x < h.x + h.w + room && y > h.y - room && y < h.y + h.d + room) &&
+    // Nothing stands right of the street: the bus is drawn over everything to its left.
+    x < backdrop.street!.x - room &&
     !ponds.some((p) => ((x - p.x) / (p.rx + room)) ** 2 + ((y - p.y) / (p.ry + room)) ** 2 < 1) &&
     !trees.some((t) => Math.hypot(t.x - x, t.y - y) < 1.1) &&
     // An open square in the middle, where the newest visitors gather.
     Math.hypot(x - center.x, (y - center.y) * 1.4) > 6.5;
   // Woods: trees in a few clumps, plus some on their own.
   const clumps = [
-    { x: 7, y: 7, n: 7 },
-    { x: 22, y: 6, n: 6 },
-    { x: 30, y: 21, n: 6 },
-    { x: 17, y: 21, n: 5 },
+    { x: 6, y: 5, n: 8 },
+    { x: 23, y: 4, n: 6 },
+    { x: 29, y: 22, n: 6 },
+    { x: 17, y: 22, n: 5 },
   ];
   for (const c of clumps) {
     for (let i = 0, tries = 0; i < c.n && tries < 60; tries++) {
@@ -225,7 +270,7 @@ export const OPEN_WORLD: World = (() => {
     rocks.push({ x, y, size: 0.18 + random() * 0.16 });
     i++;
   }
-  return finish({ W, D, hills, buildings, ponds, trees, rocks }, center, random, 160);
+  return { ...finish({ W, D, hills, buildings, ponds, trees, rocks, backdrop }, center, random, 160, "gather"), backdrop };
 })();
 
 /**
