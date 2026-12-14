@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { boxFaces, iso, points, type Vec3 } from "@/lib/iso";
 import { box, edge } from "./draw";
-import type { Building, Hill, Pond, Rock, Tree, World } from "./world";
+import { type Building, type Hill, type Pond, RAIL_DEPTH, type Rock, type Tree, type World } from "./world";
 
 /** The park's ground and the things standing on it, coloured by the theme's CSS variables. */
 
@@ -13,11 +13,24 @@ const line = { stroke: "var(--grass-line)", strokeWidth: 1, vectorEffect: "non-s
 const around = (cx: number, cy: number, rx: number, ry: number, z = 0, n = 28): Vec3[] =>
   Array.from({ length: n }, (_, i) => [cx + Math.cos((i / n) * Math.PI * 2) * rx, cy + Math.sin((i / n) * Math.PI * 2) * ry, z]);
 
+/** The land behind the park, if it has a backdrop: the railway's strip and the ground beyond it. */
+function backdropPlates(world: World) {
+  const b = world.backdrop;
+  if (!b) return [];
+  return [boxFaces(0, -RAIL_DEPTH - b.land.d, -0.4, b.land.w, b.land.d, 0.4), boxFaces(0, -RAIL_DEPTH, -0.4, world.W, RAIL_DEPTH, 0.4)];
+}
+
 /** The grass plate, its faint grid, flowers and ponds: everything flat, drawn first. */
 export function Ground({ world }: { world: World }) {
   const plate = boxFaces(0, 0, -0.4, world.W, world.D, 0.4);
   return (
     <g aria-hidden strokeLinejoin="round">
+      {backdropPlates(world).map((p, i) => (
+        <g key={`backPlate${i}`}>
+          <polygon points={p.right} fill="var(--grass-right)" {...edge} />
+          <polygon points={p.top} fill="var(--grass)" {...edge} />
+        </g>
+      ))}
       <polygon points={plate.left} fill="var(--grass-left)" {...edge} />
       <polygon points={plate.right} fill="var(--grass-right)" {...edge} />
       <polygon points={plate.top} fill="var(--grass)" {...edge} />
@@ -84,7 +97,7 @@ function tree(t: Tree, key: string): ReactNode {
   );
 }
 
-function hill(h: Hill, key: string): ReactNode {
+export function hill(h: Hill, key: string): ReactNode {
   // Each step is inset from the one below; stop once a step would be too small to stand.
   const step = h.step ?? 0.5;
   const fits = Array.from({ length: h.levels }, (_, i) => i).filter((i) => Math.min(h.w, h.d) - i * step * 2 >= 0.6);
@@ -162,11 +175,19 @@ export function scenerySprites(world: World): Sprite[] {
 
 /** The highest point anything in the park reaches on screen (px, at scale 1), for fitting the view. */
 export function sceneryTop(world: World) {
+  const back = world.backdrop;
   const tops = [
     iso([0, 0]).y,
+    ...(back ? [iso([0, -RAIL_DEPTH - back.land.d]).y, ...back.mountains.map((m) => iso([m.x + m.w / 2, m.y + m.d / 2, m.levels * 0.6]).y)] : []),
     ...world.hills.map((h) => iso([h.x, h.y, h.levels * 0.75]).y),
     ...world.buildings.map((b) => iso([b.x, b.y, b.floors * FLOOR + 0.3]).y),
     ...world.trees.map((t) => iso([t.x - 0.75 * t.size, t.y - 0.75 * t.size, 3.1 * t.size]).y),
   ];
   return Math.min(...tops);
+}
+
+/** The rightmost point of the park's land on screen (px, at scale 1), for fitting the view. */
+export function sceneryRight(world: World) {
+  const back = world.backdrop;
+  return Math.max(iso([world.W, 0]).x, ...(back ? [iso([world.W, -RAIL_DEPTH]).x, iso([back.land.w, -RAIL_DEPTH - back.land.d]).x] : []));
 }

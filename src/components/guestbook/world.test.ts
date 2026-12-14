@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FIGURE, type Entry } from "@/lib/guestbook";
-import { assignSpots, OPEN_WORLD, PARK } from "./world";
+import { assignSpots, OPEN_WORLD, PARK, RAIL_DEPTH } from "./world";
 
 const entry = (id: number): Entry => ({ id, name: `n${id}`, message: "hi", figure: DEFAULT_FIGURE, createdAt: "" });
 
@@ -36,5 +36,22 @@ describe("worlds", () => {
         expect(world.trees.every((t) => Math.hypot(t.x - s.x, t.y - s.y) > 0.6)).toBe(true);
       }
     }
+  });
+});
+
+describe("the park's backdrop", () => {
+  const back = PARK.backdrop!;
+  it("stays behind the park, so it never covers a figure", () => {
+    for (const m of back.mountains) {
+      expect(m.y + m.d).toBeLessThanOrEqual(-RAIL_DEPTH);
+      expect(m.y).toBeGreaterThanOrEqual(-RAIL_DEPTH - back.land.d);
+      expect(m.x + m.w).toBeLessThanOrEqual(back.land.w);
+    }
+  });
+  it("lays the track out in order: tunnel, platform, far hill", () => {
+    expect(back.tunnel).toBeGreaterThan(0);
+    expect(back.platform.x).toBeGreaterThan(back.tunnel);
+    expect(back.platform.x + back.platform.w).toBeLessThan(back.exit);
+    expect(back.exit).toBeLessThan(PARK.W);
   });
 });

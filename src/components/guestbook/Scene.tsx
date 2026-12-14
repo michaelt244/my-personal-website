@@ -5,7 +5,8 @@ import type { Entry } from "@/lib/guestbook";
 import { iso } from "@/lib/iso";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { FIGURE_TOP, Minifig } from "./Minifig";
-import { Ground, type Sprite, sceneryTop, scenerySprites } from "./scenery";
+import { BackdropLayer } from "./railway";
+import { Ground, type Sprite, sceneryRight, sceneryTop, scenerySprites } from "./scenery";
 import { assignSpots, type World } from "./world";
 
 /** Figures stand a size up from the yard's, so a face and a message are easy to make out. */
@@ -49,7 +50,7 @@ export const Scene = memo(function Scene({
 
   const view = useMemo(() => {
     const left = iso([0, world.D]).x - 24;
-    const right = iso([world.W, 0]).x + 24;
+    const right = sceneryRight(world) + 24;
     // Tall enough for the highest tree or hill, and for a figure standing on the farthest spot.
     const top = Math.min(sceneryTop(world), ...world.spots.map((s) => iso([s.x, s.y]).y + FIGURE_TOP * SCALE)) - 16;
     const bottom = iso([world.W, world.D]).y + 26;
@@ -197,6 +198,7 @@ export const Scene = memo(function Scene({
     <div className="relative">
       <svg viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="block h-auto w-full" role="list" aria-label={label}>
         <Ground world={world} />
+        <BackdropLayer world={world} />
         {sprites.map((s) => (s.key.startsWith("figure") ? s.node : <g key={s.key} aria-hidden>{s.node}</g>))}
         {/* A marker over the selected figure, drawn above everything so nothing can hide it. */}
         {bubbleAt && (

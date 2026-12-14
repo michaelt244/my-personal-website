@@ -16,6 +16,24 @@ export type Building = { x: number; y: number; w: number; d: number; floors: num
 export type Flower = { x: number; y: number; color: string };
 export type Spot = { x: number; y: number };
 
+/** How deep the railway's strip of land is, behind the park's back edge (y = 0). */
+export const RAIL_DEPTH = 1.7;
+
+/**
+ * What lies behind the park: a railway along its back edge, and land beyond with mountains on
+ * it. All of it sits at negative y, behind every figure, so none of it takes a spot.
+ */
+export type Backdrop = {
+  /** The land beyond the railway: from x = 0, `w` wide, reaching `d` further back. */
+  land: { w: number; d: number };
+  mountains: Hill[];
+  /** Along x: where the train comes out of a tunnel, and where it runs into the hill at the far end. */
+  tunnel: number;
+  exit: number;
+  /** A platform beside the track, from `x`, `w` long. */
+  platform: { x: number; w: number };
+};
+
 export type World = {
   /** Ground size in world units along x and y. */
   W: number;
@@ -28,6 +46,7 @@ export type World = {
   flowers: Flower[];
   /** Places figures can stand, in the order they fill up. */
   spots: Spot[];
+  backdrop?: Backdrop;
 };
 
 /** A small fast seeded random number generator (mulberry32). */
@@ -98,8 +117,9 @@ function spreadOut(spots: Spot[], center: Spot) {
   return order;
 }
 
-/** The park on the page: a hill at the back, a pond on the left, trees round the edge. */
-export const PARK: World = finish(
+/** The park on the page: a hill at the back, a pond on the left, trees round the edge, and a railway behind with mountains beyond. */
+export const PARK: World = {
+  ...finish(
   {
     W: 18,
     D: 10,
@@ -124,7 +144,20 @@ export const PARK: World = finish(
   { x: 10, y: 5.2 },
   seeded(11),
   60,
-);
+  ),
+  backdrop: {
+    land: { w: 13, d: 3.2 },
+    mountains: [
+      { x: 0.2, y: -RAIL_DEPTH - 3.1, w: 3.6, d: 3, levels: 6, step: 0.26 },
+      { x: 3.4, y: -RAIL_DEPTH - 3.2, w: 4.4, d: 3.1, levels: 8, step: 0.19 },
+      { x: 7.6, y: -RAIL_DEPTH - 3, w: 3.2, d: 2.8, levels: 6, step: 0.22 },
+      { x: 10.4, y: -RAIL_DEPTH - 2.6, w: 2.5, d: 2.4, levels: 4, step: 0.28 },
+    ],
+    tunnel: 1.6,
+    exit: 16.4,
+    platform: { x: 7.2, w: 3.2 },
+  },
+};
 
 /** The world to explore: bigger, with a few hills and ponds and woods scattered round. */
 export const OPEN_WORLD: World = (() => {
