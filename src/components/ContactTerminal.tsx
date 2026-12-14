@@ -61,7 +61,10 @@ export function ContactTerminal() {
           <input
             id={subjectId}
             value={subject}
-            onChange={(e) => setSubject(e.target.value)}
+            onChange={(e) => {
+              setSubject(e.target.value);
+              setSent(false);
+            }}
             onKeyDown={onSubjectKey}
             enterKeyHint="next"
             placeholder="Hi Michael"
@@ -75,7 +78,10 @@ export function ContactTerminal() {
         <textarea
           id={bodyId}
           value={body}
-          onChange={(e) => setBody(e.target.value)}
+          onChange={(e) => {
+            setBody(e.target.value);
+            setSent(false);
+          }}
           ref={bodyRef}
           onKeyDown={onBodyKey}
           rows={4}
@@ -84,17 +90,20 @@ export function ContactTerminal() {
           style={{ color: TERM.text, caretColor: TERM.prompt }}
         />
         {/* What `mail` prints once a message is finished, then where it went. */}
-        {sent && (
-          <div aria-live="polite" className="font-mono text-[13px] leading-relaxed">
-            <p style={{ color: TERM.dim }}>EOT</p>
-            <p>
-              Opening a Gmail draft in a new tab. Didn&apos;t open?{" "}
-              <a href={mailto} className="text-[#5CC8B8] underline decoration-[#5CC8B8]/40 underline-offset-4 hover:decoration-[#5CC8B8]">
-                Use your mail app
-              </a>
-            </p>
-          </div>
-        )}
+        {/* Always present, so screen readers announce the line when it appears. */}
+        <div aria-live="polite" className="font-mono text-[13px] leading-relaxed">
+          {sent && (
+            <>
+              <p style={{ color: TERM.dim }}>EOT</p>
+              <p>
+                Opening a Gmail draft in a new tab. Didn&apos;t open?{" "}
+                <a href={mailto} className="text-[#5CC8B8] underline decoration-[#5CC8B8]/40 underline-offset-4 hover:decoration-[#5CC8B8]">
+                  Use your mail app
+                </a>
+              </p>
+            </>
+          )}
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 pt-1 font-mono text-[12.5px]" style={{ color: TERM.dim }}>
           <span>
             <span className="hidden pointer-fine:inline">⌘/ctrl ↵ sends</span>
@@ -112,7 +121,7 @@ export function ContactTerminal() {
           <button
             type="submit"
             disabled={!ready}
-            className="font-mono text-[13px] enabled:hover:underline enabled:hover:underline-offset-4 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5CC8B8]"
+            className="-my-2 py-2 font-mono text-[13px] enabled:hover:underline enabled:hover:underline-offset-4 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5CC8B8]"
             style={{ color: ready ? TERM.prompt : TERM.dim }}
           >
             [ send in gmail ↵ ]

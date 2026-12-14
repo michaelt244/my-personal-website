@@ -27,7 +27,7 @@ import { FIGURE_TOP, Minifig } from "./Minifig";
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 const legend = "mb-2 font-mono text-[12px] uppercase tracking-[0.08em] text-ink-2";
-const input = `w-full rounded-[3px] border border-ink bg-ground px-3 py-2 text-[15px] text-ink placeholder:text-ink-2/70 ${focusRing}`;
+const input = `w-full rounded-[3px] border border-ink bg-ground px-3 py-2 text-[15px] text-ink placeholder:text-ink-2 ${focusRing}`;
 
 /** One choice in a group: a real radio button, drawn as a swatch or a word. */
 function Choice({ name, value, checked, onChange, label, color }: { name: string; value: string; checked: boolean; onChange: () => void; label: string; color?: string }) {

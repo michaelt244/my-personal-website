@@ -38,7 +38,7 @@ function CopyEmail() {
   }
 
   return (
-    <button type="button" onClick={copy} className={`text-[#9AA7B8] hover:text-[#E6EBF2] ${focusRing}`}>
+    <button type="button" onClick={copy} className={`-my-1.5 py-1.5 text-[#9AA7B8] hover:text-[#E6EBF2] ${focusRing}`}>
       <span aria-live="polite">[{state === "copied" ? "copied" : state === "failed" ? "copy failed" : "copy"}]</span>
       <span className="sr-only"> email address</span>
     </button>

@@ -177,6 +177,8 @@ export function Shell({ bio, mail, photo }: { bio: ReactNode; mail: ReactNode; p
   const [value, setValue] = useState("");
   const [pick, setPick] = useState(0);
   const [menuClosed, setMenuClosed] = useState(false);
+  // A line brought back with ↑ keeps the arrows on history instead of opening the menu.
+  const [recalled, setRecalled] = useState(false);
 
   // A reopened window starts over, as the intro.
   const reopened = terminal?.reopened ?? 0;
@@ -188,13 +190,14 @@ export function Shell({ bio, mail, photo }: { bio: ReactNode; mail: ReactNode; p
   }
 
   const options = value.startsWith("/") && !value.includes(" ") ? complete(value) : [];
-  const menuOpen = options.length > 0 && !menuClosed;
+  const menuOpen = options.length > 0 && !menuClosed && !recalled;
   const picked = Math.min(pick, options.length - 1);
 
   function edit(next: string) {
     setValue(next);
     setPick(0);
     setMenuClosed(false);
+    setRecalled(false);
   }
 
   function submit(raw: string) {
@@ -261,11 +264,12 @@ export function Shell({ bio, mail, photo }: { bio: ReactNode; mail: ReactNode; p
     const at = back.current === null ? (step === -1 ? list.length - 1 : null) : back.current + step;
     if (at === null || at >= list.length) {
       back.current = null;
-      setValue("");
+      edit("");
       return;
     }
     back.current = Math.max(0, at);
     setValue(list[back.current]);
+    setRecalled(true);
   }
 
   function onKey(e: KeyboardEvent<HTMLInputElement>) {
