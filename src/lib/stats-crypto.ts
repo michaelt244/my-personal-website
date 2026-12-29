@@ -40,3 +40,11 @@ export function samePassword(given: string, expected: string): boolean {
 export function hashIp(ip: string, secret: string): string {
   return sign(ip, secret).slice(0, 32);
 }
+
+/**
+ * The key that signs /stats sessions: the secret and the password together, so changing the
+ * password in Vercel signs every browser out.
+ */
+export function sessionKey(secret: string, password: string): string {
+  return sign(`session|${password}`, secret);
+}

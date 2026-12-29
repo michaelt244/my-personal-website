@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSession, hashIp, samePassword, SESSION_DAYS, sessionToken } from "./stats-crypto";
+import { checkSession, hashIp, samePassword, SESSION_DAYS, sessionKey, sessionToken } from "./stats-crypto";
 
 const SECRET = "test-secret-not-a-real-one";
 const NOW = Date.UTC(2026, 11, 28, 12);
@@ -50,5 +50,19 @@ describe("hashIp", () => {
   it("depends on the secret and never contains the address", () => {
     expect(hashIp("203.0.113.7", "other")).not.toBe(hashIp("203.0.113.7", SECRET));
     expect(hashIp("203.0.113.7", SECRET)).not.toContain("203.0.113.7");
+  });
+});
+
+describe("sessionKey", () => {
+  it("changes when the password changes, so old sessions stop working", () => {
+    const token = sessionToken(sessionKey(SECRET, "first password"), NOW);
+    expect(checkSession(token, sessionKey(SECRET, "first password"), NOW)).toBe(true);
+    expect(checkSession(token, sessionKey(SECRET, "second password"), NOW)).toBe(false);
+  });
+  it("changes when the secret changes", () => {
+    expect(sessionKey("a", "pw")).not.toBe(sessionKey("b", "pw"));
+  });
+  it("never contains the password", () => {
+    expect(sessionKey(SECRET, "first password")).not.toContain("first password");
   });
 });
