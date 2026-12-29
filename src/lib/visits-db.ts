@@ -3,7 +3,7 @@ import { db, databaseUrl } from "./db";
 import type { Network, NetworkKind, ViewBeacon, VisitEvent } from "./visits";
 
 /**
- * The visit log: one row per visit (a browser tab), plus failed /stats sign-ins. No raw IP
+ * The visit log: one row per visit (a browser tab), plus recent /stats sign-in tries. No raw IP
  * address is stored, only a salted hash used to spot repeat visitors and floods. Server only.
  */
 
@@ -43,7 +43,8 @@ export type VisitSummary = {
 
 /** One address may start this many visits an hour; past that it's a script, not a recruiter. */
 const PER_HOUR = 30;
-/** How far back /stats looks for failed sign-ins. */
+/** One address gets this many /stats sign-in tries in this window. */
+const LOGIN_TRIES = 5;
 const LOGIN_WINDOW = "15 minutes";
 
 // Kept across hot reloads in development, so the schema check runs once.
@@ -182,15 +183,26 @@ export async function visitSummary(): Promise<VisitSummary> {
   return { last7: counts.last7, last30: counts.last30, companies: [...companies], tags: [...tags] };
 }
 
-export async function countFailedLogins(ipHash: string): Promise<number> {
+/**
+ * Takes one of an address's five sign-in tries for the next fifteen minutes, or returns null
+ * when they are used up. The try is taken before the password is checked, under a lock for the
+ * address, so guesses sent all at once can't slip past the limit. A successful sign-in gives its
+ * try back with clearLoginAttempt.
+ */
+export async function reserveLoginAttempt(ipHash: string): Promise<number | null> {
   const sql = await connect();
-  const [row] = await sql<{ count: number }[]>`
-    select count(*)::int as count from stats_logins
-    where ip_hash = ${ipHash} and created_at > now() - ${LOGIN_WINDOW}::interval`;
-  return row.count;
+  return sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtext(${`login:${ipHash}`}))`;
+    const [recent] = await tx<{ count: number }[]>`
+      select count(*)::int as count from stats_logins
+      where ip_hash = ${ipHash} and created_at > now() - ${LOGIN_WINDOW}::interval`;
+    if (recent.count >= LOGIN_TRIES) return null;
+    const [row] = await tx<{ id: string }[]>`insert into stats_logins (ip_hash) values (${ipHash}) returning id`;
+    return Number(row.id);
+  });
 }
 
-export async function recordFailedLogin(ipHash: string): Promise<void> {
+export async function clearLoginAttempt(id: number): Promise<void> {
   const sql = await connect();
-  await sql`insert into stats_logins (ip_hash) values (${ipHash})`;
+  await sql`delete from stats_logins where id = ${id}`;
 }

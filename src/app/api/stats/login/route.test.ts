@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { checkSession } from "@/lib/stats-crypto";
 
 const store = vi.hoisted(() => ({
-  failures: 0,
-  countFailedLogins: vi.fn(async () => store.failures),
-  recordFailedLogin: vi.fn(async () => {}),
+  lockedOut: false,
+  reserveLoginAttempt: vi.fn(async () => (store.lockedOut ? null : 42)),
+  clearLoginAttempt: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/visits-db", () => ({
-  countFailedLogins: store.countFailedLogins,
-  recordFailedLogin: store.recordFailedLogin,
+  reserveLoginAttempt: store.reserveLoginAttempt,
+  clearLoginAttempt: store.clearLoginAttempt,
 }));
 
 const { POST } = await import("./route");
@@ -27,9 +27,9 @@ function signIn(password: string, headers: Record<string, string> = {}) {
 const cookies = (response: Response) => response.headers.getSetCookie();
 
 beforeEach(() => {
-  store.failures = 0;
-  store.countFailedLogins.mockClear();
-  store.recordFailedLogin.mockClear();
+  store.lockedOut = false;
+  store.reserveLoginAttempt.mockClear();
+  store.clearLoginAttempt.mockClear();
   process.env.STATS_PASSWORD = PASSWORD;
   process.env.STATS_SECRET = SECRET;
 });
@@ -50,7 +50,7 @@ describe("POST /api/stats/login", () => {
     expect(notrack).toMatch(/^notrack=1;/);
     expect(notrack).toMatch(/Max-Age=31536000/);
     expect(notrack).not.toMatch(/HttpOnly/i);
-    expect(store.recordFailedLogin).not.toHaveBeenCalled();
+    expect(store.clearLoginAttempt).toHaveBeenCalledWith(42);
   });
 
   it("counts a wrong password and sets no cookie", async () => {
@@ -58,12 +58,12 @@ describe("POST /api/stats/login", () => {
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe("/stats?error=wrong");
     expect(cookies(response)).toEqual([]);
-    expect(store.recordFailedLogin).toHaveBeenCalledTimes(1);
-    expect(store.recordFailedLogin.mock.calls[0]).toEqual([expect.stringMatching(/^[0-9a-f]{32}$/)]);
+    expect(store.reserveLoginAttempt.mock.calls[0]).toEqual([expect.stringMatching(/^[0-9a-f]{32}$/)]);
+    expect(store.clearLoginAttempt).not.toHaveBeenCalled();
   });
 
   it("makes an address wait after five failures, even with the right password", async () => {
-    store.failures = 5;
+    store.lockedOut = true;
     const response = await POST(signIn(PASSWORD));
     expect(response.headers.get("location")).toBe("/stats?error=wait");
     expect(cookies(response)).toEqual([]);

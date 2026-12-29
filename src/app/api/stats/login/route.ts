@@ -1,14 +1,13 @@
 import { clientIp, fromThisSite } from "@/lib/request";
 import { hashIp, samePassword, SESSION_DAYS, sessionToken } from "@/lib/stats-crypto";
-import { countFailedLogins, recordFailedLogin } from "@/lib/visits-db";
+import { clearLoginAttempt, reserveLoginAttempt } from "@/lib/visits-db";
 
 /**
  * The /stats sign-in form posts here. Every outcome is a redirect back to /stats, which shows
- * either the numbers or the form with a short reason. Five wrong tries from one address in
- * fifteen minutes lock that address out for a while.
+ * either the numbers or the form with a short reason. Each address gets five tries per fifteen
+ * minutes; a successful sign-in gives its try back.
  */
 
-const MAX_FAILURES = 5;
 const DAY_SECONDS = 24 * 60 * 60;
 const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
 
@@ -24,8 +23,8 @@ export async function POST(request: Request) {
   if (!expected || !secret) return back("?error=off");
   if (!fromThisSite(request)) return new Response(null, { status: 403 });
 
-  const visitor = hashIp(clientIp(request) ?? "unknown", secret);
-  if ((await countFailedLogins(visitor)) >= MAX_FAILURES) return back("?error=wait");
+  const attempt = await reserveLoginAttempt(hashIp(clientIp(request) ?? "unknown", secret));
+  if (attempt === null) return back("?error=wait");
 
   let given = "";
   try {
@@ -34,10 +33,8 @@ export async function POST(request: Request) {
   } catch {
     // A body that isn't a form is just a wrong password.
   }
-  if (!samePassword(given, expected)) {
-    await recordFailedLogin(visitor);
-    return back("?error=wrong");
-  }
+  if (!samePassword(given, expected)) return back("?error=wrong");
+  await clearLoginAttempt(attempt);
 
   const token = encodeURIComponent(sessionToken(secret, Date.now()));
   return back("", [

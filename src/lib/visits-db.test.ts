@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "./db";
-import { countFailedLogins, listVisits, recordEvent, recordFailedLogin, recordView, type VisitMeta, visitSummary } from "./visits-db";
+import { clearLoginAttempt, listVisits, recordEvent, recordView, reserveLoginAttempt, type VisitMeta, visitSummary } from "./visits-db";
 
 /**
  * Runs against a real Postgres, so only when DATABASE_URL points at one (the local Docker
@@ -86,11 +86,20 @@ describe.skipIf(!process.env.DATABASE_URL)("visit log", () => {
     expect(summary.companies.find((c) => c.name === `Testco ${run}`)?.visits).toBeGreaterThanOrEqual(1);
   });
 
-  it("counts failed sign-ins per address", async () => {
+  it("allows five sign-in attempts per address, even when they arrive together", async () => {
     const hash = `test-${run}-login`;
-    expect(await countFailedLogins(hash)).toBe(0);
-    await recordFailedLogin(hash);
-    await recordFailedLogin(hash);
-    expect(await countFailedLogins(hash)).toBe(2);
+    const ids = await Promise.all(Array.from({ length: 8 }, () => reserveLoginAttempt(hash)));
+    expect(ids.filter((id) => id !== null)).toHaveLength(5);
+    expect(await reserveLoginAttempt(hash)).toBeNull();
+    expect(await reserveLoginAttempt(`test-${run}-other`)).not.toBeNull();
+  });
+
+  it("gives the slot back after a successful sign-in", async () => {
+    const hash = `test-${run}-clear`;
+    const ids = [];
+    for (let i = 0; i < 5; i++) ids.push(await reserveLoginAttempt(hash));
+    expect(await reserveLoginAttempt(hash)).toBeNull();
+    await clearLoginAttempt(ids[4]!);
+    expect(await reserveLoginAttempt(hash)).not.toBeNull();
   });
 });
