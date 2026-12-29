@@ -1,7 +1,7 @@
 import { geolocation, ipAddress } from "@vercel/functions";
 import { lookupNetwork } from "@/lib/ipinfo";
 import { hashIp } from "@/lib/stats-crypto";
-import { classifyNetwork, deviceOf, isBot, parseBeacon, referrerHost } from "@/lib/visits";
+import { classifyNetwork, deviceOf, isBot, optedOut, parseBeacon, referrerHost } from "@/lib/visits";
 import { recordEvent, recordView, visitsAvailable } from "@/lib/visits-db";
 
 /**
@@ -25,9 +25,6 @@ function sameSite(request: Request, host: string) {
   }
 }
 
-/** Michael's own browser carries this cookie once he has signed in to /stats. */
-const skipsTracking = (request: Request) => /(?:^|;\s*)notrack=1(?:;|$)/.test(request.headers.get("cookie") ?? "");
-
 export async function POST(request: Request) {
   if (!visitsAvailable()) return done();
   const host = request.headers.get("host") ?? new URL(request.url).host;
@@ -35,7 +32,7 @@ export async function POST(request: Request) {
   const text = await request.text();
   if (text.length > MAX_BYTES) return refuse(413);
   const userAgent = request.headers.get("user-agent");
-  if (skipsTracking(request) || isBot(userAgent)) return done();
+  if (optedOut(request.headers.get("cookie")) || isBot(userAgent)) return done();
 
   let beacon;
   try {

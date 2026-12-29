@@ -7,8 +7,10 @@ import {
   formatPlace,
   formatSource,
   isBot,
+  optedOut,
   parseBeacon,
   referrerHost,
+  viewPayload,
 } from "./visits";
 
 const ID = "a1b2c3d4-e5f6";
@@ -154,5 +156,30 @@ describe("formatSource", () => {
     expect(formatSource("stripe", "linkedin.com")).toBe("?r=stripe");
     expect(formatSource(null, "linkedin.com")).toBe("linkedin.com");
     expect(formatSource(null, null)).toBe("Direct");
+  });
+});
+
+describe("optedOut", () => {
+  it("spots the notrack cookie anywhere in the cookie string", () => {
+    expect(optedOut("notrack=1")).toBe(true);
+    expect(optedOut("theme=dark; notrack=1")).toBe(true);
+    expect(optedOut("notrack=1; theme=dark")).toBe(true);
+  });
+  it("ignores look-alikes and missing cookies", () => {
+    expect(optedOut("xnotrack=1")).toBe(false);
+    expect(optedOut("notrack=10")).toBe(false);
+    expect(optedOut("")).toBe(false);
+    expect(optedOut(null)).toBe(false);
+  });
+});
+
+describe("viewPayload", () => {
+  it("builds the beacon the route accepts", () => {
+    const payload = viewPayload(ID, { pathname: "/", search: "?r=Stripe&utm=x" }, "https://www.linkedin.com/");
+    expect(payload).toEqual({ kind: "view", id: ID, path: "/", referrer: "https://www.linkedin.com/", tag: "Stripe" });
+    expect(parseBeacon(payload)).toMatchObject({ kind: "view", tag: "stripe" });
+  });
+  it("sends nulls for a direct visit with no tag", () => {
+    expect(viewPayload(ID, { pathname: "/", search: "" }, "")).toEqual({ kind: "view", id: ID, path: "/", referrer: null, tag: null });
   });
 });

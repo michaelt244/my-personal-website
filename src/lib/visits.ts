@@ -132,3 +132,19 @@ export function formatPlace(city: string | null, region: string | null, country:
 export function formatSource(tag: string | null, referrerHost: string | null): string {
   return tag ? `?r=${tag}` : (referrerHost ?? "Direct");
 }
+
+/** True when the cookie string carries `notrack=1`, which signing in to /stats sets in Michael's browser. */
+export function optedOut(cookie: string | null): boolean {
+  return /(?:^|;\s*)notrack=1(?:;|$)/.test(cookie ?? "");
+}
+
+/** The page view beacon for this page: where it is, who sent the visitor, and any `?r=` tag. */
+export function viewPayload(id: string, location: { pathname: string; search: string }, referrer: string) {
+  return {
+    kind: "view" as const,
+    id,
+    path: location.pathname,
+    referrer: referrer || null,
+    tag: new URLSearchParams(location.search).get("r"),
+  };
+}
