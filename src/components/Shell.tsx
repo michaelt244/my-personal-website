@@ -3,7 +3,7 @@
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { HAS_RESUME } from "@/lib/resume";
-import { complete, run, SLASH, type Line, type Result, type Tone } from "@/lib/shell";
+import { complete, run, showsOutput, SLASH, type Line, type Result, type Tone } from "@/lib/shell";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { eventFor } from "@/lib/visits";
 import { currently, profile } from "@/data/portfolio";
@@ -161,8 +161,9 @@ function Welcome() {
 
 /**
  * The about window, secretly a working shell. It opens as the intro (`bio`, `mail`, `photo`)
- * with a blinking cursor under it; the first command typed there clears the intro away and the
- * whole window becomes the shell, until `whoami` brings the intro back. In the shell, `/` opens
+ * with a blinking cursor under it; the first command that shows something (not a typo or a
+ * failed command) clears the intro away and the whole window becomes the shell, until `whoami`
+ * brings the intro back. In the shell, `/` opens
  * a menu of commands, Tab completes, and ↑ and ↓ walk the history. What each command says and
  * does lives in lib/shell; this renders it and carries out its effect on the page.
  */
@@ -217,8 +218,13 @@ export function Shell({ bio, mail, photo }: { bio: ReactNode; mail: ReactNode; p
       setEntries([]);
       return;
     }
-    setMode("shell");
-    setEntries((all) => [...all, { id: nextId.current++, command: raw, result }].slice(-SCROLLBACK));
+    if (mode === "intro" && !showsOutput(result)) {
+      // A typo or failed command keeps the intro and photo, with just its message underneath.
+      setEntries([{ id: nextId.current++, command: raw, result }]);
+    } else {
+      setMode("shell");
+      setEntries((all) => [...all, { id: nextId.current++, command: raw, result }].slice(-SCROLLBACK));
+    }
 
     switch (effect?.kind) {
       case "theme":

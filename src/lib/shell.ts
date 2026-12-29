@@ -212,6 +212,16 @@ export function run(input: string, ctx: Context): Result {
   }
 }
 
+/**
+ * Whether a result shows something in the window, which is when the intro makes way for the
+ * shell. A typo or a failed command (only error lines) and a command that only moves the page
+ * (`cd`) show nothing, so the intro stays.
+ */
+export function showsOutput(result: Result): boolean {
+  if (result.effect?.kind === "fish") return true;
+  return result.lines.some((line) => line.some((segment) => segment.tone !== "error" && segment.text.trim() !== ""));
+}
+
 /** What Tab could turn `input` into: whole lines, so the shell can drop one straight in. */
 export function complete(input: string): string[] {
   const line = input.trimStart().toLowerCase();
