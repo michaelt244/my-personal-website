@@ -1,7 +1,7 @@
 import { geolocation } from "@vercel/functions";
 import { checkBotId } from "botid/server";
 import { lookupNetwork } from "@/lib/ipinfo";
-import { clientIp, fromThisSite } from "@/lib/request";
+import { clientIp, fromThisSite, rateKey } from "@/lib/request";
 import { hashIp } from "@/lib/stats-crypto";
 import { classifyNetwork, deviceOf, isBot, optedOut, parseBeacon, referrerHost } from "@/lib/visits";
 import { recordEvent, recordView, visitsAvailable } from "@/lib/visits-db";
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     const geo = geolocation(request);
     const network = ip ? await lookupNetwork(ip, process.env.IPINFO_TOKEN) : null;
     await recordView(beacon, referrerHost(beacon.referrer, host), {
-      ipHash: ip ? hashIp(ip, process.env.STATS_SECRET!) : null,
+      ipHash: ip ? hashIp(rateKey(ip), process.env.STATS_SECRET!) : null,
       city: geo.city ?? null,
       region: geo.countryRegion ?? null,
       country: geo.country ?? null,

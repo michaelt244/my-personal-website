@@ -111,6 +111,14 @@ describe("POST /api/visit", () => {
     expect(store.recordView).not.toHaveBeenCalled();
   });
 
+  it("counts visits from one IPv6 network together for the flood limit", async () => {
+    await POST(post(VIEW, { "x-real-ip": "2001:db8:1:2::1" }));
+    await POST(post({ ...VIEW, id: "f9e8d7c6-b5a4" }, { "x-real-ip": "2001:db8:1:2:aaaa::2" }));
+    const [first, second] = store.recordView.mock.calls.map((call) => (call as unknown[])[2] as { ipHash: string });
+    expect(first.ipHash).toMatch(/^[0-9a-f]{32}$/);
+    expect(first.ipHash).toBe(second.ipHash);
+  });
+
   it("quietly skips anything BotID says is automated", async () => {
     store.isBot = true;
     expect((await POST(post(VIEW))).status).toBe(204);
