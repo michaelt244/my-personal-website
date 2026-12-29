@@ -49,3 +49,29 @@ while on screen; visitors who prefer reduced motion get native controls instead.
 
 The Resume buttons link to `/resume.pdf`. Put the current resume at `public/resume.pdf`
 (not added yet).
+
+## Visitor tracking
+
+Each visit to the home page is logged to the same Postgres database as the guestbook: when,
+the city (from Vercel's headers), who owns the visitor's network (from IPinfo Lite), the site
+that sent them, any `?r=` tag, and whether they opened the resume, LinkedIn, GitHub or email.
+IP addresses are only stored as a salted hash.
+
+- **See it:** sign in at `/stats`. Signing in also stops counting your own browser.
+- **Tag a link:** add `?r=<name>` to the site link you hand out, for example
+  `https://michaeltiburcio.xyz/?r=stripe`. Visits from that link show the tag.
+- **Big-picture numbers:** Vercel Web Analytics, in the project's Analytics tab.
+
+It needs these environment variables (in `.env.local` locally, and in Vercel):
+
+| Variable | What it's for |
+| --- | --- |
+| `IPINFO_TOKEN` | IPinfo Lite token, for the network owner. Without it the network column stays empty. |
+| `STATS_PASSWORD` | Password for `/stats`. |
+| `STATS_SECRET` | Random value (`openssl rand -base64 32`). Signs the `/stats` cookie and salts IP hashes. |
+
+The database test in `src/lib/visits-db.test.ts` runs only when `DATABASE_URL` is set:
+
+```bash
+DATABASE_URL=postgres://... npx vitest run src/lib/visits-db.test.ts
+```
