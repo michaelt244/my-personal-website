@@ -1,5 +1,6 @@
-import { geolocation, ipAddress } from "@vercel/functions";
+import { geolocation } from "@vercel/functions";
 import { lookupNetwork } from "@/lib/ipinfo";
+import { clientIp, fromThisSite } from "@/lib/request";
 import { hashIp } from "@/lib/stats-crypto";
 import { classifyNetwork, deviceOf, isBot, optedOut, parseBeacon, referrerHost } from "@/lib/visits";
 import { recordEvent, recordView, visitsAvailable } from "@/lib/visits-db";
@@ -15,20 +16,10 @@ const MAX_BYTES = 2048;
 const done = () => new Response(null, { status: 204 });
 const refuse = (status: number) => new Response(null, { status });
 
-function sameSite(request: Request, host: string) {
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  try {
-    return new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
-
 export async function POST(request: Request) {
   if (!visitsAvailable()) return done();
   const host = request.headers.get("host") ?? new URL(request.url).host;
-  if (!sameSite(request, host)) return refuse(403);
+  if (!fromThisSite(request)) return refuse(403);
   const text = await request.text();
   if (text.length > MAX_BYTES) return refuse(413);
   const userAgent = request.headers.get("user-agent");
@@ -47,7 +38,7 @@ export async function POST(request: Request) {
       await recordEvent(beacon.id, beacon.event);
       return done();
     }
-    const ip = ipAddress(request) || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+    const ip = clientIp(request);
     const geo = geolocation(request);
     const network = ip ? await lookupNetwork(ip, process.env.IPINFO_TOKEN) : null;
     await recordView(beacon, referrerHost(beacon.referrer, host), {
