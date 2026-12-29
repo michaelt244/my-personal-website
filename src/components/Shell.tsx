@@ -5,9 +5,11 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { HAS_RESUME } from "@/lib/resume";
 import { complete, run, SLASH, type Line, type Result, type Tone } from "@/lib/shell";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
+import { eventFor } from "@/lib/visits";
 import { currently, profile } from "@/data/portfolio";
 import { kickBall } from "./kick";
 import { Prompt, TERM, useTerminal } from "./Terminal";
+import { trackEvent } from "./VisitTracker";
 
 /** The oldest output scrolls away after this many commands, like a terminal's scrollback. */
 const SCROLLBACK = 20;
@@ -228,10 +230,14 @@ export function Shell({ bio, mail, photo }: { bio: ReactNode; mail: ReactNode; p
       case "kick":
         if (!reduce && input.current) kickBall(input.current.getBoundingClientRect());
         break;
-      case "open":
+      case "open": {
+        const event = eventFor(effect.url, window.location.origin);
+        if (event) trackEvent(event);
         window.open(effect.url, "_blank", "noopener,noreferrer");
         break;
+      }
       case "mail":
+        trackEvent("email");
         window.location.assign(`mailto:${profile.email}?subject=${encodeURIComponent(effect.subject)}`);
         break;
       case "project":
