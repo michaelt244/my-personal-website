@@ -99,15 +99,21 @@ async function connect() {
 /** Saves a page view. A tab that reports again (a reload) keeps its first row. */
 export async function recordView(view: ViewBeacon, referrerHost: string | null, meta: VisitMeta): Promise<void> {
   const sql = await connect();
-  // One statement, so the flood check and the insert can't be split by a burst of requests.
-  await sql`
-    insert into visits (id, path, referrer_host, tag, city, region, country, network_name, network_domain, network_kind, device, ip_hash)
-    select ${view.id}, ${view.path}, ${referrerHost}, ${view.tag}, ${meta.city}, ${meta.region}, ${meta.country},
-      ${meta.network?.name ?? null}, ${meta.network?.domain ?? null}, ${meta.networkKind}, ${meta.device}, ${meta.ipHash}
-    where ${meta.ipHash}::text is null or (
-      select count(*) from visits where ip_hash = ${meta.ipHash} and created_at > now() - interval '1 hour'
-    ) < ${PER_HOUR}
-    on conflict (id) do nothing`;
+  // The check and the insert run in one transaction under a lock for this visitor, so a burst
+  // of requests handled by several servers at once can't all pass the check before any is saved.
+  await sql.begin(async (tx) => {
+    if (meta.ipHash) {
+      await tx`select pg_advisory_xact_lock(hashtext(${`visit:${meta.ipHash}`}))`;
+      const [recent] = await tx<{ count: number }[]>`
+        select count(*)::int as count from visits where ip_hash = ${meta.ipHash} and created_at > now() - interval '1 hour'`;
+      if (recent.count >= PER_HOUR) return;
+    }
+    await tx`
+      insert into visits (id, path, referrer_host, tag, city, region, country, network_name, network_domain, network_kind, device, ip_hash)
+      values (${view.id}, ${view.path}, ${referrerHost}, ${view.tag}, ${meta.city}, ${meta.region}, ${meta.country},
+        ${meta.network?.name ?? null}, ${meta.network?.domain ?? null}, ${meta.networkKind}, ${meta.device}, ${meta.ipHash})
+      on conflict (id) do nothing`;
+  });
 }
 
 /** Adds a click to a visit from the last day, once. */
