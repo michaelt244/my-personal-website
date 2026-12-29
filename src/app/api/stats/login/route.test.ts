@@ -4,7 +4,7 @@ import { checkSession, DEVICE_DAYS, deviceKey, sessionKey, sessionToken } from "
 const store = vi.hoisted(() => ({
   isBot: false,
   lockedOut: false,
-  reserveLoginAttempt: vi.fn<(ipHash: string, known?: boolean) => Promise<number | null>>(async () => (store.lockedOut ? null : 42)),
+  reserveLoginAttempt: vi.fn<(ipHash: string, known?: boolean) => Promise<number | null>>(async (): Promise<number | null> => (store.lockedOut ? null : 42)),
   clearLoginAttempt: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/visits-db", () => ({
