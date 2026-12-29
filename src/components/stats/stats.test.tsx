@@ -7,8 +7,9 @@ describe("SignIn", () => {
   it("asks for the password without putting it in a URL", () => {
     const html = renderToStaticMarkup(<SignIn />);
     expect(html).toMatch(/<input[^>]*type="password"[^>]*name="password"|<input[^>]*name="password"[^>]*type="password"/);
-    expect(html).not.toContain("action=");
-    expect(html).not.toContain('method="get"');
+    // Even before the page's script loads, a submit posts the body: never ?password=... in the URL.
+    expect(html).toContain('method="post"');
+    expect(html).toContain('action="/api/stats/login"');
     expect(html).not.toContain('role="alert"');
   });
   it("has a trap field that people never see or reach", () => {

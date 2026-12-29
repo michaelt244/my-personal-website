@@ -47,7 +47,7 @@ export function SignIn() {
   }
 
   return (
-    <form onSubmit={submit} className="relative flex max-w-sm flex-col gap-3">
+    <form method="post" action="/api/stats/login" onSubmit={submit} className="relative flex max-w-sm flex-col gap-3">
       <label htmlFor="stats-password" className={labelText}>
         Password
       </label>
