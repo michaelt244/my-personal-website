@@ -43,8 +43,12 @@ export type VisitSummary = {
 
 /** One address may start this many visits an hour; past that it's a script, not a recruiter. */
 const PER_HOUR = 30;
-/** One address gets this many /stats sign-in tries in this window. */
+/** The whole site saves at most this many visits an hour, so a crowd of addresses can't flood the log. */
+export const VISITS_PER_HOUR_SITE_WIDE = 500;
+/** One address gets this many /stats sign-in tries in this window... */
 const LOGIN_TRIES = 5;
+/** ...and the whole site this many, so guesses spread over many addresses still hit a wall. */
+export const LOGIN_TRIES_SITE_WIDE = 20;
 const LOGIN_WINDOW = "15 minutes";
 
 // Kept across hot reloads in development, so the schema check runs once.
@@ -100,15 +104,14 @@ async function connect() {
 /** Saves a page view. A tab that reports again (a reload) keeps its first row. */
 export async function recordView(view: ViewBeacon, referrerHost: string | null, meta: VisitMeta): Promise<void> {
   const sql = await connect();
-  // The check and the insert run in one transaction under a lock for this visitor, so a burst
-  // of requests handled by several servers at once can't all pass the check before any is saved.
+  // The checks and the insert run in one transaction under one lock, so a burst of requests
+  // handled by several servers at once can't all pass the checks before any is saved.
   await sql.begin(async (tx) => {
-    if (meta.ipHash) {
-      await tx`select pg_advisory_xact_lock(hashtext(${`visit:${meta.ipHash}`}))`;
-      const [recent] = await tx<{ count: number }[]>`
-        select count(*)::int as count from visits where ip_hash = ${meta.ipHash} and created_at > now() - interval '1 hour'`;
-      if (recent.count >= PER_HOUR) return;
-    }
+    await tx`select pg_advisory_xact_lock(hashtext('visits'))`;
+    const [recent] = await tx<{ mine: number; all: number }[]>`
+      select count(*) filter (where ip_hash = ${meta.ipHash})::int as mine, count(*)::int as all
+      from visits where created_at > now() - interval '1 hour'`;
+    if (recent.all >= VISITS_PER_HOUR_SITE_WIDE || (meta.ipHash && recent.mine >= PER_HOUR)) return;
     await tx`
       insert into visits (id, path, referrer_host, tag, city, region, country, network_name, network_domain, network_kind, device, ip_hash)
       values (${view.id}, ${view.path}, ${referrerHost}, ${view.tag}, ${meta.city}, ${meta.region}, ${meta.country},
@@ -184,19 +187,19 @@ export async function visitSummary(): Promise<VisitSummary> {
 }
 
 /**
- * Takes one of an address's five sign-in tries for the next fifteen minutes, or returns null
- * when they are used up. The try is taken before the password is checked, under a lock for the
- * address, so guesses sent all at once can't slip past the limit. A successful sign-in gives its
+ * Takes one of an address's five sign-in tries for the next fifteen minutes (twenty for the whole
+ * site), or returns null when they are used up. The try is taken before the password is checked,
+ * under a lock, so guesses sent all at once can't slip past the limit. A successful sign-in gives its
  * try back with clearLoginAttempt.
  */
 export async function reserveLoginAttempt(ipHash: string): Promise<number | null> {
   const sql = await connect();
   return sql.begin(async (tx) => {
-    await tx`select pg_advisory_xact_lock(hashtext(${`login:${ipHash}`}))`;
-    const [recent] = await tx<{ count: number }[]>`
-      select count(*)::int as count from stats_logins
-      where ip_hash = ${ipHash} and created_at > now() - ${LOGIN_WINDOW}::interval`;
-    if (recent.count >= LOGIN_TRIES) return null;
+    await tx`select pg_advisory_xact_lock(hashtext('stats-login'))`;
+    const [recent] = await tx<{ mine: number; all: number }[]>`
+      select count(*) filter (where ip_hash = ${ipHash})::int as mine, count(*)::int as all
+      from stats_logins where created_at > now() - ${LOGIN_WINDOW}::interval`;
+    if (recent.mine >= LOGIN_TRIES || recent.all >= LOGIN_TRIES_SITE_WIDE) return null;
     const [row] = await tx<{ id: string }[]>`insert into stats_logins (ip_hash) values (${ipHash}) returning id`;
     return Number(row.id);
   });

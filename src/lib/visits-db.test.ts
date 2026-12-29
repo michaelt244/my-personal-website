@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it } from "vitest";
 import { db } from "./db";
-import { clearLoginAttempt, listVisits, recordEvent, recordView, reserveLoginAttempt, type VisitMeta, visitSummary } from "./visits-db";
+import { clearLoginAttempt, listVisits, LOGIN_TRIES_SITE_WIDE, recordEvent, recordView, reserveLoginAttempt, VISITS_PER_HOUR_SITE_WIDE, type VisitMeta, visitSummary } from "./visits-db";
 
 /**
  * Runs against a real Postgres, so only when DATABASE_URL points at one (the local Docker
@@ -101,5 +101,23 @@ describe.skipIf(!process.env.DATABASE_URL)("visit log", () => {
     expect(await reserveLoginAttempt(hash)).toBeNull();
     await clearLoginAttempt(ids[4]!);
     expect(await reserveLoginAttempt(hash)).not.toBeNull();
+  });
+  it("stops all sign-ins once the whole site has seen too many tries", async () => {
+    const sql = db()!;
+    const [{ count }] = await sql<{ count: number }[]>`select count(*)::int as count from stats_logins where created_at > now() - interval '15 minutes'`;
+    const missing = Math.max(0, LOGIN_TRIES_SITE_WIDE - count);
+    await sql`insert into stats_logins (ip_hash) select ${`test-${run}-crowd-`} || n from generate_series(1, ${missing}::int) n`;
+    expect(await reserveLoginAttempt(`test-${run}-fresh`)).toBeNull();
+  });
+
+  it("stops saving visits once the whole site has had too many this hour", async () => {
+    const sql = db()!;
+    const [{ count }] = await sql<{ count: number }[]>`select count(*)::int as count from visits where created_at > now() - interval '1 hour'`;
+    const missing = Math.max(0, VISITS_PER_HOUR_SITE_WIDE - count);
+    await sql`
+      insert into visits (id, path, network_kind, device, ip_hash)
+      select ${`test-${run}-flood-`} || n, '/', 'unknown', 'desktop', ${`test-${run}-flood-`} || n from generate_series(1, ${missing}::int) n`;
+    await recordView(view("after-flood"), null, meta({ ipHash: `test-${run}-newcomer` }));
+    expect(await find("after-flood")).toHaveLength(0);
   });
 });
