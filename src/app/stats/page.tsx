@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { SignIn } from "@/components/stats/SignIn";
@@ -43,6 +44,8 @@ function signedIn(token: string | undefined) {
 
 async function Gate({ searchParams }: { searchParams: PageProps<"/stats">["searchParams"] }) {
   const token = (await cookies()).get("stats_session")?.value;
+  // The session check reads the clock, so tell Next it belongs to the request, not the static shell.
+  await io();
   if (!signedIn(token)) {
     const { error } = await searchParams;
     return <SignIn error={typeof error === "string" ? error : undefined} />;
