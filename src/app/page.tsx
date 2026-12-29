@@ -3,6 +3,7 @@ import { Guestbook } from "@/components/guestbook/Guestbook";
 import { Navbar } from "@/components/Navbar";
 import { Route } from "@/components/Route";
 import { TechStack } from "@/components/TechStack";
+import { VisitTracker } from "@/components/VisitTracker";
 import { Intro, Stage } from "@/components/Stage";
 import { focusRing } from "@/lib/styles";
 
@@ -25,6 +26,7 @@ export default function Home() {
         <Guestbook />
       </main>
       <Footer />
+      <VisitTracker />
     </>
   );
 }

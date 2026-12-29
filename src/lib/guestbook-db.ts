@@ -1,15 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import { RegExpMatcher, englishDataset, englishRecommendedTransformers } from "obscenity";
-import postgres from "postgres";
+import type postgres from "postgres";
+import { databaseUrl as url, db } from "./db";
 import { type Entry, type Field, type Owner, parseFigure } from "./guestbook";
 
-/**
- * The guestbook's storage: one Postgres table. Locally that is a Docker Postgres (DATABASE_URL
- * in .env.local); live it is Neon, connected through Vercel's integration, which names its
- * variables with the GUESTBOOK_ prefix. Server only.
- */
-
-const url = process.env.GUESTBOOK_DATABASE_URL ?? process.env.DATABASE_URL;
+/** The guestbook's storage: one Postgres table, on the connection in ./db. Server only. */
 
 /** How many figures the page loads: enough to fill the explorable world. */
 export const SHOWN = 150;
@@ -22,15 +17,8 @@ const EDIT_GAP = "15 seconds";
 const MAX_EDITS = 50;
 
 type Sql = postgres.Sql;
-// Kept across hot reloads in development, so each edit doesn't open a new connection.
-const cache = globalThis as unknown as { guestbookSql?: Sql; guestbookSchema?: Promise<void> };
-
-function db() {
-  if (!url) return null;
-  // One connection per server instance; `prepare: false` suits Neon's pooled endpoint.
-  cache.guestbookSql ??= postgres(url, { max: 1, idle_timeout: 20, connect_timeout: 10, prepare: false, onnotice: () => {} });
-  return cache.guestbookSql;
-}
+// Kept across hot reloads in development, so the schema check runs once.
+const cache = globalThis as unknown as { guestbookSchema?: Promise<void> };
 
 /** Creates the table, or brings an older one up to date, the first time this server instance needs it. */
 function ready(sql: Sql) {

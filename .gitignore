@@ -54,3 +54,6 @@ next-env.d.ts
 /DESIGN.md
 /AGENTS.md
 /.impeccable/
+/CLAUDE.md
+/.claude/
+/.mcp.json
