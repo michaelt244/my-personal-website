@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { complete, run, SLASH, type Result } from "./shell";
+import { complete, run, showsOutput, SLASH, type Result } from "./shell";
 
 const ctx = { history: [], dark: false, hasResume: true };
 const text = (r: Result) => r.lines.map((l) => l.map((s) => s.text).join("")).join("\n");
@@ -68,5 +68,23 @@ describe("complete", () => {
     expect(complete("open ca")).toEqual(["open catch"]);
     expect(complete("cd ex")).toEqual(["cd experience"]);
     expect(complete("zzz")).toEqual([]);
+  });
+});
+
+describe("showsOutput", () => {
+  it("is false for a command that doesn't exist, so a typo leaves the intro alone", () => {
+    expect(showsOutput(run("csasczx", ctx))).toBe(false);
+  });
+  it("is false for commands that fail", () => {
+    for (const bad of ["cd nowhere", "ls nowhere", "cat nothing", "rm notes.txt"]) expect(showsOutput(run(bad, ctx))).toBe(false);
+  });
+  it("is false for a command that only moves the page", () => {
+    expect(showsOutput(run("cd projects", ctx))).toBe(false);
+  });
+  it("is true for commands that print something", () => {
+    for (const good of ["/help", "ls", "/projects", "echo hi", "pwd"]) expect(showsOutput(run(good, ctx))).toBe(true);
+  });
+  it("is true for the fish, which swims across the window", () => {
+    expect(showsOutput(run("fish", ctx))).toBe(true);
   });
 });
