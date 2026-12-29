@@ -1,23 +1,34 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { SignIn } from "./SignIn";
+import { SignIn, signInMessage } from "./SignIn";
 import { StatsTable, type StatsRow, visibleRows } from "./StatsTable";
 
 describe("SignIn", () => {
-  it("posts the password to the sign-in route", () => {
+  it("asks for the password without putting it in a URL", () => {
     const html = renderToStaticMarkup(<SignIn />);
-    expect(html).toContain('action="/api/stats/login"');
-    expect(html).toContain('method="post"');
     expect(html).toMatch(/<input[^>]*type="password"[^>]*name="password"|<input[^>]*name="password"[^>]*type="password"/);
+    expect(html).not.toContain("action=");
+    expect(html).not.toContain('method="get"');
     expect(html).not.toContain('role="alert"');
   });
-  it("says why the last try didn't work", () => {
-    expect(renderToStaticMarkup(<SignIn error="wrong" />)).toContain("That&#x27;s not it.");
-    expect(renderToStaticMarkup(<SignIn error="wait" />)).toContain("Too many tries. Wait 15 minutes.");
-    expect(renderToStaticMarkup(<SignIn error="off" />)).toContain("Stats aren&#x27;t set up yet.");
+  it("has a trap field that people never see or reach", () => {
+    const html = renderToStaticMarkup(<SignIn />);
+    const trap = html.match(/<input[^>]*name="website"[^>]*>/)?.[0] ?? "";
+    expect(trap).toContain('tabindex="-1"');
+    expect(trap.toLowerCase()).toContain('autocomplete="off"');
+    expect(html).toMatch(/aria-hidden="true"[^>]*>[^]*name="website"/);
   });
-  it("ignores reasons it doesn't know", () => {
-    expect(renderToStaticMarkup(<SignIn error="<script>" />)).not.toContain('role="alert"');
+});
+
+describe("signInMessage", () => {
+  it("says why the last try didn't work", () => {
+    expect(signInMessage("wrong")).toBe("That's not it.");
+    expect(signInMessage("wait")).toBe("Too many tries. Wait 15 minutes.");
+    expect(signInMessage("off")).toBe("Stats aren't set up yet.");
+    expect(signInMessage("denied")).toBe("That didn't go through. Try again from this page.");
+  });
+  it("falls back for anything else", () => {
+    expect(signInMessage("<script>")).toBe("Something went wrong. Try again.");
   });
 });
 

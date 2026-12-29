@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { SignIn } from "@/components/stats/SignIn";
 import { StatsTable } from "@/components/stats/StatsTable";
-import { checkSession } from "@/lib/stats-crypto";
+import { checkSession, sessionKey } from "@/lib/stats-crypto";
 import { labelText } from "@/lib/styles";
 import { listVisits, visitSummary } from "@/lib/visits-db";
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-export default function StatsPage({ searchParams }: PageProps<"/stats">) {
+export default function StatsPage() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-8 px-5 py-10 text-ink">
       <header className="flex flex-col gap-1">
@@ -24,7 +24,7 @@ export default function StatsPage({ searchParams }: PageProps<"/stats">) {
       </header>
       {/* The session lives in a cookie, so everything past this point is read per request. */}
       <Suspense fallback={<p className="text-sm text-ink/70">Loading…</p>}>
-        <Gate searchParams={searchParams} />
+        <Gate />
       </Suspense>
       <footer className="mt-auto border-t border-line pt-4 text-xs text-ink/60">
         IP data by{" "}
@@ -36,20 +36,21 @@ export default function StatsPage({ searchParams }: PageProps<"/stats">) {
   );
 }
 
-/** True when the sign-in cookie is one the sign-in route signed and it hasn't expired. */
+/**
+ * True when the sign-in cookie was signed by the sign-in route with the current secret and
+ * password, and hasn't expired. Nothing about visits reaches the browser unless this passes.
+ */
 function signedIn(token: string | undefined) {
   const secret = process.env.STATS_SECRET;
-  return Boolean(secret) && checkSession(token, secret!, Date.now());
+  const password = process.env.STATS_PASSWORD;
+  return Boolean(secret && password) && checkSession(token, sessionKey(secret!, password!), Date.now());
 }
 
-async function Gate({ searchParams }: { searchParams: PageProps<"/stats">["searchParams"] }) {
+async function Gate() {
   const token = (await cookies()).get("stats_session")?.value;
   // The session check reads the clock, so tell Next it belongs to the request, not the static shell.
   await io();
-  if (!signedIn(token)) {
-    const { error } = await searchParams;
-    return <SignIn error={typeof error === "string" ? error : undefined} />;
-  }
+  if (!signedIn(token)) return <SignIn />;
   return <Visits />;
 }
 
