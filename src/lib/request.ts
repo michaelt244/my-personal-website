@@ -1,0 +1,20 @@
+import { ipAddress } from "@vercel/functions";
+
+/** Request helpers shared by the routes behind visit tracking. Server only. */
+
+/** True unless the browser says the request came from another site's page. */
+export function fromThisSite(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  const host = request.headers.get("host") ?? new URL(request.url).host;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+/** The visitor's IP address as Vercel reports it, or null (e.g. in some local setups). */
+export function clientIp(request: Request): string | null {
+  return ipAddress(request) || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
+}
