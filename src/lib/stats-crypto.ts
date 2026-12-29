@@ -7,6 +7,8 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 
 /** How long a /stats sign-in lasts. */
 export const SESSION_DAYS = 30;
+/** How long a browser stays known after signing in: known browsers skip the site-wide try limit. */
+export const DEVICE_DAYS = 365;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const sign = (value: string, secret: string) => createHmac("sha256", secret).update(value).digest("hex");
@@ -15,9 +17,9 @@ function sameBytes(a: Buffer, b: Buffer) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** A sign-in token: when it expires, and a signature over that time. */
-export function sessionToken(secret: string, now: number): string {
-  const expires = String(now + SESSION_DAYS * DAY_MS);
+/** A signed token: when it expires, and a signature over that time. */
+export function sessionToken(secret: string, now: number, days = SESSION_DAYS): string {
+  const expires = String(now + days * DAY_MS);
   return `${expires}.${sign(expires, secret)}`;
 }
 
@@ -47,4 +49,9 @@ export function hashIp(ip: string, secret: string): string {
  */
 export function sessionKey(secret: string, password: string): string {
   return sign(`session|${password}`, secret);
+}
+
+/** The key that marks a browser as one Michael signed in on. Separate from sessionKey. */
+export function deviceKey(secret: string, password: string): string {
+  return sign(`device|${password}`, secret);
 }

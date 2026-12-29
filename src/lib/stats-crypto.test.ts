@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkSession, hashIp, samePassword, SESSION_DAYS, sessionKey, sessionToken } from "./stats-crypto";
+import { checkSession, DEVICE_DAYS, deviceKey, hashIp, samePassword, SESSION_DAYS, sessionKey, sessionToken } from "./stats-crypto";
 
 const SECRET = "test-secret-not-a-real-one";
 const NOW = Date.UTC(2026, 11, 28, 12);
@@ -64,5 +64,20 @@ describe("sessionKey", () => {
   });
   it("never contains the password", () => {
     expect(sessionKey(SECRET, "first password")).not.toContain("first password");
+  });
+});
+
+describe("known browsers", () => {
+  it("can be marked for a year", () => {
+    const key = deviceKey(SECRET, "pw");
+    const token = sessionToken(key, NOW, DEVICE_DAYS);
+    expect(DEVICE_DAYS).toBe(365);
+    expect(checkSession(token, key, NOW + 364 * DAY)).toBe(true);
+    expect(checkSession(token, key, NOW + 366 * DAY)).toBe(false);
+  });
+  it("use a different key from sessions, so one cookie can't stand in for the other", () => {
+    expect(deviceKey(SECRET, "pw")).not.toBe(sessionKey(SECRET, "pw"));
+    const device = sessionToken(deviceKey(SECRET, "pw"), NOW, DEVICE_DAYS);
+    expect(checkSession(device, sessionKey(SECRET, "pw"), NOW)).toBe(false);
   });
 });
