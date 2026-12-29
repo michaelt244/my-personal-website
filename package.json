@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.8",
     "cn": "^0.5.2",
     "lucide-react": "^1.87.0",
     "motion": "^15.0.1",
