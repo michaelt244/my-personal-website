@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const store = vi.hoisted(() => ({
+  isBot: false,
   available: true,
   recordView: vi.fn(async () => {}),
   recordEvent: vi.fn(async () => {}),
@@ -12,6 +13,7 @@ vi.mock("@/lib/visits-db", () => ({
   recordEvent: store.recordEvent,
 }));
 vi.mock("@/lib/ipinfo", () => ({ lookupNetwork: store.lookupNetwork }));
+vi.mock("botid/server", () => ({ checkBotId: async () => ({ isBot: store.isBot, isHuman: !store.isBot, bypassed: false }) }));
 
 const { POST } = await import("./route");
 
@@ -37,6 +39,7 @@ function post(body: unknown, headers: Record<string, string> = {}) {
 }
 
 beforeEach(() => {
+  store.isBot = false;
   store.available = true;
   store.recordView.mockClear();
   store.recordEvent.mockClear();
@@ -106,6 +109,15 @@ describe("POST /api/visit", () => {
     store.available = false;
     expect((await POST(post(VIEW))).status).toBe(204);
     expect(store.recordView).not.toHaveBeenCalled();
+  });
+
+  it("quietly skips anything BotID says is automated", async () => {
+    store.isBot = true;
+    expect((await POST(post(VIEW))).status).toBe(204);
+    expect((await POST(post({ kind: "event", id: ID, event: "resume" }))).status).toBe(204);
+    expect(store.recordView).not.toHaveBeenCalled();
+    expect(store.recordEvent).not.toHaveBeenCalled();
+    expect(store.lookupNetwork).not.toHaveBeenCalled();
   });
 
   it("answers 204 even when the database fails", async () => {

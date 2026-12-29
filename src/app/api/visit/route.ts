@@ -1,4 +1,5 @@
 import { geolocation } from "@vercel/functions";
+import { checkBotId } from "botid/server";
 import { lookupNetwork } from "@/lib/ipinfo";
 import { clientIp, fromThisSite } from "@/lib/request";
 import { hashIp } from "@/lib/stats-crypto";
@@ -32,6 +33,9 @@ export async function POST(request: Request) {
     beacon = null;
   }
   if (!beacon) return refuse(400);
+  // Vercel BotID: the page's script proves a real browser sent this. Scripts and headless
+  // browsers that slipped past the checks above stop here.
+  if ((await checkBotId()).isBot) return done();
 
   try {
     if (beacon.kind === "event") {

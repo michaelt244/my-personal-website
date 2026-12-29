@@ -5,7 +5,7 @@ import { eventFor, optedOut, viewPayload, type VisitEvent } from "@/lib/visits";
 
 /**
  * Tells /api/visit about this visit once the page is up, then about clicks on the resume,
- * LinkedIn, GitHub and email. Beacons are fire and forget, so nothing here can slow the page.
+ * LinkedIn, GitHub and email. Requests are fire and forget, so nothing here can slow the page.
  * A visit is one browser tab: its id lives in sessionStorage, never in a cookie.
  */
 
@@ -25,11 +25,11 @@ function tabId(): string | null {
 }
 
 function send(body: object) {
-  try {
-    navigator.sendBeacon?.("/api/visit", JSON.stringify(body));
-  } catch {
-    // A blocked beacon just means one less row.
-  }
+  // fetch with keepalive acts like a beacon (it survives the page closing) but, unlike
+  // sendBeacon, lets BotID attach its proof that a real browser sent it.
+  fetch("/api/visit", { method: "POST", body: JSON.stringify(body), keepalive: true }).catch(() => {
+    // A blocked request just means one less row.
+  });
 }
 
 /** Reports a click worth counting. The terminal's `open` and `mail` commands call this too. */
