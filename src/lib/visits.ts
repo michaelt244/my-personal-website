@@ -148,3 +148,14 @@ export function viewPayload(id: string, location: { pathname: string; search: st
     tag: new URLSearchParams(location.search).get("r"),
   };
 }
+
+/** Whether Vercel Analytics should count this page view: not from Michael's browser, not /stats. */
+export function keepAnalyticsEvent(url: string, cookie: string): boolean {
+  if (optedOut(cookie)) return false;
+  try {
+    const { pathname } = new URL(url);
+    return pathname !== "/stats" && !pathname.startsWith("/stats/");
+  } catch {
+    return true;
+  }
+}

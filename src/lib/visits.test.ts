@@ -7,6 +7,7 @@ import {
   formatPlace,
   formatSource,
   isBot,
+  keepAnalyticsEvent,
   optedOut,
   parseBeacon,
   referrerHost,
@@ -181,5 +182,19 @@ describe("viewPayload", () => {
   });
   it("sends nulls for a direct visit with no tag", () => {
     expect(viewPayload(ID, { pathname: "/", search: "" }, "")).toEqual({ kind: "view", id: ID, path: "/", referrer: null, tag: null });
+  });
+});
+
+describe("keepAnalyticsEvent", () => {
+  it("keeps visitors' page views", () => {
+    expect(keepAnalyticsEvent("https://me.dev/?r=stripe", "theme=dark")).toBe(true);
+  });
+  it("drops Michael's browser and the stats page", () => {
+    expect(keepAnalyticsEvent("https://me.dev/", "notrack=1")).toBe(false);
+    expect(keepAnalyticsEvent("https://me.dev/stats", "")).toBe(false);
+    expect(keepAnalyticsEvent("https://me.dev/stats?error=wrong", "")).toBe(false);
+  });
+  it("keeps pages that only start with the same letters", () => {
+    expect(keepAnalyticsEvent("https://me.dev/statsboard", "")).toBe(true);
   });
 });
