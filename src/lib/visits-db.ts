@@ -192,14 +192,16 @@ export async function visitSummary(): Promise<VisitSummary> {
  * under a lock, so guesses sent all at once can't slip past the limit. A successful sign-in gives its
  * try back with clearLoginAttempt.
  */
-export async function reserveLoginAttempt(ipHash: string): Promise<number | null> {
+export async function reserveLoginAttempt(ipHash: string, known = false): Promise<number | null> {
   const sql = await connect();
   return sql.begin(async (tx) => {
     await tx`select pg_advisory_xact_lock(hashtext('stats-login'))`;
     const [recent] = await tx<{ mine: number; all: number }[]>`
       select count(*) filter (where ip_hash = ${ipHash})::int as mine, count(*)::int as all
       from stats_logins where created_at > now() - ${LOGIN_WINDOW}::interval`;
-    if (recent.mine >= LOGIN_TRIES || recent.all >= LOGIN_TRIES_SITE_WIDE) return null;
+    // A known browser (one Michael signed in on before) skips the site-wide limit, so a crowd
+    // guessing at the password can't lock him out. It still gets only five tries itself.
+    if (recent.mine >= LOGIN_TRIES || (!known && recent.all >= LOGIN_TRIES_SITE_WIDE)) return null;
     const [row] = await tx<{ id: string }[]>`insert into stats_logins (ip_hash) values (${ipHash}) returning id`;
     return Number(row.id);
   });

@@ -1,12 +1,13 @@
 import { checkBotId } from "botid/server";
-import { clientIp, fromThisSite } from "@/lib/request";
-import { hashIp, samePassword, SESSION_DAYS, sessionKey, sessionToken } from "@/lib/stats-crypto";
+import { clientIp, fromThisSite, rateKey } from "@/lib/request";
+import { checkSession, DEVICE_DAYS, deviceKey, hashIp, samePassword, SESSION_DAYS, sessionKey, sessionToken } from "@/lib/stats-crypto";
 import { clearLoginAttempt, reserveLoginAttempt } from "@/lib/visits-db";
 
 /**
  * The /stats sign-in form posts here with fetch. Layers, in order: same-site check, Vercel
- * BotID, a limit on tries (per address and site-wide), a trap field only bots fill in, and a
- * constant time password check. The password never leaves the server.
+ * BotID, a limit on tries (per address or IPv6 /64, and site-wide unless this browser signed
+ * in before), a trap field only bots fill in, and a constant time password check. The password
+ * never leaves the server.
  */
 
 /** A password and a trap field are a few dozen bytes. */
@@ -18,6 +19,19 @@ function reply(status: number, body: object, cookies: string[] = []) {
   const headers = new Headers({ "Cache-Control": "no-store" });
   for (const cookie of cookies) headers.append("Set-Cookie", cookie);
   return Response.json(body, { status, headers });
+}
+
+function cookie(request: Request, name: string): string | undefined {
+  for (const part of request.headers.get("cookie")?.split(";") ?? []) {
+    const [key, ...value] = part.trim().split("=");
+    if (key !== name) continue;
+    try {
+      return decodeURIComponent(value.join("="));
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
 }
 
 async function readForm(request: Request): Promise<{ password: string; trap: string } | "too-big"> {
@@ -41,16 +55,21 @@ export async function POST(request: Request) {
   if ((await checkBotId()).isBot) return reply(403, { error: "denied" });
 
   // Each try is reserved before the password is looked at, so guesses can't race the limit.
-  const attempt = await reserveLoginAttempt(hashIp(clientIp(request) ?? "unknown", secret));
+  const now = Date.now();
+  const known = checkSession(cookie(request, "stats_device"), deviceKey(secret, expected), now);
+  const attempt = await reserveLoginAttempt(hashIp(rateKey(clientIp(request) ?? "unknown"), secret), known);
   if (attempt === null) return reply(429, { error: "wait" });
   // The trap field is hidden from people; anything in it means a bot filled the form.
   if (form.trap || !samePassword(form.password, expected)) return reply(401, { error: "wrong" });
   await clearLoginAttempt(attempt);
 
-  const token = encodeURIComponent(sessionToken(sessionKey(secret, expected), Date.now()));
+  const token = encodeURIComponent(sessionToken(sessionKey(secret, expected), now));
+  const mark = encodeURIComponent(sessionToken(deviceKey(secret, expected), now, DEVICE_DAYS));
   return reply(200, { ok: true }, [
     `stats_session=${token}; Path=/; Max-Age=${SESSION_DAYS * DAY_SECONDS}; HttpOnly; SameSite=Strict${secure}`,
     // Readable by the page on purpose: the beacon and Vercel Analytics check it to skip this browser.
     `notrack=1; Path=/; Max-Age=${365 * DAY_SECONDS}; SameSite=Lax${secure}`,
+    // Only ever sent back to this route: it lets this browser past the site-wide try limit.
+    `stats_device=${mark}; Path=/api/stats; Max-Age=${DEVICE_DAYS * DAY_SECONDS}; HttpOnly; SameSite=Strict${secure}`,
   ]);
 }

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { checkSession, sessionKey } from "@/lib/stats-crypto";
+import { checkSession, DEVICE_DAYS, deviceKey, sessionKey, sessionToken } from "@/lib/stats-crypto";
 
 const store = vi.hoisted(() => ({
   isBot: false,
   lockedOut: false,
-  reserveLoginAttempt: vi.fn(async () => (store.lockedOut ? null : 42)),
+  reserveLoginAttempt: vi.fn<(ipHash: string, known?: boolean) => Promise<number | null>>(async () => (store.lockedOut ? null : 42)),
   clearLoginAttempt: vi.fn(async () => {}),
 }));
 vi.mock("@/lib/visits-db", () => ({
@@ -43,7 +43,7 @@ describe("POST /api/stats/login", () => {
     const response = await POST(signIn({ password: PASSWORD }));
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    const [session, notrack] = cookies(response);
+    const [session, notrack, device] = cookies(response);
     expect(session).toMatch(/^stats_session=[^;]+/);
     expect(session).toMatch(/HttpOnly/i);
     expect(session).toMatch(/SameSite=Strict/i);
@@ -52,6 +52,10 @@ describe("POST /api/stats/login", () => {
     expect(notrack).toMatch(/^notrack=1;/);
     expect(notrack).toMatch(/Max-Age=31536000/);
     expect(notrack).not.toMatch(/HttpOnly/i);
+    expect(device).toMatch(/^stats_device=[^;]+/);
+    expect(device).toMatch(/HttpOnly/i);
+    expect(device).toMatch(/SameSite=Strict/i);
+    expect(device).toMatch(/Max-Age=31536000/);
     expect(store.clearLoginAttempt).toHaveBeenCalledWith(42);
   });
 
@@ -63,12 +67,30 @@ describe("POST /api/stats/login", () => {
     expect(checkSession(token, SECRET, Date.now())).toBe(false);
   });
 
+  it("lets a browser that signed in before past the site-wide limit, but only with a real mark", async () => {
+    const mark = encodeURIComponent(sessionToken(deviceKey(SECRET, PASSWORD), Date.now(), DEVICE_DAYS));
+    await POST(signIn({ password: "wrong" }, { cookie: `notrack=1; stats_device=${mark}` }));
+    expect(store.reserveLoginAttempt.mock.calls[0][1]).toBe(true);
+    const forged = encodeURIComponent(sessionToken("guessed-key", Date.now(), DEVICE_DAYS));
+    await POST(signIn({ password: "wrong" }, { cookie: `stats_device=${forged}` }));
+    expect(store.reserveLoginAttempt.mock.calls[1][1]).toBe(false);
+    await POST(signIn({ password: "wrong" }));
+    expect(store.reserveLoginAttempt.mock.calls[2][1]).toBe(false);
+  });
+
+  it("counts tries from one IPv6 network together", async () => {
+    await POST(signIn({ password: "wrong" }, { "x-real-ip": "2001:db8:1:2::1" }));
+    await POST(signIn({ password: "wrong" }, { "x-real-ip": "2001:db8:1:2:ffff:ffff:ffff:ffff" }));
+    const [first, second] = store.reserveLoginAttempt.mock.calls.map((call) => call[0]);
+    expect(first).toBe(second);
+  });
+
   it("counts a wrong password and sets no cookie", async () => {
     const response = await POST(signIn({ password: "wrong" }));
     expect(response.status).toBe(401);
     expect(await error(response)).toBe("wrong");
     expect(cookies(response)).toEqual([]);
-    expect(store.reserveLoginAttempt.mock.calls[0]).toEqual([expect.stringMatching(/^[0-9a-f]{32}$/)]);
+    expect(store.reserveLoginAttempt.mock.calls[0]).toEqual([expect.stringMatching(/^[0-9a-f]{32}$/), false]);
     expect(store.clearLoginAttempt).not.toHaveBeenCalled();
   });
 

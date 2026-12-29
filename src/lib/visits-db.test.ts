@@ -108,6 +108,8 @@ describe.skipIf(!process.env.DATABASE_URL)("visit log", () => {
     const missing = Math.max(0, LOGIN_TRIES_SITE_WIDE - count);
     await sql`insert into stats_logins (ip_hash) select ${`test-${run}-crowd-`} || n from generate_series(1, ${missing}::int) n`;
     expect(await reserveLoginAttempt(`test-${run}-fresh`)).toBeNull();
+    // A browser that signed in before still gets its own five tries, so a crowd can't lock Michael out.
+    expect(await reserveLoginAttempt(`test-${run}-known`, true)).not.toBeNull();
   });
 
   it("stops saving visits once the whole site has had too many this hour", async () => {
